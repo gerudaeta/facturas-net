@@ -7,7 +7,7 @@ namespace Facturas.Net.Internal;
 internal static class WsfeRequestBuilder
 {
     private const string DateFormat = "yyyyMMdd";
-    private const string RateFormat = "0.######";
+    internal const string RateFormat = "0.######";
     private const string TwoDecimals = "F2";
     private const string Yes = "S";
     private const string No = "N";

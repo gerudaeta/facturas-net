@@ -75,10 +75,10 @@ Desde acá solo importan los **puntos de sincronización**:
 ---
 
 ## Fase 4 — Dominio, cálculo y `Preview()`
-- [ ] Tipos: `IssueRequest`, `Issuer`, `Receiver`, `LineItem` (centavos), `VatRate`, `Tributo` y constantes exportadas.
-- [ ] Motor de derivación (clase, tipo, IVA, totales `ImpNeto`/`ImpIVA`/`ImpTrib`/`ImpTotal`) con redondeo idéntico al original.
-- [ ] `Preview()` → devuelve el request WSFE que se enviaría, sin I/O.
-- [ ] Tests table-driven: uno por combinación de la matriz de la Fase 0.
+- [x] Tipos: `IssueRequest`, `Issuer`, `Receiver`, `LineItem` (centavos), `VatRate`, `Tributo` y constantes exportadas.
+- [x] Motor de derivación (clase, tipo, IVA, totales `ImpNeto`/`ImpIVA`/`ImpTrib`/`ImpTotal`) con redondeo idéntico al original.
+- [x] `Preview()` → devuelve el request WSFE que se enviaría, sin I/O.
+- [x] Tests table-driven: uno por combinación de la matriz de la Fase 0.
 
 > Prompt: *"Fase 4. Dominio y motor de cálculo puro, más Preview(). Portá 1:1 los casos de test del original como tests table-driven. Cero I/O en esta capa."*
 

@@ -28,6 +28,7 @@ Cada parte cierra con su propia lista de `DUDA:`. Las que bloquean decisiones de
 5. **Los tests del original no contienen XML de request** de WSFE, WSMTXCA ni Padrón (mockean `soap.execute` con árboles JS). Los snapshots Verify del port se generan con `XDocument` siguiendo la forma derivada del código (Parte 4) y deben validarse contra homologación antes de congelarse.
 6. **La CLI `issue` del original no emite desde JSON:** solo emite una factura de prueba de ARS 1 y rechaza cualquier entorno que no sea `test`. Existe además un comando `cert` que el PLAN no menciona.
 7. **WSAA firma el CMS con SHA-1** y atributos firmados (`wsaa/index.ts:496-533`); el TRA usa ventana ±5 min.
+8. **Dos caminos de receptor (Fase 4).** El original distingue condición con nombre (CUIT obligatorio salvo consumidor final; clase por tabla) de condición numérica (documento explícito obligatorio; clase A si emisor RI e id ∈ {1, 6, 13, 16}). El port los conserva: `Receiver` general = camino numérico; `Receiver.FinalConsumer*()` y `Receiver.Registered(condition, cuit)` = camino con nombre. Ambas tablas de clase coinciden para las cinco condiciones con nombre.
 
 ## Decisiones pendientes
 

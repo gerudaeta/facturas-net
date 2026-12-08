@@ -21,6 +21,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - WSFE types: `WsfeVoucher` (request; money in cents `long`, written with exactly two decimals only in the XML, elements in the official WSDL order), `WsfeAuthorizationResponse`, `WsfeVoucherInfo`, `WsfeResult` and the catalog records. Money in responses is also cents (`long`), parsed exactly from the decimal string.
 - `ArcaFiscalIssue(Code, Message)`, `ArcaServiceException` (`ARCA_SERVICE_ERROR`) and `ArcaAuthenticationException` (`ARCA_AUTHENTICATION_ERROR`, `ArcaAuthenticationReason`), classified from WSFE codes 600/601 or from normalized provider text.
 - `ArcaTransportException.RequestMayHaveBeenSent`: `false` only when the request certainly never left (DNS failure, connection refused, or TLS handshake failure). Caller cancellation always throws `OperationCanceledException`.
+- `ArcaValidationException` (`Code`, `Field`, `Expected`, `Window`) and `ArcaValidationCodes` (`ARCA_INPUT_*`): thrown for invalid caller input, before any request that writes to ARCA.
+- Domain constants as enums whose values are the ARCA ids: `VoucherType`, `VoucherClass`, `InvoiceFamily`, `DocumentType`, `ReceiverVatCondition`, `IssuerCondition`, `Concept`, `VatRate`; plus `Currency` (`Ars` = `PES`, `Usd` = `DOL`, `FromId`) and `FinalConsumerIdentification.ThresholdCents` (RG 5866, ARS 10,000,000, always applied).
+- Issuance input types (money in cents `long`): `IssueRequest`, `Receiver`, `ReceiverDocument`, `ServicePeriod`, `LineItem` (`NetWithVat`, `GrossWithVat`, `Plain`), `LineItemKind`, `VoucherAmounts`, `VoucherVatRate`, `Tribute` and `IssueAmounts`.
+- `ArcaClient(httpClient, options, timeProvider?, loggerFactory?, tokenCache?)` with `Wsfe` (`WsfeClient`), `Preview(IssueRequest)` and `GetDateWindow(concept)`. `Preview` is synchronous, performs no I/O, and returns an `IssuePreview` (`VoucherClass`, `VoucherType`, `Date`, `Header`, `Amounts`, `Request`); the request's `VoucherNumber` is 0 because the number is assigned at issuance.
+- `FiscalHeader` (concept, document type and number, receiver VAT condition, currency, exchange rate, service dates, payment due date).
+- `Receiver.FinalConsumer()`, `Receiver.FinalConsumerWithCuit(cuit)`, `Receiver.FinalConsumerWithDni(dni)` and `Receiver.Registered(RegisteredCondition, cuit)` (the CUIT is required), plus the `RegisteredCondition` enum. A plain `new Receiver { ... }` keeps the numeric-condition rule: any ARCA receiver condition id, always with an explicit document.
+- `VoucherDateWindow` (`From`, `To`, `For(concept, today)`): the dates ARCA accepts for a WSFE voucher (products 5 days either side without leaving the month, services 10). Outside it, `Preview` throws `ARCA_INPUT_DATE_OUTSIDE_WINDOW` with `ArcaValidationException.Window`.
+- `ArcaInvariantException` (`ARCA_ISSUE_INVARIANT`): the SDK produced a voucher that fails its own WSFE validation.
+- The ordinary and retention-legend invoice families are supported; `InvoiceFamily.Fce` is rejected with `ARCA_INPUT_INVALID_VALUE` on `family` until FCE support lands.
 - Solution scaffolding, CI and release workflows.
 
 ### Changed

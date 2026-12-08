@@ -1,0 +1,37 @@
+namespace Facturas.Net;
+
+/// <summary>Cabecera fiscal de un comprobante, tal como se enviaría a ARCA.</summary>
+/// <param name="Concept">Concepto.</param>
+/// <param name="DocumentType">Tipo de documento del receptor (<c>DocTipo</c>).</param>
+/// <param name="DocumentNumber">Número de documento del receptor (<c>DocNro</c>); 0 para consumidor final sin identificar.</param>
+/// <param name="ReceiverVatConditionId">Condición frente al IVA del receptor (<c>CondicionIVAReceptorId</c>).</param>
+/// <param name="CurrencyId">Id de moneda de ARCA.</param>
+/// <param name="ExchangeRate">Cotización; 1 en pesos.</param>
+/// <param name="ServiceStartDate">Inicio del servicio, si el concepto lo incluye.</param>
+/// <param name="ServiceEndDate">Fin del servicio, si el concepto lo incluye.</param>
+/// <param name="PaymentDueDate">Vencimiento de pago, si existe.</param>
+public sealed record FiscalHeader(
+    Concept Concept,
+    int DocumentType,
+    long DocumentNumber,
+    int ReceiverVatConditionId,
+    string CurrencyId,
+    decimal ExchangeRate,
+    DateOnly? ServiceStartDate = null,
+    DateOnly? ServiceEndDate = null,
+    DateOnly? PaymentDueDate = null);
+
+/// <summary>Lo que <see cref="ArcaClient.Preview"/> enviaría a ARCA, calculado sin hacer ninguna llamada.</summary>
+/// <param name="VoucherClass">Clase derivada.</param>
+/// <param name="VoucherType">Tipo de comprobante derivado.</param>
+/// <param name="Date">Fecha del comprobante.</param>
+/// <param name="Header">Cabecera fiscal.</param>
+/// <param name="Amounts">Total calculado, enviado y ajuste de IVA, en centavos.</param>
+/// <param name="Request">Comprobante WSFE completo. Su <see cref="WsfeVoucher.VoucherNumber"/> es 0: el número se asigna al emitir.</param>
+public sealed record IssuePreview(
+    VoucherClass VoucherClass,
+    VoucherType VoucherType,
+    DateOnly Date,
+    FiscalHeader Header,
+    IssueAmounts Amounts,
+    WsfeVoucher Request);
