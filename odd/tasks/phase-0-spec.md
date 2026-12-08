@@ -12,7 +12,7 @@
 - [x] T3 Máquina de estados issue/recover, contrato del store, WSAA y transporte
 - [x] T4 WSFEv1/WSMTXCA/Padrón/QR a nivel XML y fixtures golden
 - [x] T5 CLI e inventario de WSFEX
-- [ ] T6 Ensamblar SPEC.md, actualizar PLAN.md y commitear (falta solo el commit)
+- [x] T6 Ensamblar SPEC.md, actualizar PLAN.md y commitear (a833833)
 
 ## Verificación
 - SPEC.md: 2713 líneas, 5 partes, decisiones pendientes D1–D12 consolidadas en la cabecera.

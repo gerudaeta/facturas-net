@@ -43,7 +43,7 @@ Cada parte cierra con su propia lista de `DUDA:`. Las que bloquean decisiones de
 | D8 | WSFEX | — | ~3.700 líneas, reutiliza SOAP/WSAA/store | Fuera de alcance hasta decidir |
 | D9 | Umbral RG 5866 (ARS 10.000.000) con vigencia 2026-07-01 | Fase 4 | Se aplica siempre | Replicar (la fecha ya pasó) |
 | D10 | `WithLock` obligatorio en `IIdempotencyStore` y compatibilidad de formato de registros | Fase 5 | `withLock?` opcional (modo no coordinado con ramas `presumed`/`racing`); claves `arca:v1:*` | `WithLockAsync` obligatorio; misma semántica, sin compatibilidad binaria |
-| D11 | Entorno por defecto | Fase 1 | `createArcaClientConfigFromEnv` usa `"test"`; `createArcaClient` lo exige | Exigirlo siempre (sin default silencioso a producción ni a test) |
+| D11 | Entorno por defecto | Fase 1 | `createArcaClientConfigFromEnv` usa `"test"`; `createArcaClient` lo exige | **Decidido (2026-12-08):** se exige siempre, también al leer `ARCA_*`. Sin default. |
 | D12 | Hash de payload compatible con el original | Fase 5 | sha256 de `JSON.stringify` canónico | Hash interno del port, sin compatibilidad |
 
 ## Convención de fixtures (`tests/Facturas.Net.Tests/Fixtures/`)

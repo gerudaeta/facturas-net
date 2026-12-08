@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Facturas.Net.Cli/Facturas.Net.Cli.csproj" />
+    <Project Path="src/Facturas.Net.Extensions.DependencyInjection/Facturas.Net.Extensions.DependencyInjection.csproj" />
+    <Project Path="src/Facturas.Net/Facturas.Net.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Facturas.Net.IntegrationTests/Facturas.Net.IntegrationTests.csproj" />
+    <Project Path="tests/Facturas.Net.Tests/Facturas.Net.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Facturas.Net</PackageId>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+</Project>

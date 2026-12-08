@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <PackageId>Facturas.Net.Cli</PackageId>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>facturas-net</ToolCommandName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Facturas.Net\Facturas.Net.csproj" />
+  </ItemGroup>
+</Project>

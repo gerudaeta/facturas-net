@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Facturas.Net.Extensions.DependencyInjection</PackageId>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Facturas.Net\Facturas.Net.csproj" />
+  </ItemGroup>
+</Project>

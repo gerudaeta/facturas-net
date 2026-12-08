@@ -1,0 +1,42 @@
+namespace Facturas.Net;
+
+/// <summary>URLs de los servicios web de ARCA.</summary>
+public static class ArcaEndpoints
+{
+    /// <summary>Devuelve la URL del servicio indicado para el entorno indicado.</summary>
+    /// <param name="service">Servicio de ARCA.</param>
+    /// <param name="environment">Entorno de ARCA.</param>
+    /// <returns>La URL absoluta del endpoint SOAP.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Si el servicio o el entorno no están definidos.</exception>
+    public static Uri GetUrl(ArcaService service, ArcaEnvironment environment)
+    {
+        var production = environment switch
+        {
+            ArcaEnvironment.Production => true,
+            ArcaEnvironment.Test => false,
+            _ => throw new ArgumentOutOfRangeException(nameof(environment), environment, null),
+        };
+
+        var url = service switch
+        {
+            ArcaService.Wsaa => production
+                ? "https://wsaa.afip.gov.ar/ws/services/LoginCms"
+                : "https://wsaahomo.afip.gov.ar/ws/services/LoginCms",
+            ArcaService.Wsfe => production
+                ? "https://servicios1.afip.gov.ar/wsfev1/service.asmx"
+                : "https://wswhomo.afip.gov.ar/wsfev1/service.asmx",
+            ArcaService.Wsmtxca => production
+                ? "https://serviciosjava.afip.gov.ar/wsmtxca/services/MTXCAService"
+                : "https://fwshomo.afip.gov.ar/wsmtxca/services/MTXCAService",
+            ArcaService.PadronA5 => production
+                ? "https://aws.afip.gov.ar/sr-padron/webservices/personaServiceA5"
+                : "https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA5",
+            ArcaService.PadronA13 => production
+                ? "https://aws.afip.gov.ar/sr-padron/webservices/personaServiceA13"
+                : "https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA13",
+            _ => throw new ArgumentOutOfRangeException(nameof(service), service, null),
+        };
+
+        return new Uri(url);
+    }
+}

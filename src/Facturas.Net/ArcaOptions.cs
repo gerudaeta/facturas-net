@@ -1,0 +1,142 @@
+using System.Text.RegularExpressions;
+
+namespace Facturas.Net;
+
+/// <summary>Configuración del cliente de ARCA: identidad fiscal, certificado y entorno.</summary>
+public sealed partial class ArcaOptions
+{
+    private const string TestEnvironmentName = "test";
+    private const string ProductionEnvironmentName = "production";
+    private const string CertificatePrefix = "-----BEGIN CERTIFICATE-----";
+    private const string Pkcs8Prefix = "-----BEGIN PRIVATE KEY-----";
+    private const string EncryptedPkcs8Prefix = "-----BEGIN ENCRYPTED PRIVATE KEY-----";
+    private const string RsaPrefix = "-----BEGIN RSA PRIVATE KEY-----";
+    private const int TaxIdLength = 11;
+
+    /// <summary>CUIT del emisor (11 dígitos, sin guiones).</summary>
+    public string TaxId { get; set; } = "";
+
+    /// <summary>Entorno de ARCA. Es obligatorio: no existe un valor por defecto.</summary>
+    public ArcaEnvironment? Environment { get; set; }
+
+    /// <summary>Certificado X.509 en formato PEM (texto, no ruta).</summary>
+    public string CertificatePem { get; set; } = "";
+
+    /// <summary>Clave privada sin cifrar en formato PEM (PKCS#8 o RSA).</summary>
+    public string PrivateKeyPem { get; set; } = "";
+
+    /// <summary>Valida la configuración y, si es válida, recorta los espacios de CUIT, certificado y clave.</summary>
+    /// <exception cref="ArcaConfigurationException">Si falta el entorno, la clave está cifrada o hay campos inválidos.</exception>
+    public void Validate()
+    {
+        if (Environment is null)
+        {
+            throw EnvironmentRequired();
+        }
+
+        Validate(invalidEnvironment: !Enum.IsDefined(Environment.Value));
+    }
+
+    /// <summary>
+    /// Crea la configuración a partir de las variables de <see cref="ArcaEnvironmentVariables"/> y la valida.
+    /// Los valores se recortan y una variable vacía cuenta como ausente.
+    /// </summary>
+    /// <param name="getVariable">Lector de variables; por defecto las variables de entorno del proceso.</param>
+    /// <returns>Las opciones normalizadas y válidas.</returns>
+    /// <exception cref="ArcaConfigurationException">Si la configuración es inválida.</exception>
+    public static ArcaOptions FromEnvironment(Func<string, string?>? getVariable = null)
+    {
+        getVariable ??= System.Environment.GetEnvironmentVariable;
+        string Read(string name) => getVariable(name)?.Trim() ?? "";
+
+        var rawEnvironment = Read(ArcaEnvironmentVariables.Environment);
+        if (rawEnvironment.Length == 0)
+        {
+            throw EnvironmentRequired();
+        }
+
+        var environment = ParseEnvironment(rawEnvironment);
+        var options = new ArcaOptions
+        {
+            TaxId = Read(ArcaEnvironmentVariables.TaxId),
+            Environment = environment,
+            CertificatePem = Read(ArcaEnvironmentVariables.CertificatePem),
+            PrivateKeyPem = Read(ArcaEnvironmentVariables.PrivateKeyPem),
+        };
+        options.Validate(invalidEnvironment: environment is null);
+        return options;
+    }
+
+    private static ArcaEnvironment? ParseEnvironment(string value)
+    {
+        if (value.Equals(TestEnvironmentName, StringComparison.OrdinalIgnoreCase))
+        {
+            return ArcaEnvironment.Test;
+        }
+
+        if (value.Equals(ProductionEnvironmentName, StringComparison.OrdinalIgnoreCase))
+        {
+            return ArcaEnvironment.Production;
+        }
+
+        return null;
+    }
+
+    private static ArcaConfigurationException EnvironmentRequired() =>
+        new($"environment is required: pass environment or set {ArcaEnvironmentVariables.Environment} to \"{TestEnvironmentName}\" or \"{ProductionEnvironmentName}\".");
+
+    private void Validate(bool invalidEnvironment)
+    {
+        // El binding de configuración o un callback pueden dejar null aunque el tipo no lo admita.
+        var privateKey = (PrivateKeyPem ?? "").Trim();
+        if (privateKey.StartsWith(EncryptedPkcs8Prefix, StringComparison.Ordinal)
+            || (privateKey.StartsWith(RsaPrefix, StringComparison.Ordinal) && EncryptedRsaHeader().IsMatch(privateKey)))
+        {
+            throw new ArcaConfigurationException(
+                "Encrypted private keys are not supported. Provide an unencrypted PKCS#8 or RSA private key PEM.");
+        }
+
+        var invalid = new List<string>();
+        var taxId = (TaxId ?? "").Trim();
+        if (taxId.Length != TaxIdLength || !taxId.All(char.IsAsciiDigit))
+        {
+            invalid.Add(FieldName(nameof(TaxId), ArcaEnvironmentVariables.TaxId, taxId));
+        }
+
+        var certificate = (CertificatePem ?? "").Trim();
+        if (!certificate.StartsWith(CertificatePrefix, StringComparison.Ordinal))
+        {
+            invalid.Add(FieldName(nameof(CertificatePem), ArcaEnvironmentVariables.CertificatePem, certificate));
+        }
+
+        if (!privateKey.StartsWith(Pkcs8Prefix, StringComparison.Ordinal)
+            && !privateKey.StartsWith(RsaPrefix, StringComparison.Ordinal))
+        {
+            invalid.Add(FieldName(nameof(PrivateKeyPem), ArcaEnvironmentVariables.PrivateKeyPem, privateKey));
+        }
+
+        if (invalidEnvironment)
+        {
+            invalid.Add(JsonName(nameof(Environment)));
+        }
+
+        if (invalid.Count > 0)
+        {
+            throw new ArcaConfigurationException(
+                $"Missing or invalid ARCA client config fields: {string.Join(", ", invalid)}");
+        }
+
+        TaxId = taxId;
+        CertificatePem = certificate;
+        PrivateKeyPem = privateKey;
+    }
+
+    // Mismo formato que el original: "taxId" si es inválido, "taxId (ARCA_TAX_ID)" si falta.
+    private static string FieldName(string property, string variable, string value) =>
+        value.Length == 0 ? $"{JsonName(property)} ({variable})" : JsonName(property);
+
+    private static string JsonName(string property) => char.ToLowerInvariant(property[0]) + property[1..];
+
+    [GeneratedRegex(@"^Proc-Type:\s*4,\s*ENCRYPTED\s*$", RegexOptions.Multiline)]
+    private static partial Regex EncryptedRsaHeader();
+}

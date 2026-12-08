@@ -33,11 +33,11 @@ Objetivo: convertir el SDK de TypeScript en una especificación verificable ante
 ---
 
 ## Fase 1 — Scaffolding
-- [ ] `FacturasNet.slnx`, los 3 proyectos de `src`, 2 de `tests` y `examples/`.
-- [ ] `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `global.json` (.NET 10), `NOTICE` y `LICENSE`.
-- [ ] CI con GitHub Actions: build, test, formato (`dotnet format --verify-no-changes`) y pack.
-- [ ] `ArcaOptions` + `ArcaEnvironment { Test, Production }` + `ArcaEndpoints` (URLs de homologación y producción de WSAA, WSFEv1, WSMTXCA y Padrón).
-- [ ] Carga de configuración desde `ARCA_TAX_ID`, `ARCA_ENVIRONMENT`, `ARCA_CERTIFICATE_PEM` y `ARCA_PRIVATE_KEY_PEM`, con validación temprana.
+- [x] `FacturasNet.slnx`, los 3 proyectos de `src`, 2 de `tests` y `examples/`.
+- [x] `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `global.json` (.NET 10), `NOTICE` y `LICENSE`.
+- [x] CI con GitHub Actions: build, test, formato (`dotnet format --verify-no-changes`) y pack.
+- [x] `ArcaOptions` + `ArcaEnvironment { Test, Production }` + `ArcaEndpoints` (URLs de homologación y producción de WSAA, WSFEv1, WSMTXCA y Padrón).
+- [x] Carga de configuración desde `ARCA_TAX_ID`, `ARCA_ENVIRONMENT`, `ARCA_CERTIFICATE_PEM` y `ARCA_PRIVATE_KEY_PEM`, con validación temprana.
 
 > Prompt: *"Fase 1 de PLAN.md. Armá el scaffolding completo según CLAUDE.md, con CI y la configuración ARCA_* validada. Un test por regla de validación."*
 
@@ -46,7 +46,7 @@ Objetivo: convertir el SDK de TypeScript en una especificación verificable ante
 ## Fase 1b — Sitio (en el repo `facturas-net-site`)
 La landing y las docs se construyen en su propio repo, con su propio `CLAUDE.md` y `PLAN.md`.
 Desde acá solo importan los **puntos de sincronización**:
-- [ ] Fase 1: workflow `release.yml` que, al publicar un tag `v*`, empaqueta a NuGet y envía un `repository_dispatch` (`sdk-released`) a `facturas-net-site`.
+- [x] Fase 1: workflow `release.yml` que, al publicar un tag `v*`, empaqueta a NuGet y envía un `repository_dispatch` (`sdk-released`) a `facturas-net-site`.
 - [ ] Fase 5: primer `0.1.0-alpha` en NuGet → el sitio deja de mostrar "API en diseño".
 - [ ] Fase 12: docs completas en el sitio.
 
