@@ -47,7 +47,7 @@ reference/                                  # clon del repo TS (en .gitignore)
 ```
 
 ## Repo del sitio
-La landing y la documentación viven en **otro repo** (`facturas-net-site`), clonado como carpeta hermana (`../facturas-net-site`).
+La landing y la documentación viven en **otro repo** (`facturas-net-landing`, Astro + Starlight en Vercel), clonado como carpeta hermana (`../facturas-net-landing`).
 Este repo no contiene el sitio. Cuando cambies la API pública, anotá el cambio en `CHANGELOG.md`: el sitio se actualiza a partir de los releases.
 
 ## Reglas de trabajo

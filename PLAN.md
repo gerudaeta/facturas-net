@@ -4,7 +4,7 @@ Cada fase es una sesión (o un par de sesiones) de Claude Code. El prompt para a
 Criterio general de "hecho": build sin warnings, tests verdes, commit y checkboxes actualizados.
 
 ## Antes de empezar (una vez, a mano)
-- [ ] Clonar los dos repos como carpetas hermanas: `~/dev/facturas-net` (SDK) y `~/dev/facturas-net-site` (sitio).
+- [ ] Clonar los dos repos como carpetas hermanas: `~/dev/facturas-net` (SDK) y `~/dev/facturas-net-landing` (sitio).
 - [x] Copiar a la raíz `CLAUDE.md` y `PLAN.md`.
 - [ ] Reservar el ID `Facturas.Net` en NuGet (subir un 0.0.1-alpha vacío o crear la cuenta/organización) y, si querés, un dominio (por ej. `facturas-net.dev`).
 - [ ] Escribirle a LaPyme contando el port: evita confusiones con el nombre y abre la puerta a enlazarse mutuamente.
@@ -43,10 +43,10 @@ Objetivo: convertir el SDK de TypeScript en una especificación verificable ante
 
 ---
 
-## Fase 1b — Sitio (en el repo `facturas-net-site`)
+## Fase 1b — Sitio (en el repo `facturas-net-landing`)
 La landing y las docs se construyen en su propio repo, con su propio `CLAUDE.md` y `PLAN.md`.
 Desde acá solo importan los **puntos de sincronización**:
-- [x] Fase 1: workflow `release.yml` que, al publicar un tag `v*`, empaqueta a NuGet y envía un `repository_dispatch` (`sdk-released`) a `facturas-net-site`.
+- [x] Fase 1: workflow `release.yml` que, al publicar un tag `v*`, empaqueta a NuGet y envía un `repository_dispatch` (`sdk-released`) a `facturas-net-landing`.
 - [ ] Fase 5: primer `0.1.0-alpha` en NuGet → el sitio deja de mostrar "API en diseño".
 - [ ] Fase 12: docs completas en el sitio.
 
@@ -130,7 +130,7 @@ Desde acá solo importan los **puntos de sincronización**:
 - [ ] `services.AddFacturas(...)` con `IHttpClientFactory`, `IOptions` y resiliencia (sin reintentar automáticamente los requests que escriben en ARCA).
 - [ ] `examples/`: factura C de monotributo, factura A/B de RI, NC parcial, ND, FCE, recover tras un timeout y padrón.
 - [ ] Tests de integración contra homologación (con tu certificado de testing).
-- [ ] Publicar el release que dispara la actualización del sitio (ver `facturas-net-site/PLAN.md`).
+- [ ] Publicar el release que dispara la actualización del sitio (ver `facturas-net-landing/PLAN.md`).
 - [ ] README en castellano, XML docs, `CHANGELOG` y paquetes NuGet (`Facturas.Net`, `Facturas.Net.Extensions.DependencyInjection` y `Facturas.Net.Cli`), versión 0.x.
 
 ---
