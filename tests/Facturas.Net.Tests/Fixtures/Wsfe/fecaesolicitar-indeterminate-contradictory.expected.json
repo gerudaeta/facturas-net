@@ -1,0 +1,10 @@
+{
+  "_assertion": "toMatchObject",
+  "kind": "indeterminate",
+  "reason": "contradictory_response",
+  "results": {
+    "header": "A",
+    "detail": "R"
+  },
+  "cae": "123"
+}

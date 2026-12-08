@@ -1,0 +1,33 @@
+{
+  "first": {
+    "FEParamGetTiposCbteResponse": {
+      "FEParamGetTiposCbteResult": {
+        "Errors": {
+          "Err": {
+            "Code": 600,
+            "Msg": "No se corresponden token y firma"
+          }
+        }
+      }
+    }
+  },
+  "second": {
+    "FEParamGetTiposCbteResponse": {
+      "FEParamGetTiposCbteResult": {
+        "ResultGet": {
+          "CbteTipo": {
+            "Id": 6,
+            "Desc": "Factura B"
+          }
+        }
+      }
+    }
+  },
+  "expected": [
+    {
+      "id": 6,
+      "description": "Factura B"
+    }
+  ],
+  "note": "Lecturas: error 600 -> un unico relogin con forceRefresh=true y reintento. Error 700 'Error de catálogo' -> ArcaServiceError serviceCode '700' sin reintento. FECAESolicitar nunca reintenta."
+}

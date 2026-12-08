@@ -1,0 +1,23 @@
+{
+  "comprobanteCAERequest": {
+    "importeTotal": 124,
+    "importeOtrosTributos": 3,
+    "arrayOtrosTributos": {
+      "otroTributo": [
+        {
+          "codigo": 2,
+          "importe": 3
+        }
+      ]
+    },
+    "arrayItems": {
+      "item": [
+        {
+          "descripcion": "Product",
+          "importeIVA": 21,
+          "importeItem": 121
+        }
+      ]
+    }
+  }
+}

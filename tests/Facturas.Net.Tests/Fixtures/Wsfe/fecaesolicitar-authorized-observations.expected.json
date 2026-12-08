@@ -1,0 +1,30 @@
+{
+  "_assertion": "toMatchObject",
+  "kind": "authorized",
+  "service": "wsfe",
+  "operation": "FECAESolicitar",
+  "result": "A",
+  "resultLevel": "detail",
+  "results": {
+    "header": "A",
+    "detail": "A"
+  },
+  "cae": "123456789",
+  "caeExpiry": "20260501",
+  "voucherNumber": 77,
+  "errors": [],
+  "observations": [
+    {
+      "source": "observation",
+      "category": "observation",
+      "code": "10041",
+      "message": "Primera observación"
+    },
+    {
+      "source": "observation",
+      "category": "observation",
+      "code": "10042",
+      "message": "Segunda observación"
+    }
+  ]
+}

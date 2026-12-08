@@ -1,0 +1,102 @@
+{
+  "requestBody": {
+    "Auth": {
+      "Token": "token",
+      "Sign": "sign",
+      "Cuit": 20304050607
+    }
+  },
+  "cases": [
+    {
+      "method": "getVoucherTypes",
+      "operation": "FEParamGetTiposCbte",
+      "resultKey": "CbteTipo",
+      "rawEntry": {
+        "Id": 1,
+        "Desc": "Factura A"
+      },
+      "expected": [
+        {
+          "id": 1,
+          "description": "Factura A"
+        }
+      ]
+    },
+    {
+      "method": "getDocumentTypes",
+      "operation": "FEParamGetTiposDoc",
+      "resultKey": "DocTipo",
+      "rawEntry": {
+        "Id": 80,
+        "Desc": "CUIT"
+      },
+      "expected": [
+        {
+          "id": 80,
+          "description": "CUIT"
+        }
+      ]
+    },
+    {
+      "method": "getConceptTypes",
+      "operation": "FEParamGetTiposConcepto",
+      "resultKey": "ConceptoTipo",
+      "rawEntry": {
+        "Id": 2,
+        "Desc": "Servicios"
+      },
+      "expected": [
+        {
+          "id": 2,
+          "description": "Servicios"
+        }
+      ]
+    },
+    {
+      "method": "getVatRates",
+      "operation": "FEParamGetTiposIva",
+      "resultKey": "IvaTipo",
+      "rawEntry": {
+        "Id": "5",
+        "Desc": "21%"
+      },
+      "expected": [
+        {
+          "id": 5,
+          "description": "21%"
+        }
+      ]
+    },
+    {
+      "method": "getTaxTypes",
+      "operation": "FEParamGetTiposTributos",
+      "resultKey": "TributoTipo",
+      "rawEntry": {
+        "Id": 99,
+        "Desc": "Impuesto municipal"
+      },
+      "expected": [
+        {
+          "id": 99,
+          "description": "Impuesto municipal"
+        }
+      ]
+    },
+    {
+      "method": "getOptionalTypes",
+      "operation": "FEParamGetTiposOpcional",
+      "resultKey": "OpcionalTipo",
+      "rawEntry": {
+        "Id": "27",
+        "Desc": "Referencia comercial"
+      },
+      "expected": [
+        {
+          "id": 27,
+          "description": "Referencia comercial"
+        }
+      ]
+    }
+  ],
+  "_note": "Respuesta: {<op>Response:{<op>Result:{ResultGet:{<resultKey>:<rawEntry>}}}}"
+}

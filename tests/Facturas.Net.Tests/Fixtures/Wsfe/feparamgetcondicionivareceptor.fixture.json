@@ -1,0 +1,33 @@
+{
+  "input": {
+    "voucherClass": "A"
+  },
+  "requestBody": {
+    "Auth": {
+      "Token": "token",
+      "Sign": "sign",
+      "Cuit": 20304050607
+    },
+    "ClaseCmp": "A"
+  },
+  "tree": {
+    "FEParamGetCondicionIvaReceptorResponse": {
+      "FEParamGetCondicionIvaReceptorResult": {
+        "ResultGet": {
+          "CondicionIvaReceptor": {
+            "Id": "1",
+            "Desc": "IVA Responsable Inscripto",
+            "Cmp_Clase": "A"
+          }
+        }
+      }
+    }
+  },
+  "expected": [
+    {
+      "id": 1,
+      "description": "IVA Responsable Inscripto",
+      "voucherClass": "A"
+    }
+  ]
+}

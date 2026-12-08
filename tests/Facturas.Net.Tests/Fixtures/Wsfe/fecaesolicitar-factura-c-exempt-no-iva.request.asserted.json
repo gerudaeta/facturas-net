@@ -1,0 +1,10 @@
+{
+  "FECAEDetRequest": {
+    "ImpOpEx": "100.00",
+    "ImpIVA": "0.00"
+  },
+  "absent": [
+    "Iva",
+    "Tributos"
+  ]
+}

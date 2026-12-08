@@ -1,0 +1,16 @@
+{
+  "_assertion": "toMatchObject",
+  "kind": "rejected",
+  "result": "R",
+  "resultLevel": "header",
+  "errors": [
+    {
+      "category": "business",
+      "code": "10002"
+    },
+    {
+      "category": "business",
+      "code": "1005"
+    }
+  ]
+}

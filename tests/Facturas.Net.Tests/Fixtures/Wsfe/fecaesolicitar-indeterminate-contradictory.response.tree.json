@@ -1,0 +1,15 @@
+{
+  "FECAESolicitarResponse": {
+    "FECAESolicitarResult": {
+      "FeCabResp": {
+        "Resultado": "A"
+      },
+      "FeDetResp": {
+        "FECAEDetResponse": {
+          "Resultado": "R",
+          "CAE": "123"
+        }
+      }
+    }
+  }
+}

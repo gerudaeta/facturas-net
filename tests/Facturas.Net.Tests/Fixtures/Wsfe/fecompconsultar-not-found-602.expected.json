@@ -1,0 +1,13 @@
+{
+  "_assertion": "toMatchObject",
+  "kind": "not_found",
+  "service": "wsfe",
+  "operation": "FECompConsultar",
+  "errors": [
+    {
+      "code": "602",
+      "message": "No existen datos"
+    }
+  ],
+  "_other": "Err 500 -> ArcaServiceError serviceCode '500'; lista [602, 500] -> ArcaServiceError (solo not_found si TODOS son 602)"
+}

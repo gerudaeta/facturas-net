@@ -1,0 +1,11 @@
+{
+  "overrides": {
+    "totalAmount": 100,
+    "netAmount": 0,
+    "exemptAmount": 100,
+    "vatAmount": 0,
+    "vatRates": [],
+    "taxes": []
+  },
+  "voucherNumber": 42
+}

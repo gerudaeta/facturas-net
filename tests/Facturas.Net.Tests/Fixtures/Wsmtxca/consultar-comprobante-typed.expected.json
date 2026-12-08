@@ -1,0 +1,25 @@
+{
+  "_assertion": "toMatchObject",
+  "kind": "found",
+  "voucher": {
+    "voucherType": 6,
+    "salesPoint": 8,
+    "voucherNumber": 25,
+    "invoiceDate": "2026-03-01",
+    "cae": "74123456789012",
+    "caeExpiry": "2026-03-11",
+    "documentType": 80,
+    "documentNumber": "30717329654",
+    "receiverVatConditionId": 1,
+    "taxableAmount": 100,
+    "nonTaxableAmount": 0,
+    "exemptAmount": 0,
+    "subtotalAmount": 100,
+    "taxAmount": 2,
+    "vatAmount": 21,
+    "totalAmount": 123,
+    "currencyId": "PES",
+    "exchangeRate": 1,
+    "concept": 1
+  }
+}

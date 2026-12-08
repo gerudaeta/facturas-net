@@ -1,0 +1,30 @@
+{
+  "_assertion": "toEqual sobre address y activities; errors == []",
+  "address": {
+    "street": "AV CORRIENTES 1234",
+    "city": "CAPITAL FEDERAL",
+    "postalCode": "1043",
+    "provinceId": 0,
+    "province": "CIUDAD AUTONOMA BUENOS AIRES"
+  },
+  "activities": [
+    {
+      "id": "620100",
+      "description": "SERVICIOS DE CONSULTORES EN INFORMÁTICA",
+      "order": 1,
+      "since": "2019-07",
+      "regime": "general"
+    },
+    {
+      "id": "011211",
+      "order": 2,
+      "regime": "general"
+    },
+    {
+      "id": "960990",
+      "since": "2020-01",
+      "regime": "monotributo"
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,13 @@
+{
+  "nextVoucherNumber": 42,
+  "requestBodyFromSource": {
+    "Auth": {
+      "Token": "token",
+      "Sign": "sign",
+      "Cuit": 20123456789
+    },
+    "PtoVta": 1,
+    "CbteTipo": 6
+  },
+  "_note": "El cuerpo de request no se afirma en este test; sale de wsfe.ts getNextVoucherNumber"
+}

@@ -1,0 +1,28 @@
+{
+  "invalid": [
+    [
+      "ausente",
+      null
+    ],
+    [
+      "malformado",
+      "12abc"
+    ],
+    [
+      "fuera de rango",
+      100000000
+    ]
+  ],
+  "errorMessage": "Invalid WSMTXCA last authorized number",
+  "valid": [
+    [
+      "0",
+      0
+    ],
+    [
+      "99999999",
+      99999999
+    ]
+  ],
+  "emptyResponse": "consultarUltimoComprobanteAutorizadoResponse: {} => mismo error"
+}

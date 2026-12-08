@@ -1,0 +1,16 @@
+{
+  "_assertion": "toMatchObject",
+  "kind": "rejected",
+  "result": "R",
+  "resultLevel": "detail",
+  "observations": [
+    {
+      "code": "10016",
+      "message": "Número incorrecto"
+    },
+    {
+      "code": "10017",
+      "message": "Fecha inválida"
+    }
+  ]
+}

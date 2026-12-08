@@ -1,0 +1,10 @@
+{
+  "consultarUltimoComprobanteAutorizadoResponse": {
+    "arrayErrores": {
+      "codigoDescripcion": {
+        "codigo": 1502,
+        "descripcion": "No existen comprobantes autorizados"
+      }
+    }
+  }
+}

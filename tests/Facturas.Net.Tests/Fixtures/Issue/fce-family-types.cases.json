@@ -1,0 +1,55 @@
+{
+  "base": "invoice de issuance-complete (items net 10000 vat 21; monotributo: [{amount:12100}]), dueDate 20260930, fce:{cbu:'1234567890123456789012'}",
+  "cases": [
+    [
+      "ordinary",
+      "responsable_inscripto",
+      "responsable_inscripto",
+      1
+    ],
+    [
+      "ordinary",
+      "responsable_inscripto",
+      "consumidor_final",
+      6
+    ],
+    [
+      "ordinary",
+      "monotributo",
+      "consumidor_final",
+      11
+    ],
+    [
+      "retention_legend",
+      "responsable_inscripto",
+      "responsable_inscripto",
+      51
+    ],
+    [
+      "fce",
+      "responsable_inscripto",
+      "responsable_inscripto",
+      201
+    ],
+    [
+      "fce",
+      "responsable_inscripto",
+      "consumidor_final",
+      206
+    ],
+    [
+      "fce",
+      "monotributo",
+      "consumidor_final",
+      211
+    ]
+  ],
+  "columns": [
+    "family",
+    "issuer",
+    "receiver condition",
+    "voucherType"
+  ],
+  "expected": "amounts.sentTotal == 12100; nota de debito/credito: [1,2,3],[6,7,8],[11,12,13],[51,52,53],[201,202,203],[206,207,208],[211,212,213]",
+  "fceOptionalFieldsFromSource": "issuance-fields.ts:440-445: cbu->id '2101', alias->'2102', transfer->'27', annulment->'22' ('S'/'N')"
+}

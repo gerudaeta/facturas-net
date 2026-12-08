@@ -1,0 +1,37 @@
+{
+  "invalidCbteNro": [
+    null,
+    "",
+    "   ",
+    true,
+    -1,
+    1.5,
+    "1e2",
+    "100000000",
+    "not-a-number",
+    "(ausente)"
+  ],
+  "expectedError": "ArcaInvalidSoapResponseError message 'Invalid WSFE last authorized number'",
+  "valid": [
+    [
+      0,
+      1
+    ],
+    [
+      "0",
+      1
+    ],
+    [
+      41,
+      42
+    ],
+    [
+      "41",
+      42
+    ],
+    [
+      99999999,
+      100000000
+    ]
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "original": {
+    "issuer": "monotributo",
+    "salesPoint": 1,
+    "date": "20260904",
+    "to": {
+      "condition": "consumidor_final"
+    },
+    "items": [
+      {
+        "amount": 100
+      }
+    ],
+    "voucherNumber": 1,
+    "cae": "74123456789012",
+    "caeExpiry": "20260914"
+  },
+  "creditNote": {
+    "for": {
+      "salesPoint": 1,
+      "voucherType": 11,
+      "number": 1
+    },
+    "all": true,
+    "date": "20260905"
+  }
+}

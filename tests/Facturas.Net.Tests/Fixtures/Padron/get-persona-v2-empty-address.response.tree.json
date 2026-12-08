@@ -1,0 +1,11 @@
+{
+  "personaReturn": {
+    "datosGenerales": {
+      "idPersona": 20123456786,
+      "domicilioFiscal": {
+        "direccion": "",
+        "idProvincia": null
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "FECAEDetRequest": {
+    "MonId": "USD",
+    "CanMisMonExt": "S"
+  },
+  "absent": [
+    "MonCotiz"
+  ],
+  "_note": "Con PES, CanMisMonExt no se envia (test :869-905)"
+}

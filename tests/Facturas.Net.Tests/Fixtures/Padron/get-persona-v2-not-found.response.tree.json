@@ -1,0 +1,9 @@
+{
+  "personaReturn": {
+    "errorConstancia": {
+      "error": [
+        "No existe persona con ese Id"
+      ]
+    }
+  }
+}

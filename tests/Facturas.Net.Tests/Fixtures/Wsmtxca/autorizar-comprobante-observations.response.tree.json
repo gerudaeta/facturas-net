@@ -1,0 +1,22 @@
+{
+  "autorizarComprobanteResponse": {
+    "resultado": "A",
+    "comprobanteResponse": {
+      "CAE": "12345678901234",
+      "fechaVencimientoCAE": "20260301",
+      "numeroComprobante": "11"
+    },
+    "arrayObservaciones": {
+      "codigoDescripcion": [
+        {
+          "codigo": 504,
+          "descripcion": "Observación uno"
+        },
+        {
+          "codigo": 505,
+          "descripcion": "Observación dos"
+        }
+      ]
+    }
+  }
+}

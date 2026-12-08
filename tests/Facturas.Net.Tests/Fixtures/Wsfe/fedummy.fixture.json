@@ -1,0 +1,18 @@
+{
+  "requestBody": {},
+  "authRequired": false,
+  "tree": {
+    "FEDummyResponse": {
+      "FEDummyResult": {
+        "AppServer": "OK",
+        "DbServer": "OK",
+        "AuthServer": "OK"
+      }
+    }
+  },
+  "expected": {
+    "appServer": "OK",
+    "dbServer": "OK",
+    "authServer": "OK"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "_assertion": "toMatchObject sobre result.voucher",
+  "kind": "authorized",
+  "recoveredByMatch": false,
+  "voucher": {
+    "number": 77,
+    "voucherClass": "B",
+    "voucherType": 6,
+    "date": "2026-09-04",
+    "header": {
+      "concept": 1,
+      "documentType": 99,
+      "documentNumber": "0",
+      "receiverVatConditionId": 5,
+      "currencyId": "PES",
+      "exchangeRate": "1"
+    },
+    "amounts": {
+      "computedTotal": 12100,
+      "sentTotal": 12100,
+      "vatAdjustment": 0
+    },
+    "totals": {
+      "total": 12100,
+      "netTaxed": 10000,
+      "vat": 2100,
+      "vatRates": [
+        {
+          "id": 5,
+          "rate": 21,
+          "base": 10000,
+          "amount": 2100
+        }
+      ]
+    },
+    "caeExpiry": "2026-09-14"
+  },
+  "_requestAssert": "getNextVoucherNumber({salesPoint:1,voucherType:6}); issue({data: deriveWsfeInvoice(input).data, voucherNumber:77})"
+}

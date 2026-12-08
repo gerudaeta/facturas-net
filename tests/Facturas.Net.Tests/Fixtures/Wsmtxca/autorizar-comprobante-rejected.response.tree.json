@@ -1,0 +1,21 @@
+{
+  "autorizarComprobanteResponse": {
+    "resultado": "R",
+    "arrayErrores": {
+      "codigoDescripcion": [
+        {
+          "codigo": 500,
+          "descripcion": "Unidad inválida"
+        },
+        {
+          "codigo": 501,
+          "descripcion": "Cantidad inválida"
+        },
+        {
+          "codigo": 502,
+          "descripcion": "Precio inválido"
+        }
+      ]
+    }
+  }
+}

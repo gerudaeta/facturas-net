@@ -1,0 +1,12 @@
+{
+  "_note": "Body que se pasa a soap.execute (el sobre XML lo arma buildSoapEnvelope; no hay XML literal en el test)",
+  "service": "padron-a5",
+  "operation": "getPersona_v2",
+  "bodyElementNamespaceMode": "prefix",
+  "body": {
+    "token": "token",
+    "sign": "sign",
+    "cuitRepresentada": 20123456786,
+    "idPersona": 20123456786
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "representedTaxId": "20304050607",
+  "voucherNumber": 26506,
+  "data": {
+    "salesPoint": 1,
+    "voucherType": 6,
+    "concept": 1,
+    "documentType": 80,
+    "documentNumber": 30717329654,
+    "receiverVatConditionId": 5,
+    "voucherDate": "20260501",
+    "totalAmount": 121,
+    "nonTaxableAmount": 0,
+    "netAmount": 100,
+    "exemptAmount": 0,
+    "taxAmount": 0,
+    "vatAmount": 21,
+    "currencyId": "PES",
+    "exchangeRate": 1,
+    "vatRates": [
+      {
+        "id": 5,
+        "baseAmount": 100,
+        "amount": 21
+      }
+    ]
+  },
+  "_note": "data = createBaseVoucherInput(); config.taxId del servicio = 20123456789"
+}

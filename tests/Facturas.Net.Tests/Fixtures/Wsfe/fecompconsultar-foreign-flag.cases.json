@@ -1,0 +1,39 @@
+{
+  "cases": [
+    [
+      "PES",
+      "N",
+      null
+    ],
+    [
+      "PES",
+      "S",
+      null
+    ],
+    [
+      "DOL",
+      "N",
+      "N"
+    ],
+    [
+      "DOL",
+      "S",
+      "S"
+    ],
+    [
+      "DOL",
+      "invalid",
+      null
+    ],
+    [
+      "DOL",
+      null,
+      null
+    ]
+  ],
+  "_columns": [
+    "MonId",
+    "CanMisMonExt",
+    "sameCurrencyForeignCancellation esperado"
+  ]
+}

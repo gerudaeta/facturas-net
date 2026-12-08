@@ -1,0 +1,1 @@
+<html><body><Token>secret-token</Token><Sign>secret-sign</Sign></body></html>

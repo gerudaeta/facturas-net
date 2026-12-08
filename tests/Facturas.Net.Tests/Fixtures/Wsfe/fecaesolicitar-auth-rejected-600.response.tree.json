@@ -1,0 +1,12 @@
+{
+  "FECAESolicitarResponse": {
+    "FECAESolicitarResult": {
+      "Errors": {
+        "Err": {
+          "Code": 600,
+          "Msg": "ValidacionDeToken: token y firma rechazados"
+        }
+      }
+    }
+  }
+}

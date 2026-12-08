@@ -1,0 +1,10 @@
+{
+  "personaReturn": {
+    "errorConstancia": {
+      "error": "La constancia está bloqueada"
+    },
+    "datosGenerales": {
+      "idPersona": 20999999995
+    }
+  }
+}

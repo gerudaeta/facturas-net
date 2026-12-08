@@ -1,0 +1,17 @@
+{
+  "service": "wsmtxca",
+  "operation": "consultarUltimoComprobanteAutorizado",
+  "bodyElementName": "consultarUltimoComprobanteAutorizadoRequest",
+  "bodyElementNamespaceMode": "prefix",
+  "body": {
+    "authRequest": {
+      "token": "token",
+      "sign": "sign",
+      "cuitRepresentada": 20123456789
+    },
+    "consultaUltimoComprobanteAutorizadoRequest": {
+      "codigoTipoComprobante": 1,
+      "numeroPuntoVenta": 4
+    }
+  }
+}

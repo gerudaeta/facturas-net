@@ -1,0 +1,17 @@
+{
+  "_assertion": "toMatchObject sobre request (WSFE)",
+  "request": {
+    "netAmount": 100,
+    "vatAmount": 20.99,
+    "taxAmount": 3,
+    "totalAmount": 123.99,
+    "taxes": [
+      {
+        "id": 2,
+        "baseAmount": 100,
+        "rate": 3,
+        "amount": 3
+      }
+    ]
+  }
+}

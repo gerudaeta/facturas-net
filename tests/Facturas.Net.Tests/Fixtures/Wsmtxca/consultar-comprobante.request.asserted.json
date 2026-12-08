@@ -1,0 +1,18 @@
+{
+  "service": "wsmtxca",
+  "operation": "consultarComprobante",
+  "bodyElementName": "consultarComprobanteRequest",
+  "bodyElementNamespaceMode": "prefix",
+  "body": {
+    "authRequest": {
+      "token": "token",
+      "sign": "sign",
+      "cuitRepresentada": 20304050607
+    },
+    "consultaComprobanteRequest": {
+      "codigoTipoComprobante": 6,
+      "numeroPuntoVenta": 8,
+      "numeroComprobante": 25
+    }
+  }
+}

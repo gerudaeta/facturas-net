@@ -1,0 +1,8 @@
+{
+  "taxId": 20123456786,
+  "config": {
+    "taxId": "20123456786",
+    "environment": "test"
+  },
+  "wsaaService": "ws_sr_constancia_inscripcion"
+}

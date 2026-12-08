@@ -1,0 +1,46 @@
+{
+  "_assertion": "toMatchObject/toEqual",
+  "input": {
+    "for": [
+      {
+        "salesPoint": 1,
+        "voucherType": 11,
+        "number": 1
+      },
+      {
+        "salesPoint": 1,
+        "voucherType": 11,
+        "number": 2
+      }
+    ],
+    "items": [
+      {
+        "amount": 150
+      }
+    ],
+    "date": "20260905"
+  },
+  "data": {
+    "voucherType": 13,
+    "salesPoint": 1,
+    "documentType": 99,
+    "receiverVatConditionId": 5,
+    "currencyId": "PES",
+    "totalAmount": 1.5
+  },
+  "associatedVouchers": [
+    {
+      "type": 11,
+      "salesPoint": 1,
+      "number": 1,
+      "voucherDate": "20260904"
+    },
+    {
+      "type": 11,
+      "salesPoint": 1,
+      "number": 2,
+      "voucherDate": "20260904"
+    }
+  ],
+  "sentTotal": 150
+}

@@ -1,0 +1,14 @@
+{
+  "input": {
+    "issuer": "responsable_inscripto",
+    "salesPoint": 1,
+    "date": "20260906",
+    "to": {
+      "condition": "consumidor_final"
+    },
+    "items": "10 x {description:'Product',quantity:1,unit:7,unitPrice:'0.02',matrixCode:'7790001001054',matrixUnits:1,gross:2,vat:21}"
+  },
+  "options": {
+    "service": "wsmtxca"
+  }
+}

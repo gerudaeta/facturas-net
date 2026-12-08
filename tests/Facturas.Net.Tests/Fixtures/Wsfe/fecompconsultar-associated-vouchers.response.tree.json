@@ -1,0 +1,22 @@
+{
+  "FECompConsultarResponse": {
+    "FECompConsultarResult": {
+      "ResultGet": {
+        "CbteDesde": 9,
+        "CbteHasta": 9,
+        "PtoVta": 1,
+        "CbteTipo": 13,
+        "Resultado": "A",
+        "CodAutorizacion": "123",
+        "FchVto": "20260915",
+        "CbtesAsoc": {
+          "CbteAsoc": {
+            "Tipo": "11",
+            "PtoVta": "1",
+            "Nro": "7"
+          }
+        }
+      }
+    }
+  }
+}

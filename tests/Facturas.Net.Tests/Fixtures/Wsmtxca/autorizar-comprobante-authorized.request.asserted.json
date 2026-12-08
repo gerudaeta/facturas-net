@@ -1,0 +1,19 @@
+{
+  "service": "wsmtxca",
+  "operation": "autorizarComprobante",
+  "retries": 0,
+  "bodyElementName": "autorizarComprobanteRequest",
+  "bodyElementNamespaceMode": "prefix",
+  "body": {
+    "authRequest": {
+      "token": "token",
+      "sign": "sign",
+      "cuitRepresentada": 20304050607
+    },
+    "comprobanteCAERequest": {
+      "numeroComprobante": 11
+    }
+  },
+  "_order": "keys(body) == ['authRequest','comprobanteCAERequest']",
+  "_soapAction": "http://impl.service.wsmtxca.afip.gov.ar/service/autorizarComprobante (por config; no afirmado en el test)"
+}

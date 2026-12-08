@@ -1,0 +1,12 @@
+{
+  "FECompConsultarResponse": {
+    "FECompConsultarResult": {
+      "Errors": {
+        "Err": {
+          "Code": 602,
+          "Msg": "No existen datos"
+        }
+      }
+    }
+  }
+}

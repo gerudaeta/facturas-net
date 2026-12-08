@@ -1,0 +1,20 @@
+{
+  "_assertion": "toEqual",
+  "input": {
+    "documentNumber": 12345678,
+    "wsaaService": "ws_sr_padron_a13",
+    "service": "padron-a13",
+    "operation": "getIdPersonaListByDocumento",
+    "bodyField": "documento (String)"
+  },
+  "taxIds": [
+    "20123456786",
+    "20999888777"
+  ],
+  "raw": {
+    "idPersona": [
+      "20123456786",
+      "20999888777"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "_note": "Parcial: el test afirma solo estos campos pasados a postXmlWithMetadata (environment=production); el cuerpo XML no se afirma.",
+  "url": "https://servicios1.afip.gov.ar/wsfev1/service.asmx",
+  "contentType": "application/soap+xml; charset=utf-8; action=\"http://ar.gov.afip.dif.FEV1/FEParamGetPtosVenta\"",
+  "soapActionHeader": null,
+  "useLegacyTlsSecurityLevel0": true,
+  "bodyInput": {
+    "Auth": {
+      "Token": "token"
+    }
+  }
+}

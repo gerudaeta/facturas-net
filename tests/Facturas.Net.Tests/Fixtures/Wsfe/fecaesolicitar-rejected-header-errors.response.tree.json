@@ -1,0 +1,21 @@
+{
+  "FECAESolicitarResponse": {
+    "FECAESolicitarResult": {
+      "FeCabResp": {
+        "Resultado": "R"
+      },
+      "Errors": {
+        "Err": [
+          {
+            "Code": 10002,
+            "Msg": "CantReg inválido"
+          },
+          {
+            "Code": 1005,
+            "Msg": "Punto de venta inválido"
+          }
+        ]
+      }
+    }
+  }
+}

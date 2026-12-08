@@ -1,0 +1,36 @@
+{
+  "_assertion": "toMatchObject",
+  "kind": "not_found",
+  "service": "wsmtxca",
+  "operation": "consultarComprobante",
+  "errors": [
+    {
+      "code": "1503"
+    }
+  ],
+  "otherCases": [
+    {
+      "errors": [
+        {
+          "codigo": 602,
+          "descripcion": "Validación de fecha CAEA"
+        }
+      ],
+      "result": "ArcaServiceError serviceCode '602'"
+    },
+    {
+      "errors": [
+        {
+          "codigo": 1503,
+          "descripcion": "El comprobante debe existir"
+        },
+        {
+          "codigo": 602,
+          "descripcion": "Validación de fecha CAEA"
+        }
+      ],
+      "result": "ArcaServiceError"
+    }
+  ],
+  "emptyResponse": "consultarComprobanteResponse: {} => ArcaServiceError 'WSMTXCA did not return the voucher issue date'"
+}

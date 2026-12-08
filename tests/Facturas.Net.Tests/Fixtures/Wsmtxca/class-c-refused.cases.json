@@ -1,0 +1,6 @@
+{
+  "voucherClassC": "WSMTXCA solo autoriza clases A y B (regla 100). Una factura C (monotributo) con service:'wsmtxca' lanza ArcaInputError field 'voucherType' antes de cualquier llamada.",
+  "refs": [
+    "services/issuance-complete.test.ts:1377-1403"
+  ]
+}

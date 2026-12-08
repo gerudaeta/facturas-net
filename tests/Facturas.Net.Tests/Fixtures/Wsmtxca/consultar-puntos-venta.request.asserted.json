@@ -1,0 +1,13 @@
+{
+  "service": "wsmtxca",
+  "operation": "consultarPuntosVenta",
+  "bodyElementName": "consultarPuntosVentaRequest",
+  "bodyElementNamespaceMode": "prefix",
+  "body": {
+    "authRequest": {
+      "token": "token",
+      "sign": "sign",
+      "cuitRepresentada": 20304050607
+    }
+  }
+}

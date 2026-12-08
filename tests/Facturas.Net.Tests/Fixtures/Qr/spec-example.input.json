@@ -1,0 +1,15 @@
+{
+  "taxId": "30000000007",
+  "salesPoint": 10,
+  "voucherType": 1,
+  "number": 94,
+  "date": "2020-10-13",
+  "total": 1210000,
+  "currency": "DOL",
+  "exchangeRate": 65,
+  "cae": "70417054367476",
+  "document": {
+    "type": 80,
+    "number": "20000000001"
+  }
+}

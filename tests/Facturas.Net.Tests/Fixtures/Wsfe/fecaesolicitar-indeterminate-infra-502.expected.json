@@ -1,0 +1,12 @@
+{
+  "_assertion": "toMatchObject",
+  "kind": "indeterminate",
+  "result": "R",
+  "reason": "incomplete_response",
+  "errors": [
+    {
+      "category": "infrastructure",
+      "code": "502"
+    }
+  ]
+}

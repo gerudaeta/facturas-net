@@ -1,0 +1,21 @@
+{
+  "_assertion": "toMatchObject",
+  "kind": "rejected",
+  "service": "wsmtxca",
+  "operation": "autorizarComprobante",
+  "result": "R",
+  "errors": [
+    {
+      "code": "500",
+      "category": "business"
+    },
+    {
+      "code": "501",
+      "category": "business"
+    },
+    {
+      "code": "502",
+      "category": "business"
+    }
+  ]
+}

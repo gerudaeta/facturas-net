@@ -1,0 +1,15 @@
+{
+  "input": "comprobante-factura-a.input.json + taxes",
+  "taxes": [
+    {
+      "id": 2,
+      "description": "IIBB",
+      "base": 10000,
+      "rate": 3,
+      "amount": 300
+    }
+  ],
+  "options": {
+    "service": "wsmtxca"
+  }
+}

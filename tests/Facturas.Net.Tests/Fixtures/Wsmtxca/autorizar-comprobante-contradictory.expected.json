@@ -1,0 +1,10 @@
+{
+  "_assertion": "toMatchObject",
+  "kind": "indeterminate",
+  "reason": "contradictory_response",
+  "results": {
+    "operation": "R"
+  },
+  "cae": "12345678901234",
+  "voucherNumber": 11
+}

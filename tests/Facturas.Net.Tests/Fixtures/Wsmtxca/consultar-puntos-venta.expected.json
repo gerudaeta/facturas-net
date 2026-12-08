@@ -1,0 +1,14 @@
+{
+  "_assertion": "toMatchObject",
+  "salesPoints": [
+    {
+      "number": 1,
+      "blocked": false
+    },
+    {
+      "number": 2,
+      "blocked": true,
+      "deletedAt": "2026-03-01"
+    }
+  ]
+}

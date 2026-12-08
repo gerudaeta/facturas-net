@@ -1,0 +1,35 @@
+{
+  "_note": "Casos de SOAP Fault. soap.execute rechaza con ArcaSoapFaultError(message, {faultCode}). Aplican a getTaxpayerDetails (padron-a5 / getPersona_v2) y getTaxIdByDocument (padron-a13 / getIdPersonaListByDocumento).",
+  "cases": [
+    {
+      "where": "auth.login",
+      "faultstring": "Computador no autorizado a acceder a los servicios de AFIP",
+      "faultcode": "ns1:coe.notAuthorized",
+      "result": "ArcaAuthenticationError reason=unauthorized_computer, providerCode=faultcode; no se llama a soap.execute"
+    },
+    {
+      "where": "auth.login",
+      "faultstring": "El servicio no existe",
+      "faultcode": null,
+      "result": "se re-lanza el fault tal cual (NO se interpreta como not-found)"
+    },
+    {
+      "where": "soap.execute",
+      "faultstring": "No apareció CUIT en lista de relaciones",
+      "faultcode": null,
+      "result": "ArcaAuthenticationError reason=missing_relationship; sin reintento"
+    },
+    {
+      "where": "soap.execute",
+      "faultstring": "Persona no existe",
+      "faultcode": null,
+      "result": "null"
+    },
+    {
+      "where": "soap.execute",
+      "faultstring": "Servicio caido",
+      "faultcode": null,
+      "result": "se re-lanza el fault"
+    }
+  ]
+}

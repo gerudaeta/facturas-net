@@ -1,0 +1,10 @@
+{
+  "_assertion": "toMatchObject; login y execute se llaman una sola vez (sin reintento) con retries=0",
+  "kind": "indeterminate",
+  "reason": "authentication_rejected",
+  "authentication": {
+    "code": "ARCA_AUTHENTICATION_ERROR",
+    "reason": "invalid_token",
+    "providerCode": "600"
+  }
+}

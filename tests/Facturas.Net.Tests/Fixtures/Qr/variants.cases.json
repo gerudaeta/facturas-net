@@ -1,0 +1,34 @@
+{
+  "_note": "Cada caso es un override sobre spec-example.input.json",
+  "cases": [
+    {
+      "name": "sin document: no hay tipoDocRec",
+      "override": {
+        "document": null
+      },
+      "assert": "payload sin propiedad tipoDocRec"
+    },
+    {
+      "name": "CAEA",
+      "override": {
+        "authorization": "CAEA"
+      },
+      "assert": "tipoCodAut == 'A'"
+    },
+    {
+      "name": "ctz decimal",
+      "override": {
+        "exchangeRate": "65.5"
+      },
+      "assert": "ctz == 65.5"
+    },
+    {
+      "name": "PES ignora exchangeRate ausente",
+      "override": {
+        "currency": "PES",
+        "exchangeRate": null
+      },
+      "assert": "ctz == 1"
+    }
+  ]
+}

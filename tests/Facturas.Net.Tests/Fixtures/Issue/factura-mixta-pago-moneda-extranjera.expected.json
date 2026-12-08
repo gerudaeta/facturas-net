@@ -1,0 +1,33 @@
+{
+  "_assertion": "toMatchObject sobre preview.request / toEqual sobre header",
+  "input": {
+    "base": "invoice (RI->RI, items [{net:10000,vat:21}], date 20260906)",
+    "currency": "USD",
+    "exchangeRate": "1200.125",
+    "paidInForeignCurrency": true,
+    "concept": "products_and_services",
+    "service": {
+      "from": "20260901",
+      "to": "20260906",
+      "dueDate": "20260930"
+    }
+  },
+  "request": {
+    "concept": 3,
+    "currencyId": "DOL",
+    "exchangeRate": "1200.125",
+    "sameCurrencyForeignCancellation": "S",
+    "serviceStartDate": "20260901"
+  },
+  "header": {
+    "concept": 3,
+    "documentType": 80,
+    "documentNumber": "20123456789",
+    "receiverVatConditionId": 1,
+    "currencyId": "DOL",
+    "exchangeRate": "1200.125",
+    "serviceStartDate": "2026-09-01",
+    "serviceEndDate": "2026-09-06",
+    "paymentDueDate": "2026-09-30"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "input": {
+    "data": {
+      "authRequest": {
+        "token": "caller-token",
+        "sign": "caller-sign"
+      },
+      "comprobanteCAERequest": {
+        "numeroComprobante": 11
+      }
+    }
+  },
+  "expected": {
+    "throws": "ArcaInputError",
+    "code": "ARCA_INPUT_RESERVED_FIELD",
+    "field": "data.authRequest",
+    "message": "WSMTXCA authorization data cannot include the reserved top-level field \"authRequest\".",
+    "noNetwork": true
+  }
+}

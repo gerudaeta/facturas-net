@@ -1,0 +1,17 @@
+{
+  "consultarPuntosVentaResponse": {
+    "arrayPuntosVenta": {
+      "puntoVenta": [
+        {
+          "numeroPuntoVenta": 1,
+          "bloqueado": "N"
+        },
+        {
+          "numeroPuntoVenta": "2",
+          "bloqueado": "S",
+          "fechaBaja": "20260301"
+        }
+      ]
+    }
+  }
+}

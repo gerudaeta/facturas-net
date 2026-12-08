@@ -1,0 +1,14 @@
+{
+  "_assertion": "toMatchObject sobre response (result = contenido del unico hijo de Body, sin prefijos de namespace, texto como string)",
+  "service": "wsfe",
+  "operation": "FEParamGetPtosVenta",
+  "result": {
+    "FEParamGetPtosVentaResult": {
+      "ResultGet": {
+        "PtoVenta": {
+          "Nro": "3"
+        }
+      }
+    }
+  }
+}

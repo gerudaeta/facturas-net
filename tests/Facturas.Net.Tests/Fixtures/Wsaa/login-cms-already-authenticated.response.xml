@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>ns1:coe.alreadyAuthenticated</faultcode>
+      <faultstring>El CEE ya posee un TA valido</faultstring>
+      
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>

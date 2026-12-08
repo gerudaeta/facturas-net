@@ -1,0 +1,20 @@
+{
+  "comprobanteCAERequest": {
+    "codigoTipoComprobante": 6,
+    "arrayItems": {
+      "itemCount": 10,
+      "everyItem": {
+        "importeItem": 0.02,
+        "sinPropiedad": "importeIVA"
+      }
+    },
+    "arraySubtotalesIVA": {
+      "subtotalIVA": [
+        {
+          "codigo": 5,
+          "importe": 0.03
+        }
+      ]
+    }
+  }
+}
