@@ -6,36 +6,47 @@ using Microsoft.Extensions.Logging;
 namespace Facturas.Net.Internal;
 
 /// <summary>
-/// Transporte SOAP 1.1 mínimo, usado por WSAA. Arma el sobre a mano, hace el POST y clasifica la respuesta.
+/// Transporte SOAP (1.1 y 1.2) mínimo. Arma el sobre a mano, hace el POST y clasifica la respuesta.
 /// </summary>
 internal sealed partial class SoapTransport(HttpClient httpClient, TimeSpan timeout, ILogger logger)
 {
     private const string EnvelopeDeclaration = "<?xml version=\"1.0\" encoding=\"utf-8\"?>";
     private const string XsiNamespace = "http://www.w3.org/2001/XMLSchema-instance";
     private const string XsdNamespace = "http://www.w3.org/2001/XMLSchema";
-    private const string SoapNamespace = "http://schemas.xmlsoap.org/soap/envelope/";
-    private const string ContentType = "text/xml; charset=\"utf-8\"";
-    private const string EmptySoapAction = "\"\"";
+    private const string Soap11Namespace = "http://schemas.xmlsoap.org/soap/envelope/";
+    private const string Soap12Namespace = "http://www.w3.org/2003/05/soap-envelope";
+    private const string Soap11Prefix = "soap";
+    private const string Soap12Prefix = "soap12";
+    private const string Soap11ContentType = "text/xml; charset=\"utf-8\"";
+    private const string SoapActionHeader = "SOAPAction";
     private const string AcceptValue = "text/xml, application/soap+xml";
     private const string EnvelopeName = "Envelope";
     private const string BodyName = "Body";
     private const string FaultName = "Fault";
     private const string FaultCodeName = "faultcode";
     private const string FaultStringName = "faultstring";
+    private const string FaultCode12Name = "Code";
+    private const string FaultCodeValueName = "Value";
+    private const string FaultReasonName = "Reason";
+    private const string FaultReasonTextName = "Text";
     private const string DefaultFaultMessage = "ARCA SOAP fault response";
 
     /// <summary>Envía la operación y devuelve el único elemento del <c>Body</c> de la respuesta.</summary>
     /// <param name="url">Endpoint del servicio.</param>
-    /// <param name="service">Nombre del servicio, solo para logs.</param>
+    /// <param name="service">Servicio de destino; define la versión de SOAP, el namespace y la acción.</param>
     /// <param name="operation">Elemento de la operación, ya con su namespace.</param>
     /// <param name="cancellationToken">Cancelación del llamador.</param>
     /// <returns>El elemento hijo del <c>Body</c>.</returns>
-    internal async Task<XElement> PostAsync(Uri url, string service, XElement operation, CancellationToken cancellationToken)
+    internal async Task<XElement> PostAsync(Uri url, ArcaService service, XElement operation, CancellationToken cancellationToken)
     {
+        var profile = ArcaServiceProfiles.Get(service);
         var operationName = operation.Name.LocalName;
-        LogSending(logger, service, operationName, url);
+        // Cancelar antes de enviar es decisión del llamador, no una falla de transporte: nada salió.
+        cancellationToken.ThrowIfCancellationRequested();
 
-        using var request = BuildRequest(url, operation);
+        LogSending(logger, profile.LogName, operationName, url);
+
+        using var request = BuildRequest(url, profile, operation);
         var (status, contentType, body) = await SendAsync(request, cancellationToken).ConfigureAwait(false);
 
         var context = new ResponseContext(status, contentType, body);
@@ -55,24 +66,27 @@ internal sealed partial class SoapTransport(HttpClient httpClient, TimeSpan time
         }
         catch (ArcaSoapFaultException ex)
         {
-            LogFault(logger, service, operationName, url, ex.FaultCode);
+            LogFault(logger, profile.LogName, operationName, url, ex.FaultCode);
             throw;
         }
         catch (ArcaInvalidSoapResponseException ex)
         {
-            LogInvalid(logger, service, operationName, url, ex.Message);
+            LogInvalid(logger, profile.LogName, operationName, url, ex.Message);
             throw;
         }
     }
 
-    private static HttpRequestMessage BuildRequest(Uri url, XElement operation)
+    private static HttpRequestMessage BuildRequest(Uri url, ArcaServiceProfile profile, XElement operation)
     {
-        var soap = XNamespace.Get(SoapNamespace);
+        var soap12 = profile.Version == SoapVersion.Soap12;
+        var prefix = soap12 ? Soap12Prefix : Soap11Prefix;
+        var soapNamespace = soap12 ? Soap12Namespace : Soap11Namespace;
+        var soap = XNamespace.Get(soapNamespace);
         var envelope = new XElement(
             soap + EnvelopeName,
             new XAttribute(XNamespace.Xmlns + "xsi", XsiNamespace),
             new XAttribute(XNamespace.Xmlns + "xsd", XsdNamespace),
-            new XAttribute(XNamespace.Xmlns + "soap", SoapNamespace),
+            new XAttribute(XNamespace.Xmlns + prefix, soapNamespace),
             new XElement(soap + BodyName, operation));
         var xml = EnvelopeDeclaration + envelope.ToString(SaveOptions.DisableFormatting);
 
@@ -80,8 +94,17 @@ internal sealed partial class SoapTransport(HttpClient httpClient, TimeSpan time
         {
             Content = new ByteArrayContent(new UTF8Encoding(false).GetBytes(xml)),
         };
-        request.Content.Headers.TryAddWithoutValidation("Content-Type", ContentType);
-        request.Headers.TryAddWithoutValidation("SOAPAction", EmptySoapAction);
+        var action = profile.ActionBase is null ? "" : profile.ActionBase + operation.Name.LocalName;
+        if (soap12)
+        {
+            request.Content.Headers.TryAddWithoutValidation("Content-Type", $"application/soap+xml; charset=utf-8; action=\"{action}\"");
+        }
+        else
+        {
+            request.Content.Headers.TryAddWithoutValidation("Content-Type", Soap11ContentType);
+            request.Headers.TryAddWithoutValidation(SoapActionHeader, $"\"{action}\"");
+        }
+
         request.Headers.TryAddWithoutValidation("Accept", AcceptValue);
         return request;
     }
@@ -103,9 +126,17 @@ internal sealed partial class SoapTransport(HttpClient httpClient, TimeSpan time
         }
         catch (HttpRequestException ex)
         {
+            throw new ArcaTransportException("ARCA HTTP request failed", ex, requestMayHaveBeenSent: !NeverSent(ex.HttpRequestError));
+        }
+        catch (IOException ex)
+        {
             throw new ArcaTransportException("ARCA HTTP request failed", ex);
         }
     }
+
+    // Solo estos errores garantizan que el request no llegó a salir: DNS, conexión rechazada y handshake TLS.
+    private static bool NeverSent(HttpRequestError error) =>
+        error is HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError or HttpRequestError.SecureConnectionError;
 
     private static bool IsXmlLike(string body, string? contentType) =>
         (contentType is not null
@@ -138,10 +169,10 @@ internal sealed partial class SoapTransport(HttpClient httpClient, TimeSpan time
 
         if (Child(body, FaultName) is { } fault)
         {
-            var message = Child(fault, FaultStringName)?.Value.Trim();
-            throw new ArcaSoapFaultException(
-                string.IsNullOrEmpty(message) ? DefaultFaultMessage : message,
-                Child(fault, FaultCodeName)?.Value.Trim());
+            // SOAP 1.1: faultcode/faultstring. SOAP 1.2: Code/Value y Reason/Text. El detalle nunca se conserva.
+            var message = (Child(fault, FaultStringName) ?? Descendant(fault, FaultReasonName, FaultReasonTextName))?.Value.Trim();
+            var code = (Child(fault, FaultCodeName) ?? Descendant(fault, FaultCode12Name, FaultCodeValueName))?.Value.Trim();
+            throw new ArcaSoapFaultException(string.IsNullOrEmpty(message) ? DefaultFaultMessage : message, code);
         }
 
         var entries = body.Elements().ToList();
@@ -156,6 +187,9 @@ internal sealed partial class SoapTransport(HttpClient httpClient, TimeSpan time
     /// <summary>Busca un hijo directo por nombre local, sin importar el namespace.</summary>
     internal static XElement? Child(XElement parent, string localName) =>
         parent.Elements().FirstOrDefault(e => e.Name.LocalName == localName);
+
+    private static XElement? Descendant(XElement parent, string first, string second) =>
+        Child(parent, first) is { } middle ? Child(middle, second) : null;
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Debug, Message = "Sending ARCA SOAP request {Service} {Operation} {Url}")]
     private static partial void LogSending(ILogger logger, string service, string operation, Uri url);

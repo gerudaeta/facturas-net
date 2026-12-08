@@ -65,10 +65,10 @@ Desde acá solo importan los **puntos de sincronización**:
 ---
 
 ## Fase 3 — Transporte SOAP + WSFEv1 crudo
-- [ ] `SoapClient` interno: arma el sobre, manda el POST con SOAPAction, parsea el Fault y clasifica errores de red (timeout o reset → "no sé si llegó").
-- [ ] Métodos directos de WSFEv1 (públicos en `arca.Wsfe.*`): `FECAESolicitar`, `FECompUltimoAutorizado`, `FECompConsultar`, `FEParamGet*` y `FEDummy`.
-- [ ] Mapeo de `Errors`/`Observaciones`/`Events` de ARCA.
-- [ ] Snapshot de cada request XML con Verify contra los fixtures de la Fase 0.
+- [x] `SoapClient` interno: arma el sobre, manda el POST con SOAPAction, parsea el Fault y clasifica errores de red (timeout o reset → "no sé si llegó").
+- [x] Métodos directos de WSFEv1 (públicos en `arca.Wsfe.*`): `FECAESolicitar`, `FECompUltimoAutorizado`, `FECompConsultar`, `FEParamGet*` y `FEDummy`.
+- [x] Mapeo de `Errors`/`Observaciones`/`Events` de ARCA.
+- [x] Snapshot de cada request XML con Verify contra los fixtures de la Fase 0.
 
 > Prompt: *"Fase 3. Transporte SOAP sin WCF y métodos crudos de WSFEv1. La clasificación de fallas de red tiene que distinguir 'seguro no llegó' de 'pudo haber llegado'. Snapshots XML contra fixtures."*
 

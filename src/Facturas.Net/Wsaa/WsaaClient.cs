@@ -9,10 +9,8 @@ namespace Facturas.Net;
 /// <summary>Obtiene y cachea los tickets de acceso (token + sign) de WSAA para los servicios de ARCA.</summary>
 public sealed partial class WsaaClient
 {
-    private const string WsaaNamespace = "http://wsaa.view.sua.dvadac.desein.afip.gov";
     private const string LoginCmsOperation = "loginCms";
     private const string InputName = "in0";
-    private const string ServiceName = "wsaa";
     private const string AlreadyAuthenticatedFaultCode = "ns1:coe.alreadyAuthenticated";
     private const string AnotherProcessMessage =
         "WSAA login failed because another process likely owns a valid TA. Configure a durable ITokenCache for multi-process or serverless deployments.";
@@ -185,9 +183,9 @@ public sealed partial class WsaaClient
         var now = _timeProvider.GetUtcNow();
         var request = LoginTicketRequest.Build(service, now);
         var cms = LoginTicketSigner.Sign(request, _options.CertificatePem, _options.PrivateKeyPem, now);
-        var ns = XNamespace.Get(WsaaNamespace);
+        var ns = XNamespace.Get(ArcaServiceProfiles.Get(ArcaService.Wsaa).Namespace);
         var operation = new XElement(ns + LoginCmsOperation, new XElement(ns + InputName, cms));
-        var response = await _transport.PostAsync(_url, ServiceName, operation, CancellationToken.None).ConfigureAwait(false);
+        var response = await _transport.PostAsync(_url, ArcaService.Wsaa, operation, CancellationToken.None).ConfigureAwait(false);
         return WsaaTicketParser.FromLoginCmsResponse(response);
     }
 

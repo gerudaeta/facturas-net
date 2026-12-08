@@ -23,7 +23,7 @@ public class SoapTransportTests
     {
         var handler = FakeHttpHandler.Returning(Fixtures.Read("Wsaa/login-cms.response.xml"));
 
-        await Create(handler).PostAsync(_url, "wsaa", LoginCms(), TestContext.Current.CancellationToken);
+        await Create(handler).PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
 
         var request = handler.Requests.Should().ContainSingle().Subject;
         request.Method.Should().Be(HttpMethod.Post);
@@ -40,7 +40,7 @@ public class SoapTransportTests
     {
         var handler = FakeHttpHandler.Returning(Fixtures.Read("Wsaa/login-cms.response.xml"));
 
-        var entry = await Create(handler).PostAsync(_url, "wsaa", LoginCms(), TestContext.Current.CancellationToken);
+        var entry = await Create(handler).PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
 
         entry.Name.LocalName.Should().Be("loginCmsResponse");
     }
@@ -50,7 +50,7 @@ public class SoapTransportTests
     {
         var handler = FakeHttpHandler.Returning(Fixtures.Read("Wsaa/login-cms-fault-with-detail.response.xml"), status: 500);
 
-        var act = () => Create(handler).PostAsync(_url, "wsaa", LoginCms(), TestContext.Current.CancellationToken);
+        var act = () => Create(handler).PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
 
         var fault = (await act.Should().ThrowAsync<ArcaSoapFaultException>()).Which;
         fault.FaultCode.Should().Be("soap:Server");
@@ -63,7 +63,7 @@ public class SoapTransportTests
     {
         var handler = FakeHttpHandler.Returning("Bad Gateway", status: 502, contentType: "text/plain");
 
-        var act = () => Create(handler).PostAsync(_url, "wsaa", LoginCms(), TestContext.Current.CancellationToken);
+        var act = () => Create(handler).PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
 
         var error = (await act.Should().ThrowAsync<ArcaTransportException>()).Which;
         error.Message.Should().Be("ARCA HTTP request failed with status 502");
@@ -78,7 +78,7 @@ public class SoapTransportTests
     {
         var handler = FakeHttpHandler.Returning(Fixtures.Read("Wsaa/login-cms-already-authenticated.response.xml"), status: 500, contentType: "text/plain");
 
-        var act = () => Create(handler).PostAsync(_url, "wsaa", LoginCms(), TestContext.Current.CancellationToken);
+        var act = () => Create(handler).PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ArcaSoapFaultException>()).Which.FaultCode.Should().Be("ns1:coe.alreadyAuthenticated");
     }
@@ -88,7 +88,7 @@ public class SoapTransportTests
     {
         var handler = FakeHttpHandler.Returning("<not-closed>");
 
-        var act = () => Create(handler).PostAsync(_url, "wsaa", LoginCms(), TestContext.Current.CancellationToken);
+        var act = () => Create(handler).PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ArcaInvalidSoapResponseException>())
             .Which.Message.Should().Be("Invalid SOAP response: XML parse failed");
@@ -99,7 +99,7 @@ public class SoapTransportTests
     {
         var handler = FakeHttpHandler.Returning("<!DOCTYPE x [<!ENTITY e \"boom\">]><x>&e;</x>");
 
-        var act = () => Create(handler).PostAsync(_url, "wsaa", LoginCms(), TestContext.Current.CancellationToken);
+        var act = () => Create(handler).PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ArcaInvalidSoapResponseException>())
             .Which.Message.Should().Be("Invalid SOAP response: XML parse failed");
@@ -110,7 +110,7 @@ public class SoapTransportTests
     {
         var handler = FakeHttpHandler.Returning("<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Header/></soap:Envelope>");
 
-        var act = () => Create(handler).PostAsync(_url, "wsaa", LoginCms(), TestContext.Current.CancellationToken);
+        var act = () => Create(handler).PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ArcaInvalidSoapResponseException>())
             .Which.Message.Should().Be("Invalid SOAP response: missing body");
@@ -121,7 +121,7 @@ public class SoapTransportTests
     {
         var handler = FakeHttpHandler.Returning("<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body><a/><b/></s:Body></s:Envelope>");
 
-        var act = () => Create(handler).PostAsync(_url, "wsaa", LoginCms(), TestContext.Current.CancellationToken);
+        var act = () => Create(handler).PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ArcaInvalidSoapResponseException>())
             .Which.Message.Should().Be("Invalid SOAP response: expected a single body entry, got 2");
@@ -137,24 +137,37 @@ public class SoapTransportTests
         });
 
         var act = () => Create(handler, TimeSpan.FromMilliseconds(50))
-            .PostAsync(_url, "wsaa", LoginCms(), TestContext.Current.CancellationToken);
+            .PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ArcaTransportException>())
             .Which.Message.Should().Be("ARCA HTTP request timed out after 50ms");
     }
 
     [Fact]
-    public async Task PostAsync_CallerCancellation_ThrowsOperationCanceled()
+    public async Task PostAsync_CallerCancelledBeforeSending_ThrowsOperationCanceledWithoutSending()
     {
-        var handler = new FakeHttpHandler(async (_, ct) =>
-        {
-            await Task.Delay(Timeout.Infinite, ct);
-            return FakeHttpHandler.Response("");
-        });
+        var handler = FakeHttpHandler.Returning("");
         using var cts = new CancellationTokenSource();
         cts.Cancel();
 
-        var act = () => Create(handler).PostAsync(_url, "wsaa", LoginCms(), cts.Token);
+        var act = () => Create(handler).PostAsync(_url, ArcaService.Wsaa, LoginCms(), cts.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task PostAsync_CallerCancelledInFlight_ThrowsOperationCanceled()
+    {
+        using var cts = new CancellationTokenSource();
+        var handler = new FakeHttpHandler(async (_, ct) =>
+        {
+            await cts.CancelAsync();
+            await Task.Delay(Timeout.Infinite, ct);
+            return FakeHttpHandler.Response("");
+        });
+
+        var act = () => Create(handler).PostAsync(_url, ArcaService.Wsaa, LoginCms(), cts.Token);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
@@ -164,11 +177,53 @@ public class SoapTransportTests
     {
         var handler = new FakeHttpHandler((_, _) => throw new HttpRequestException("boom"));
 
-        var act = () => Create(handler).PostAsync(_url, "wsaa", LoginCms(), TestContext.Current.CancellationToken);
+        var act = () => Create(handler).PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
 
         var error = (await act.Should().ThrowAsync<ArcaTransportException>()).Which;
         error.Message.Should().Be("ARCA HTTP request failed");
         error.InnerException.Should().BeOfType<HttpRequestException>();
+    }
+
+    [Theory]
+    [InlineData(HttpRequestError.NameResolutionError, false)]
+    [InlineData(HttpRequestError.ConnectionError, false)]
+    [InlineData(HttpRequestError.SecureConnectionError, false)]
+    [InlineData(HttpRequestError.ResponseEnded, true)]
+    [InlineData(HttpRequestError.InvalidResponse, true)]
+    [InlineData(HttpRequestError.Unknown, true)]
+    public async Task PostAsync_NetworkFailure_ClassifiesWhetherRequestMayHaveBeenSent(HttpRequestError reason, bool mayHaveBeenSent)
+    {
+        var handler = new FakeHttpHandler((_, _) => throw new HttpRequestException(reason, "boom"));
+
+        var act = () => Create(handler).PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
+
+        (await act.Should().ThrowAsync<ArcaTransportException>()).Which.RequestMayHaveBeenSent.Should().Be(mayHaveBeenSent);
+    }
+
+    [Fact]
+    public async Task PostAsync_ConnectionClosedWhileReadingBody_MayHaveBeenSent()
+    {
+        var handler = new FakeHttpHandler((_, _) => throw new IOException("closed"));
+
+        var act = () => Create(handler).PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
+
+        (await act.Should().ThrowAsync<ArcaTransportException>()).Which.RequestMayHaveBeenSent.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task PostAsync_TimeoutAndHttpErrorWithoutXml_MayHaveBeenSent()
+    {
+        var slow = new FakeHttpHandler(async (_, ct) =>
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            return FakeHttpHandler.Response("");
+        });
+        var timeout = () => Create(slow, TimeSpan.FromMilliseconds(50)).PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
+        (await timeout.Should().ThrowAsync<ArcaTransportException>()).Which.RequestMayHaveBeenSent.Should().BeTrue();
+
+        var bad = FakeHttpHandler.Returning("Bad Gateway", status: 502, contentType: "text/plain");
+        var http = () => Create(bad).PostAsync(_url, ArcaService.Wsaa, LoginCms(), TestContext.Current.CancellationToken);
+        (await http.Should().ThrowAsync<ArcaTransportException>()).Which.RequestMayHaveBeenSent.Should().BeTrue();
     }
 
     [Fact]
@@ -177,7 +232,7 @@ public class SoapTransportTests
         var logger = new ListLogger();
         var handler = FakeHttpHandler.Returning(Fixtures.Read("Wsaa/login-cms-fault-with-detail.response.xml"), status: 500);
 
-        var act = () => Create(handler, logger: logger).PostAsync(_url, "wsaa", LoginCms("SECRETCMS"), TestContext.Current.CancellationToken);
+        var act = () => Create(handler, logger: logger).PostAsync(_url, ArcaService.Wsaa, LoginCms("SECRETCMS"), TestContext.Current.CancellationToken);
         await act.Should().ThrowAsync<ArcaSoapFaultException>();
 
         logger.Entries.Should().Contain(e => e.Level == LogLevel.Debug && e.Message.Contains("Sending ARCA SOAP request"));

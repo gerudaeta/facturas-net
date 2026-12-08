@@ -1,0 +1,53 @@
+﻿<soap12:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:soap12="http://www.w3.org/2003/05/soap-envelope">
+  <soap12:Body>
+    <FECAESolicitar xmlns="http://ar.gov.afip.dif.FEV1/">
+      <Auth>
+        <Token>token</Token>
+        <Sign>sign</Sign>
+        <Cuit>20304050607</Cuit>
+      </Auth>
+      <FeCAEReq>
+        <FeCabReq>
+          <CantReg>1</CantReg>
+          <PtoVta>1</PtoVta>
+          <CbteTipo>6</CbteTipo>
+        </FeCabReq>
+        <FeDetReq>
+          <FECAEDetRequest>
+            <Concepto>1</Concepto>
+            <DocTipo>80</DocTipo>
+            <DocNro>30717329654</DocNro>
+            <CbteDesde>26506</CbteDesde>
+            <CbteHasta>26506</CbteHasta>
+            <CbteFch>20260501</CbteFch>
+            <ImpTotal>123.00</ImpTotal>
+            <ImpTotConc>0.00</ImpTotConc>
+            <ImpNeto>100.00</ImpNeto>
+            <ImpOpEx>0.00</ImpOpEx>
+            <ImpTrib>2.00</ImpTrib>
+            <ImpIVA>21.00</ImpIVA>
+            <MonId>PES</MonId>
+            <MonCotiz>1</MonCotiz>
+            <CondicionIVAReceptorId>5</CondicionIVAReceptorId>
+            <Tributos>
+              <Tributo>
+                <Id>99</Id>
+                <Desc>Impuesto municipal</Desc>
+                <BaseImp>100.00</BaseImp>
+                <Alic>2.00</Alic>
+                <Importe>2.00</Importe>
+              </Tributo>
+            </Tributos>
+            <Iva>
+              <AlicIva>
+                <Id>5</Id>
+                <BaseImp>100.00</BaseImp>
+                <Importe>21.00</Importe>
+              </AlicIva>
+            </Iva>
+          </FECAEDetRequest>
+        </FeDetReq>
+      </FeCAEReq>
+    </FECAESolicitar>
+  </soap12:Body>
+</soap12:Envelope>

@@ -34,11 +34,11 @@ Cada parte cierra con su propia lista de `DUDA:`. Las que bloquean decisiones de
 | # | Decisión | Bloquea | Comportamiento del original | Recomendación |
 |---|---|---|---|---|
 | D1 | Semántica de `Conflict` | Fase 5 | Mismatch de payload = excepción; `conflict` = número ocupado por otro | Seguir al original y corregir CLAUDE.md |
-| D2 | Clasificar fallas de red en el transporte | Fase 3 | Clasificación por posición en el flujo | Replicar el criterio por posición; un tipo explícito "maybe sent" es mejora opcional |
-| D3 | TLS legacy (`useLegacyTlsSecurityLevel0`, suites ECDHE en `servicios1.afip.gov.ar`) | Fase 3 | Baja el nivel de seguridad de OpenSSL en Node | Probar primero en homologación/producción con `SslStream` por defecto; solo si falla, opción explícita y documentada |
+| D2 | Clasificar fallas de red en el transporte | Fase 3 | Clasificación por posición en el flujo | **Decidido (Fase 3, por PLAN.md):** el transporte expone `RequestMayHaveBeenSent`; el flujo de issue (Fase 5) igual concilia por posición |
+| D3 | TLS legacy (`useLegacyTlsSecurityLevel0`, suites ECDHE en `servicios1.afip.gov.ar`) | Fase 3 | Baja el nivel de seguridad de OpenSSL en Node | **Resuelto (2026-12-08):** sin TLS legacy. `FEDummy` pasa contra homologación y producción con la config TLS por defecto de .NET 10 (macOS). Falta confirmarlo en Linux (OpenSSL) |
 | D4 | Digest del CMS (SHA-1 vs SHA-256) | Fase 2 | SHA-1 | Probar SHA-256 en homologación; si ARCA lo acepta, usarlo |
-| D5 | Unidades del servicio crudo `arca.Wsfe.*` | Fase 3 | `number` en unidades mayores | Centavos `long` también en la API cruda (regla de CLAUDE.md) |
-| D6 | Orden de elementos de `FECAEDetRequest` | Fase 3 | Orden propio (`services/wsfe.ts:785-898`), incluye `PtoVta`/`CbteTipo` dentro del detalle | Seguir el WSDL oficial y validar en homologación |
+| D5 | Unidades del servicio crudo `arca.Wsfe.*` | Fase 3 | `number` en unidades mayores | **Decidido (Fase 3, regla de CLAUDE.md):** centavos `long` también en la API cruda |
+| D6 | Orden de elementos de `FECAEDetRequest` | Fase 3 | Orden propio (`services/wsfe.ts:785-898`), incluye `PtoVta`/`CbteTipo` dentro del detalle | **Decidido (Fase 3):** orden del WSDL oficial (`Fixtures/Wsfe/wsfev1.wsdl`, `FECAEDetRequest` sin `PtoVta`/`CbteTipo`); los tests validan el request contra el XSD del WSDL |
 | D7 | Alcance de la CLI `issue` y comando `cert` | Fase 11 | `issue` = smoke test ARS 1; existe `cert` | Portar tal cual + `cert`; emisión desde JSON como extensión posterior |
 | D8 | WSFEX | — | ~3.700 líneas, reutiliza SOAP/WSAA/store | Fuera de alcance hasta decidir |
 | D9 | Umbral RG 5866 (ARS 10.000.000) con vigencia 2026-07-01 | Fase 4 | Se aplica siempre | Replicar (la fecha ya pasó) |

@@ -2,3 +2,6 @@ reference/
 bin/
 obj/
 .DS_Store
+
+# Verify snapshots pending review
+*.received.*
