@@ -1686,7 +1686,7 @@ Archivos: `wsaa/index.ts`, `wsaa/session-store.ts`, `wsaa/store-adapter.ts`, `co
 - `expirationTime = new Date(Date.now() + 5*60_000).toISOString().replace(".000Z", "Z")`.
 - Márgenes: generación 5 minutos en el pasado, expiración 5 minutos en el futuro, ambos en UTC (`Z`).
 - Detalle: `toISOString()` siempre emite milisegundos; el `replace` solo los quita cuando son exactamente `.000`. En la práctica el TRA suele salir con milisegundos (`...T12:34:56.789Z`). Ver DUDA 4.
-- `service` = `ArcaWsaaServiceId` (`wsfe | wsfex | wsmtxca | padron-a5 | padron-a13`, ver `internal/types.ts:24-...`; el tipo se interpola sin escape).
+- `service` = `ArcaWsaaServiceId` (`wsfe | wsfex | wsmtxca | ws_sr_constancia_inscripcion | ws_sr_padron_a13`, `internal/types.ts:24-29`; Padrón A5 usa `ws_sr_constancia_inscripcion` y A13 `ws_sr_padron_a13`; el valor se interpola sin escape).
 
 ### Firma CMS
 

@@ -36,6 +36,48 @@ public class ArcaOptionsTests
     }
 
     [Fact]
+    public void Timeout_DefaultsToThirtySeconds()
+    {
+        new ArcaOptions().Timeout.Should().Be(TimeSpan.FromSeconds(30));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Validate_NonPositiveTimeout_ListsTimeout(int milliseconds)
+    {
+        var options = Valid();
+        options.Timeout = TimeSpan.FromMilliseconds(milliseconds);
+
+        var act = () => options.Validate();
+
+        act.Should().Throw<ArcaConfigurationException>()
+            .WithMessage("Missing or invalid ARCA client config fields: timeout");
+    }
+
+    [Fact]
+    public void Validate_InvalidTimeout_KeepsOriginalFieldOrder()
+    {
+        var options = new ArcaOptions { Environment = (ArcaEnvironment)99, Timeout = TimeSpan.Zero };
+
+        var act = () => options.Validate();
+
+        act.Should().Throw<ArcaConfigurationException>().WithMessage(
+            "Missing or invalid ARCA client config fields: taxId (ARCA_TAX_ID), certificatePem (ARCA_CERTIFICATE_PEM), privateKeyPem (ARCA_PRIVATE_KEY_PEM), environment, timeout");
+    }
+
+    [Fact]
+    public void Validate_PositiveTimeout_DoesNotThrow()
+    {
+        var options = Valid();
+        options.Timeout = TimeSpan.FromMilliseconds(1);
+
+        var act = () => options.Validate();
+
+        act.Should().NotThrow();
+    }
+
+    [Fact]
     public void Validate_ValidOptions_DoesNotThrow()
     {
         var act = () => Valid().Validate();

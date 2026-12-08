@@ -25,6 +25,9 @@ public sealed partial class ArcaOptions
     /// <summary>Clave privada sin cifrar en formato PEM (PKCS#8 o RSA).</summary>
     public string PrivateKeyPem { get; set; } = "";
 
+    /// <summary>Tiempo máximo de espera de cada request HTTP a ARCA. Debe ser mayor que cero. Por defecto, 30 segundos.</summary>
+    public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
+
     /// <summary>Valida la configuración y, si es válida, recorta los espacios de CUIT, certificado y clave.</summary>
     /// <exception cref="ArcaConfigurationException">Si falta el entorno, la clave está cifrada o hay campos inválidos.</exception>
     public void Validate()
@@ -118,6 +121,11 @@ public sealed partial class ArcaOptions
         if (invalidEnvironment)
         {
             invalid.Add(JsonName(nameof(Environment)));
+        }
+
+        if (Timeout <= TimeSpan.Zero)
+        {
+            invalid.Add(JsonName(nameof(Timeout)));
         }
 
         if (invalid.Count > 0)

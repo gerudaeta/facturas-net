@@ -53,12 +53,12 @@ Desde acá solo importan los **puntos de sincronización**:
 ---
 
 ## Fase 2 — WSAA (autenticación)
-- [ ] Generar el TRA XML (uniqueId, generationTime/expirationTime con margen, service).
-- [ ] Firmar el CMS con `SignedCms` (detached = false) y Base64 → `LoginCms`.
-- [ ] Parsear el TA (token, sign, expirationTime).
-- [ ] `ITokenCache` con implementación en memoria; refresco antes de vencer.
-- [ ] **Deduplicación de logins en vuelo**: un solo `LoginCms` concurrente por (CUIT, servicio) con `Lazy<Task>` o `SemaphoreSlim`.
-- [ ] Manejar el error "el CEE ya posee un TA válido" (`coe.alreadyAuthenticated`) con un mensaje claro.
+- [x] Generar el TRA XML (uniqueId, generationTime/expirationTime con margen, service).
+- [x] Firmar el CMS con `SignedCms` (detached = false) y Base64 → `LoginCms`.
+- [x] Parsear el TA (token, sign, expirationTime).
+- [x] `ITokenCache` con implementación en memoria; refresco antes de vencer.
+- [x] **Deduplicación de logins en vuelo**: un solo `LoginCms` concurrente por (CUIT, servicio) con `Lazy<Task>` o `SemaphoreSlim`.
+- [x] Manejar el error "el CEE ya posee un TA válido" (`coe.alreadyAuthenticated`) con un mensaje claro.
 
 > Prompt: *"Fase 2. Implementá WSAA según SPEC.md: TRA, firma CMS, parseo del TA, ITokenCache en memoria y dedupe de logins concurrentes. Tests con HttpMessageHandler fake y un certificado autofirmado generado en el test."*
 
