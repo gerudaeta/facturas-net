@@ -218,3 +218,64 @@ public static class FinalConsumerIdentification
     /// <summary>Importe desde el cual el consumidor final debe identificarse, en centavos de peso (ARS 10.000.000).</summary>
     public const long ThresholdCents = 1_000_000_000L;
 }
+
+/// <summary>Códigos genéricos de WSMTXCA (RG 2904, anexo VII), para usar como <see cref="LineItem.MatrixCode"/> cuando el producto no tiene GTIN.</summary>
+public static class WsmtxcaGenericCodes
+{
+    /// <summary>Descuentos y bonificaciones comerciales.</summary>
+    public const string CommercialDiscounts = "7790001001030";
+
+    /// <summary>Conceptos financieros.</summary>
+    public const string FinancialConcepts = "7790001001047";
+
+    /// <summary>Ventas varias.</summary>
+    public const string MiscellaneousSales = "7790001001054";
+
+    /// <summary>Bienes de uso.</summary>
+    public const string CapitalGoods = "7790001001061";
+
+    /// <summary>Servicios prestados.</summary>
+    public const string ServicesProvided = "7790001001078";
+
+    /// <summary>Fletes.</summary>
+    public const string Freight = "7790001001085";
+
+    /// <summary>Alquileres.</summary>
+    public const string Rentals = "7790001001092";
+
+    /// <summary>Depósito y servicios de logística.</summary>
+    public const string StorageAndLogistics = "7790001001115";
+
+    /// <summary>Repuestos y accesorios.</summary>
+    public const string SparePartsAndAccessories = "7790001001122";
+
+    /// <summary>Ajustes impositivos.</summary>
+    public const string TaxAdjustments = "7790001001139";
+
+    /// <summary>Actividades comerciales no codificadas.</summary>
+    public const string UncodedCommercialActivities = "7790001001146";
+
+    /// <summary>Venta de material de rezago.</summary>
+    public const string ScrapSales = "7790001001153";
+
+    /// <summary>Anticipos y señas.</summary>
+    public const string AdvancesAndDeposits = "7790001001856";
+
+    /// <summary>Cada código genérico con su descripción oficial.</summary>
+    public static IReadOnlyDictionary<string, string> Descriptions { get; } = new Dictionary<string, string>
+    {
+        [CommercialDiscounts] = "Descuentos y bonificaciones comerciales",
+        [FinancialConcepts] = "Conceptos financieros",
+        [MiscellaneousSales] = "Ventas varias",
+        [CapitalGoods] = "Bienes de uso",
+        [ServicesProvided] = "Servicios prestados",
+        [Freight] = "Fletes",
+        [Rentals] = "Alquileres",
+        [StorageAndLogistics] = "Depósito y servicios de logística",
+        [SparePartsAndAccessories] = "Repuestos y accesorios",
+        [TaxAdjustments] = "Ajustes impositivos",
+        [UncodedCommercialActivities] = "Actividades comerciales no codificadas",
+        [ScrapSales] = "Venta de material de rezago",
+        [AdvancesAndDeposits] = "Anticipos y señas",
+    };
+}

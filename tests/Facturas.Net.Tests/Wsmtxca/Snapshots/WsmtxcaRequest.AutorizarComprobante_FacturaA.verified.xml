@@ -1,0 +1,48 @@
+﻿<soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <tns:autorizarComprobanteRequest xmlns:tns="http://impl.service.wsmtxca.afip.gov.ar/service/">
+      <authRequest>
+        <token>token</token>
+        <sign>sign</sign>
+        <cuitRepresentada>20304050607</cuitRepresentada>
+      </authRequest>
+      <comprobanteCAERequest>
+        <codigoTipoComprobante>1</codigoTipoComprobante>
+        <numeroPuntoVenta>4</numeroPuntoVenta>
+        <numeroComprobante>12</numeroComprobante>
+        <fechaEmision>2026-03-04</fechaEmision>
+        <codigoTipoDocumento>80</codigoTipoDocumento>
+        <numeroDocumento>30717329654</numeroDocumento>
+        <condicionIVAReceptor>1</condicionIVAReceptor>
+        <importeGravado>100</importeGravado>
+        <importeNoGravado>0</importeNoGravado>
+        <importeExento>0</importeExento>
+        <importeSubtotal>100</importeSubtotal>
+        <importeTotal>121</importeTotal>
+        <codigoMoneda>PES</codigoMoneda>
+        <cotizacionMoneda>1</cotizacionMoneda>
+        <codigoConcepto>1</codigoConcepto>
+        <arrayItems>
+          <item>
+            <unidadesMtx>1</unidadesMtx>
+            <codigoMtx>7790001001054</codigoMtx>
+            <descripcion>Ventas varias</descripcion>
+            <cantidad>1</cantidad>
+            <codigoUnidadMedida>7</codigoUnidadMedida>
+            <precioUnitario>100.000000</precioUnitario>
+            <importeBonificacion>0</importeBonificacion>
+            <codigoCondicionIVA>5</codigoCondicionIVA>
+            <importeIVA>21</importeIVA>
+            <importeItem>121</importeItem>
+          </item>
+        </arrayItems>
+        <arraySubtotalesIVA>
+          <subtotalIVA>
+            <codigo>5</codigo>
+            <importe>21</importe>
+          </subtotalIVA>
+        </arraySubtotalesIVA>
+      </comprobanteCAERequest>
+    </tns:autorizarComprobanteRequest>
+  </soap:Body>
+</soap:Envelope>

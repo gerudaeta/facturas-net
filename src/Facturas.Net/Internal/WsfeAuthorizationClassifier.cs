@@ -104,11 +104,14 @@ internal static class WsfeAuthorizationClassifier
     /// Convierte una excepción del envío en un resultado indeterminado: el envío puede haber llegado a ARCA, así que nunca es un rechazo.
     /// La cancelación del llamador no pasa por acá (el llamador decide si fue antes o después de despachar).
     /// </summary>
-    internal static IndeterminateAttempt FromException(Exception error)
+    internal static IndeterminateAttempt FromException(Exception error) => FromException(error, ArcaService.Wsfe, Operation);
+
+    /// <summary>Igual que <see cref="FromException(Exception)"/> para el servicio y la operación indicados (WSMTXCA reutiliza los mismos motivos).</summary>
+    internal static IndeterminateAttempt FromException(Exception error, ArcaService service, string operation)
     {
         ArgumentNullException.ThrowIfNull(error);
         var empty = new AuthorizationEvidence(null, null, null, [], []);
-        var authentication = ArcaAuthentication.ClassifyException(error, ArcaService.Wsfe, Operation);
+        var authentication = ArcaAuthentication.ClassifyException(error, service, operation);
         if (authentication is not null)
         {
             return new IndeterminateAttempt(IndeterminateReason.AuthenticationRejected, empty)

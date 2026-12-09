@@ -20,7 +20,16 @@ public sealed record IssueOptions
     /// <summary>Si es <see langword="true"/>, la primera llamada autenticada usa un ticket nuevo.</summary>
     public bool ForceRefresh { get; init; }
 
-    /// <summary>Si es <see langword="true"/>, el resultado incluye el comprobante enviado a ARCA (<see cref="IssueResult.Request"/>).</summary>
+    /// <summary>
+    /// Servicio por el que se emite; por defecto <see cref="IssuanceService.Wsfe"/>. <see cref="IssuanceService.Wsmtxca"/> envía el detalle de línea de
+    /// los ítems, rechaza la clase C y exige ítems (no un desglose revisado). El número, la reserva y la reconciliación usan siempre el servicio elegido.
+    /// </summary>
+    public IssuanceService Service { get; init; }
+
+    /// <summary>
+    /// Si es <see langword="true"/>, el resultado incluye el comprobante enviado a ARCA: <see cref="IssueResult.Request"/> con WSFE o
+    /// <see cref="IssueResult.WsmtxcaRequest"/> con WSMTXCA.
+    /// </summary>
     public bool IncludeRequest { get; init; }
 }
 
@@ -32,6 +41,12 @@ public sealed record LookupOptions
 
     /// <summary>Si es <see langword="true"/>, la consulta usa un ticket nuevo.</summary>
     public bool ForceRefresh { get; init; }
+
+    /// <summary>
+    /// Servicio por el que se consulta; por defecto <see cref="IssuanceService.Wsfe"/>. En las vistas previas y las notas también elige el servicio
+    /// con el que se leen los originales y se derivan las líneas.
+    /// </summary>
+    public IssuanceService Service { get; init; }
 }
 
 /// <summary>Opciones de <see cref="ArcaClient.RecoverAsync"/>.</summary>

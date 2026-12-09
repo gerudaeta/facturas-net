@@ -40,14 +40,27 @@ public sealed record FiscalHeader(
 /// <param name="Date">Fecha del comprobante.</param>
 /// <param name="Header">Cabecera fiscal.</param>
 /// <param name="Amounts">Total calculado, enviado y ajuste de IVA, en centavos.</param>
-/// <param name="Request">Comprobante WSFE completo. Su <see cref="WsfeVoucher.VoucherNumber"/> es 0: el número se asigna al emitir.</param>
+/// <param name="Request">
+/// Comprobante WSFE completo. Su <see cref="WsfeVoucher.VoucherNumber"/> es 0: el número se asigna al emitir. Con WSMTXCA es la cabecera derivada
+/// (con el IVA por alícuota ya conciliado con las líneas); lo que se enviaría es <see cref="WsmtxcaRequest"/>.
+/// </param>
 public record IssuePreview(
     VoucherClass VoucherClass,
     VoucherType VoucherType,
     DateOnly Date,
     FiscalHeader Header,
     IssueAmounts Amounts,
-    WsfeVoucher Request);
+    WsfeVoucher Request)
+{
+    /// <summary>Servicio para el que se calculó la vista previa.</summary>
+    public IssuanceService Service { get; init; }
+
+    /// <summary>
+    /// Con <see cref="IssuanceService.Wsmtxca"/>, el <c>comprobanteCAERequest</c> que se enviaría, con sus líneas y sin número
+    /// (<see cref="WsmtxcaVoucher.VoucherNumber"/> es <see langword="null"/>); con WSFE es <see langword="null"/>.
+    /// </summary>
+    public WsmtxcaVoucher? WsmtxcaRequest { get; init; }
+}
 
 /// <summary>Lo que <see cref="ArcaClient.PreviewCreditNoteAsync(CreditNoteRequest, LookupOptions?, CancellationToken)"/> enviaría a ARCA, más los originales que consultó.</summary>
 /// <param name="VoucherClass">Clase derivada (la del original).</param>

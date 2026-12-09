@@ -4,7 +4,22 @@ namespace Facturas.Net.Internal;
 /// <param name="Voucher">Comprobante listo para <c>FECAESolicitar</c>, salvo el número, que se asigna al emitir.</param>
 /// <param name="VoucherClass">Clase derivada.</param>
 /// <param name="Amounts">Total calculado, enviado y ajuste de IVA.</param>
-internal sealed record DerivedInvoice(WsfeVoucher Voucher, VoucherClass VoucherClass, IssueAmounts Amounts);
+internal sealed record DerivedInvoice(WsfeVoucher Voucher, VoucherClass VoucherClass, IssueAmounts Amounts)
+{
+    /// <summary>Servicio por el que se emite.</summary>
+    internal IssuanceService Service { get; init; }
+
+    /// <summary>Líneas de WSMTXCA; <see langword="null"/> con WSFE.</summary>
+    internal IReadOnlyList<WsmtxcaItem>? Lines { get; init; }
+
+    /// <summary>
+    /// El <c>comprobanteCAERequest</c> de este comprobante, o <see langword="null"/> con WSFE. Admite la tolerancia de un centavo entre las líneas y la
+    /// cabecera: las líneas recién derivadas ya se validaron exactas al prepararlas, y las espejadas de ARCA o reservadas pueden traer la diferencia histórica.
+    /// </summary>
+    /// <param name="number">Número reservado; <see langword="null"/> si todavía no se conoce.</param>
+    internal WsmtxcaVoucher? ToWsmtxca(long? number = null) =>
+        Service == IssuanceService.Wsmtxca ? WsmtxcaTranslation.ToRequest(Voucher, Lines ?? [], number, allowItemTolerance: true) : null;
+}
 
 /// <summary>
 /// Derivación pura (sin I/O) de un <see cref="IssueRequest"/> a un <see cref="WsfeVoucher"/> (<c>deriveWsfeInvoice</c> del SDK original),

@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 namespace Facturas.Net.Internal;
 
 /// <summary>Lo que entra en la huella: la operación, el CUIT representado, el número que fijó el llamador y el pedido tal como se llamó.</summary>
-internal sealed record FingerprintInput(StoreOperation Operation, string? RepresentedTaxId, long? Number, IssueRequest Request);
+internal sealed record FingerprintInput(StoreOperation Operation, string? RepresentedTaxId, long? Number, IssueRequest Request, IssuanceService? Service = null);
 
 /// <summary>Lo que entra en la huella de una nota sobre originales: sus tres modos quedan planos para que la serialización no dependa de la jerarquía.</summary>
 internal sealed record NoteFingerprintInput(
@@ -22,10 +22,11 @@ internal sealed record NoteFingerprintInput(
     bool Full,
     IReadOnlyList<LineItem>? Items,
     VoucherAmounts? Amounts,
-    long? Total);
+    long? Total,
+    IssuanceService? Service = null);
 
 /// <summary>Lo que entra en la huella de una nota por período.</summary>
-internal sealed record PeriodFingerprintInput(StoreOperation Operation, string? RepresentedTaxId, long? Number, PeriodNoteRequest Note);
+internal sealed record PeriodFingerprintInput(StoreOperation Operation, string? RepresentedTaxId, long? Number, PeriodNoteRequest Note, IssuanceService? Service = null);
 
 /// <summary>Escribe los decimales sin ceros de relleno: <c>1</c> y <c>1.000000</c> son el mismo valor y dan la misma huella.</summary>
 internal sealed class NormalizedDecimalConverter : JsonConverter<decimal>
@@ -59,14 +60,15 @@ internal static class InputFingerprint
     /// <param name="request">Pedido tal como lo recibió el llamador.</param>
     /// <param name="representedTaxId">CUIT representado, si lo hay.</param>
     /// <param name="number">Número que fijó el llamador, si lo hizo.</param>
-    internal static string Compute(StoreOperation operation, IssueRequest request, string? representedTaxId, long? number)
+    /// <param name="service">Servicio; WSFE no entra en la huella, así que las huellas anteriores a WSMTXCA siguen valiendo.</param>
+    internal static string Compute(StoreOperation operation, IssueRequest request, string? representedTaxId, long? number, IssuanceService service = IssuanceService.Wsfe)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return Hash(JsonSerializer.SerializeToUtf8Bytes(new FingerprintInput(operation, representedTaxId, number, request), FingerprintJsonContext.Default.FingerprintInput));
+        return Hash(JsonSerializer.SerializeToUtf8Bytes(new FingerprintInput(operation, representedTaxId, number, request, Marked(service)), FingerprintJsonContext.Default.FingerprintInput));
     }
 
-    /// <summary>Huella de una nota sobre originales (ver <see cref="Compute(StoreOperation, IssueRequest, string?, long?)"/>).</summary>
-    internal static string Compute(NoteInput note, string? representedTaxId, long? number)
+    /// <summary>Huella de una nota sobre originales (ver <see cref="Compute(StoreOperation, IssueRequest, string?, long?, IssuanceService)"/>).</summary>
+    internal static string Compute(NoteInput note, string? representedTaxId, long? number, IssuanceService service = IssuanceService.Wsfe)
     {
         ArgumentNullException.ThrowIfNull(note);
         var input = new NoteFingerprintInput(
@@ -87,16 +89,19 @@ internal static class InputFingerprint
                 NoteLines.ByItems items => items.Total,
                 NoteLines.ByAmounts amounts => amounts.Total,
                 _ => null,
-            });
+            },
+            Marked(service));
         return Hash(JsonSerializer.SerializeToUtf8Bytes(input, FingerprintJsonContext.Default.NoteFingerprintInput));
     }
 
     /// <summary>Huella de una nota por período.</summary>
-    internal static string Compute(StoreOperation operation, PeriodNoteRequest note, string? representedTaxId, long? number)
+    internal static string Compute(StoreOperation operation, PeriodNoteRequest note, string? representedTaxId, long? number, IssuanceService service = IssuanceService.Wsfe)
     {
         ArgumentNullException.ThrowIfNull(note);
-        return Hash(JsonSerializer.SerializeToUtf8Bytes(new PeriodFingerprintInput(operation, representedTaxId, number, note), FingerprintJsonContext.Default.PeriodFingerprintInput));
+        return Hash(JsonSerializer.SerializeToUtf8Bytes(new PeriodFingerprintInput(operation, representedTaxId, number, note, Marked(service)), FingerprintJsonContext.Default.PeriodFingerprintInput));
     }
+
+    private static IssuanceService? Marked(IssuanceService service) => service == IssuanceService.Wsfe ? null : service;
 
     private static string Hash(byte[] json) => Convert.ToHexStringLower(SHA256.HashData(json));
 }

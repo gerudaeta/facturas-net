@@ -26,7 +26,7 @@ public enum ArcaIssueCategory
     Unknown,
 }
 
-/// <summary>Nivel de la respuesta de <c>FECAESolicitar</c> en el que está el resultado que se evaluó.</summary>
+/// <summary>Nivel de la respuesta de una autorización en el que está el resultado que se evaluó.</summary>
 public enum ArcaFiscalResultLevel
 {
     /// <summary>La cabecera (<c>FeCabResp</c>).</summary>
@@ -34,6 +34,9 @@ public enum ArcaFiscalResultLevel
 
     /// <summary>El detalle del comprobante (<c>FECAEDetResponse</c>).</summary>
     Detail,
+
+    /// <summary>La operación completa: el único nivel de WSMTXCA (<c>autorizarComprobante</c>).</summary>
+    Operation,
 }
 
 /// <summary>Error, observación o evento informado por un servicio fiscal de ARCA.</summary>

@@ -104,8 +104,11 @@ public abstract record IssueResult
     {
     }
 
-    /// <summary>El comprobante enviado a ARCA; solo si se pidió <c>IncludeRequest</c>.</summary>
+    /// <summary>El comprobante WSFE enviado a ARCA; solo si se pidió <c>IncludeRequest</c> y el servicio fue <see cref="IssuanceService.Wsfe"/>.</summary>
     public WsfeVoucher? Request { get; init; }
+
+    /// <summary>El <c>comprobanteCAERequest</c> enviado a ARCA, con su número; solo si se pidió <c>IncludeRequest</c> y el servicio fue <see cref="IssuanceService.Wsmtxca"/>.</summary>
+    public WsmtxcaVoucher? WsmtxcaRequest { get; init; }
 
     /// <summary>ARCA autorizó el comprobante.</summary>
     /// <param name="Voucher">Comprobante autorizado.</param>

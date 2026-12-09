@@ -195,7 +195,7 @@ internal static class WsfeAmounts
             ? throw ValidationErrors.InvalidValue("items", "amount items for a class C voucher")
             : ArcaDecimal.AssertAmount(item.Amount, $"{path}.amount");
 
-    private static (long Amount, VatRate Vat) VatItemAmount(LineItem item, string path)
+    internal static (long Amount, VatRate Vat) VatItemAmount(LineItem item, string path)
     {
         if (item.Kind is not (LineItemKind.Net or LineItemKind.Gross))
         {

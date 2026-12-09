@@ -13,12 +13,16 @@ internal sealed partial class IssueEngine
     private async Task<IssueResult> ClaimAsync(IIdempotencyStore keyStore, KeyedCall call, DerivedInvoice prepared, long? reserved, CancellationToken cancellationToken)
     {
         var options = call.Options;
-        var number = options.Number ?? reserved ?? await NextNumberAsync(prepared.Voucher, options, cancellationToken).ConfigureAwait(false);
+        var number = options.Number ?? reserved ?? await NextNumberAsync(prepared, options, cancellationToken).ConfigureAwait(false);
         var sent = prepared.Voucher with { VoucherNumber = number };
         var now = time.GetUtcNow();
+        var wsmtxca = prepared.Service == IssuanceService.Wsmtxca;
         var record = new AttemptRecord
         {
-            V = StoreRecords.CurrentVersion,
+            // Un registro de WSMTXCA es v2: una versión que lo leyera como v1 lo reenviaría por WSFE.
+            V = wsmtxca ? StoreRecords.WsmtxcaVersion : StoreRecords.CurrentVersion,
+            Service = wsmtxca ? prepared.Service : null,
+            Lines = wsmtxca ? prepared.Lines : null,
             Operation = call.Operation,
             RepresentedTaxId = options.RepresentedTaxId,
             SalesPoint = sent.SalesPoint,
@@ -54,7 +58,7 @@ internal sealed partial class IssueEngine
     internal Task<IssueResult> ReplayAsync(IIdempotencyStore keyStore, KeyedCall call, string json, bool locked, CancellationToken cancellationToken)
     {
         var stored = StoreRecords.ReadAttempt(json);
-        if (stored.Operation != call.Operation || stored.InputHash != call.InputHash || stored.RepresentedTaxId != call.Options.RepresentedTaxId)
+        if ((stored.Service ?? IssuanceService.Wsfe) != call.Options.Service || stored.Operation != call.Operation || stored.InputHash != call.InputHash || stored.RepresentedTaxId != call.Options.RepresentedTaxId)
         {
             throw new ArcaValidationException(ArcaValidationCodes.IdempotencyMismatch, MismatchMessage, IdempotencyKeyField);
         }
@@ -107,7 +111,8 @@ internal sealed partial class IssueEngine
             RecordedConflictReason)
         {
             Attempt = ReplayEvidence(),
-            Request = options.IncludeRequest ? reservation.Sent : null,
+            Request = RequestOf(reservation, options),
+            WsmtxcaRequest = WsmtxcaRequestOf(reservation, options),
         };
 
     /// <summary>Reenvía el número reservado. Tras un rechazo se limpia la marca antes de enviar, porque el envío puede aterrizar.</summary>

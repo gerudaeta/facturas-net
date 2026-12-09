@@ -31,7 +31,7 @@ internal sealed class StrictEnumConverter<T> : JsonConverter<T>
 /// Los campos obligatorios y los no nulos se exigen al leer; los enums se guardan como su nombre y se leen de forma estricta.
 /// </summary>
 [JsonSourceGenerationOptions(
-    Converters = [typeof(StrictEnumConverter<StoreOperation>), typeof(StrictEnumConverter<SettledKind>), typeof(StrictEnumConverter<WsfeResult>)],
+    Converters = [typeof(StrictEnumConverter<StoreOperation>), typeof(StrictEnumConverter<SettledKind>), typeof(StrictEnumConverter<WsfeResult>), typeof(StrictEnumConverter<IssuanceService>)],
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     RespectNullableAnnotations = true,

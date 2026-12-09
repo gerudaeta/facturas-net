@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Facturas.Net;
 
 /// <summary>
-/// Punto de entrada del SDK: expone el cliente crudo de WSFE (<see cref="Wsfe"/>), el padrón (<see cref="Padron"/>), la vista previa de una emisión
+/// Punto de entrada del SDK: expone el cliente crudo de WSFE (<see cref="Wsfe"/>) y el de WSMTXCA (<see cref="Wsmtxca"/>), el padrón (<see cref="Padron"/>), la vista previa de una emisión
 /// (<see cref="Preview"/>), que no hace I/O, y la emisión (<see cref="IssueAsync"/>) con sus consultas.
 /// </summary>
 public sealed class ArcaClient
@@ -35,12 +35,16 @@ public sealed class ArcaClient
         loggerFactory ??= NullLoggerFactory.Instance;
         var wsaa = new WsaaClient(httpClient, options, tokenCache ?? new InMemoryTokenCache(), _timeProvider, loggerFactory.CreateLogger<WsaaClient>());
         Wsfe = new WsfeClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsfeClient>());
+        Wsmtxca = new WsmtxcaClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsmtxcaClient>());
         Padron = new PadronClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<PadronClient>());
-        _engine = new IssueEngine(Wsfe, store, options.Environment!.Value, options.TaxId, _timeProvider, loggerFactory.CreateLogger<IssueEngine>());
+        _engine = new IssueEngine(Wsfe, Wsmtxca, store, options.Environment!.Value, options.TaxId, _timeProvider, loggerFactory.CreateLogger<IssueEngine>());
     }
 
     /// <summary>Cliente crudo de WSFEv1.</summary>
     public WsfeClient Wsfe { get; }
+
+    /// <summary>Cliente crudo de WSMTXCA (facturación con detalle de ítems); comparte los tickets de WSAA con el resto del cliente.</summary>
+    public WsmtxcaClient Wsmtxca { get; }
 
     /// <summary>Cliente del padrón de contribuyentes (A5 y A13); comparte los tickets de WSAA con el resto del cliente.</summary>
     public PadronClient Padron { get; }
@@ -50,16 +54,19 @@ public sealed class ArcaClient
     /// cabecera. Valida igual que la emisión, incluida la ventana de fechas de ARCA.
     /// </summary>
     /// <param name="request">Pedido de emisión.</param>
+    /// <param name="service">Servicio por el que se emitiría; con WSMTXCA la vista previa incluye el request con sus líneas.</param>
     /// <returns>La vista previa; el número de comprobante queda en 0 porque se asigna al emitir.</returns>
     /// <exception cref="ArcaValidationException">Si el pedido es inválido.</exception>
-    public IssuePreview Preview(IssueRequest request)
+    public IssuePreview Preview(IssueRequest request, IssuanceService service = IssuanceService.Wsfe)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var today = FiscalClock.Today(_timeProvider);
-        var derived = WsfeDerivation.Derive(request, today);
+        var derived = _engine.PrepareInvoice(request, service);
         var voucher = derived.Voucher;
-        VoucherDateWindow.Assert(voucher.VoucherDate, (Concept)voucher.Concept, today);
-        return new IssuePreview(derived.VoucherClass, (VoucherType)voucher.VoucherType, voucher.VoucherDate, FiscalHeader.From(voucher), derived.Amounts, voucher);
+        return new IssuePreview(derived.VoucherClass, (VoucherType)voucher.VoucherType, voucher.VoucherDate, FiscalHeader.From(voucher), derived.Amounts, voucher)
+        {
+            Service = service,
+            WsmtxcaRequest = derived.ToWsmtxca(),
+        };
     }
 
     /// <summary>Ventana de fechas que ARCA acepta hoy (en Argentina) para un comprobante WSFE del <paramref name="concept"/> indicado.</summary>

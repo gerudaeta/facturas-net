@@ -15,7 +15,8 @@ public enum LineItemKind
 
 /// <summary>
 /// Ítem de un comprobante, en centavos. Se crea con <see cref="NetWithVat"/>, <see cref="GrossWithVat"/> o <see cref="Plain"/>.
-/// El detalle de línea de WSMTXCA (descripción, cantidad, precio) no forma parte de este tipo.
+/// El detalle de línea (<see cref="Description"/>, <see cref="Quantity"/>, <see cref="Unit"/>, <see cref="UnitPrice"/> y siguientes) se agrega con
+/// <c>with</c>; WSMTXCA lo exige en todas las líneas y WSFE lo ignora.
 /// </summary>
 public sealed record LineItem
 {
@@ -34,6 +35,30 @@ public sealed record LineItem
 
     /// <summary>Alícuota; es <see langword="null"/> solo en un ítem <see cref="LineItemKind.Plain"/>.</summary>
     public VatRate? Vat { get; }
+
+    /// <summary>Descripción de la línea; obligatoria en WSMTXCA.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>Cantidad, mayor que cero; obligatoria en WSMTXCA.</summary>
+    public decimal? Quantity { get; init; }
+
+    /// <summary>Código de unidad de medida de ARCA (no negativo); obligatorio en WSMTXCA.</summary>
+    public int? Unit { get; init; }
+
+    /// <summary>Precio unitario en unidades mayores, con hasta 6 decimales (la única excepción a "dinero en centavos"); obligatorio en WSMTXCA.</summary>
+    public decimal? UnitPrice { get; init; }
+
+    /// <summary>Bonificación de la línea, en centavos; si es <see langword="null"/> se toma 0.</summary>
+    public long? Discount { get; init; }
+
+    /// <summary>Código propio del producto, de hasta 50 caracteres.</summary>
+    public string? Code { get; init; }
+
+    /// <summary>GTIN del producto o uno de <see cref="WsmtxcaGenericCodes"/>; obligatorio en WSMTXCA salvo con unidad 97 o 99, y siempre junto con <see cref="MatrixUnits"/>.</summary>
+    public string? MatrixCode { get; init; }
+
+    /// <summary>Unidades enteras de <see cref="MatrixCode"/>, de 1 a 999999.</summary>
+    public int? MatrixUnits { get; init; }
 
     /// <summary>Ítem con importe neto de IVA, para responsables inscriptos (clases A y B).</summary>
     /// <param name="net">Neto en centavos.</param>

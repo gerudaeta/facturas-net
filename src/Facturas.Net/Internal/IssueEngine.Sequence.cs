@@ -8,14 +8,14 @@ internal readonly record struct SequenceBarrierResult(IssueResult.Indeterminate?
 /// <summary>Cada comprobante se lee de ARCA una sola vez por pregunta, por más reservas que se comparen contra él (<c>lookupOnce</c>).</summary>
 internal sealed class LookupCache
 {
-    private readonly Dictionary<VoucherCoordinates, Task<WsfeVoucherInfo?>> _lookups = [];
+    private readonly Dictionary<(IssuanceService Service, VoucherCoordinates Coordinates), Task<WsfeVoucherInfo?>> _lookups = [];
 
-    // Todas las claves de una sucesión comparten la numeración: las coordenadas nombran el comprobante.
-    internal Task<WsfeVoucherInfo?> GetAsync(VoucherCoordinates coordinates, Func<Task<WsfeVoucherInfo?>> read)
+    // Todas las claves de una sucesión comparten la numeración: el servicio y las coordenadas nombran el comprobante.
+    internal Task<WsfeVoucherInfo?> GetAsync(IssuanceService service, VoucherCoordinates coordinates, Func<Task<WsfeVoucherInfo?>> read)
     {
-        if (!_lookups.TryGetValue(coordinates, out var lookup))
+        if (!_lookups.TryGetValue((service, coordinates), out var lookup))
         {
-            _lookups[coordinates] = lookup = read();
+            _lookups[(service, coordinates)] = lookup = read();
         }
 
         return lookup;
@@ -77,7 +77,11 @@ internal sealed partial class IssueEngine
             return default;
         }
 
-        var blocked = Withheld(record, new IndeterminateLookup.Blocked(claimed.Key, owner), options) with { Request = options.IncludeRequest ? prepared.Voucher : null };
+        var blocked = Withheld(record, new IndeterminateLookup.Blocked(claimed.Key, owner), options) with
+        {
+            Request = options.IncludeRequest && prepared.Service == IssuanceService.Wsfe ? prepared.Voucher : null,
+            WsmtxcaRequest = options.IncludeRequest ? prepared.ToWsmtxca() : null,
+        };
 
         // El certificado de esta llamada puede no ser el que reclamó: sin CUIT representado leería su propia numeración en vez de la que el claim avanzó.
         var consulted = await ConsultReservationAsync(
@@ -102,7 +106,7 @@ internal sealed partial class IssueEngine
             return new SequenceBarrierResult(Blocked: blocked);
         }
 
-        var next = await NextNumberAsync(prepared.Voucher, options with { Number = null }, cancellationToken).ConfigureAwait(false);
+        var next = await NextNumberAsync(prepared, options with { Number = null }, cancellationToken).ConfigureAwait(false);
         if (next != record.Number)
         {
             return new SequenceBarrierResult(Blocked: blocked);

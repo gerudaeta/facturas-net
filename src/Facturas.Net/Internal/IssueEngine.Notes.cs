@@ -4,6 +4,7 @@ namespace Facturas.Net.Internal;
 internal sealed partial class IssueEngine
 {
     private const string OriginalNotFound = "issueCreditNote failed: original voucher not found";
+    private const string WsmtxcaNoteOriginalMessage = "WSMTXCA notes require an invoice or debit note original.";
     private const string OriginalCoordinatesMismatch = "Original lookup coordinates do not match input.for";
 
     /// <summary>Emite una nota de crédito sobre uno o varios originales.</summary>
@@ -21,8 +22,8 @@ internal sealed partial class IssueEngine
         return RunAsync(
             kind,
             options,
-            represented => InputFingerprint.Compute(kind, request, represented, options?.Number),
-            _ => Task.FromResult(PreparePeriod(kind, request)),
+            represented => InputFingerprint.Compute(kind, request, represented, options?.Number, options?.Service ?? IssuanceService.Wsfe),
+            _ => Task.FromResult(PreparePeriod(kind, request, options?.Service ?? IssuanceService.Wsfe)),
             cancellationToken);
     }
 
@@ -31,8 +32,10 @@ internal sealed partial class IssueEngine
     {
         options ??= new LookupOptions();
         ValidateRepresented(options.RepresentedTaxId);
-        var originals = await ReadOriginalsAsync(note.For, options.RepresentedTaxId, options.ForceRefresh, cancellationToken).ConfigureAwait(false);
-        var derived = DeriveNote(note, originals);
+        ValidateService(options.Service);
+        ValidateNoteService(note.For, options.Service);
+        var originals = await ReadOriginalsAsync(options.Service, note.For, options.RepresentedTaxId, options.ForceRefresh, cancellationToken).ConfigureAwait(false);
+        var derived = DeriveNote(note, originals, options.Service);
         return ToPreview(derived, originals.Select(WsfeIdentity.ToSummary).ToList());
     }
 
@@ -40,53 +43,108 @@ internal sealed partial class IssueEngine
     internal NotePreview PreviewPeriodNote(StoreOperation kind, PeriodNoteRequest request, LookupOptions? options)
     {
         ArgumentNullException.ThrowIfNull(request);
-        ValidateRepresented((options ?? new LookupOptions()).RepresentedTaxId);
-        return ToPreview(PreparePeriod(kind, request), null);
+        options ??= new LookupOptions();
+        ValidateRepresented(options.RepresentedTaxId);
+        return ToPreview(PreparePeriod(kind, request, options.Service), null);
     }
 
     private static NotePreview ToPreview(DerivedInvoice derived, IReadOnlyList<VoucherSummary>? originals)
     {
         var voucher = derived.Voucher;
-        return new NotePreview(derived.VoucherClass, (VoucherType)voucher.VoucherType, voucher.VoucherDate, FiscalHeader.From(voucher), derived.Amounts, voucher, originals);
+        return new NotePreview(derived.VoucherClass, (VoucherType)voucher.VoucherType, voucher.VoucherDate, FiscalHeader.From(voucher), derived.Amounts, voucher, originals)
+        {
+            Service = derived.Service,
+            WsmtxcaRequest = derived.ToWsmtxca(),
+        };
     }
 
     private Task<IssueResult> IssueNoteAsync(NoteInput note, IssueOptions? options, CancellationToken cancellationToken) =>
         RunAsync(
             note.Kind,
             options,
-            represented => InputFingerprint.Compute(note, represented, options?.Number),
+            represented => InputFingerprint.Compute(note, represented, options?.Number, options?.Service ?? IssuanceService.Wsfe),
             async token =>
             {
+                var service = options?.Service ?? IssuanceService.Wsfe;
+                ValidateService(service);
+                ValidateNoteService(note.For, service);
+
                 // Los originales se leen antes de numerar y de reservar: un original inexistente o excedido no deja nada escrito.
-                var originals = await ReadOriginalsAsync(note.For, options?.RepresentedTaxId, options?.ForceRefresh ?? false, token).ConfigureAwait(false);
-                return DeriveNote(note, originals);
+                var originals = await ReadOriginalsAsync(service, note.For, options?.RepresentedTaxId, options?.ForceRefresh ?? false, token).ConfigureAwait(false);
+                return DeriveNote(note, originals, service);
             },
             cancellationToken);
 
-    private DerivedInvoice PreparePeriod(StoreOperation kind, PeriodNoteRequest request)
+    private DerivedInvoice PreparePeriod(StoreOperation kind, PeriodNoteRequest request, IssuanceService service)
     {
+        ValidateService(service);
         var today = FiscalClock.Today(time);
         var derived = NoteDerivation.DerivePeriod(kind, request, today);
+        if (service == IssuanceService.Wsmtxca)
+        {
+            derived = AttachLines(derived, request.Invoice.Items);
+        }
+
         VoucherDateWindow.Assert(derived.Voucher.VoucherDate, (Concept)derived.Voucher.Concept, today);
         return derived;
     }
 
-    private DerivedInvoice DeriveNote(NoteInput note, IReadOnlyList<WsfeVoucherInfo> originals)
+    // Una nota tiene la clase de su original: la clase C y las notas de crédito como original se rechazan antes de cualquier consulta (validateNoteService).
+    private static void ValidateNoteService(IReadOnlyList<VoucherCoordinates> targets, IssuanceService service)
+    {
+        if (service != IssuanceService.Wsmtxca)
+        {
+            return;
+        }
+
+        foreach (var target in targets)
+        {
+            if (target.VoucherType is VoucherType.CreditNoteA or VoucherType.CreditNoteB or VoucherType.CreditNoteC)
+            {
+                throw new ArcaValidationException(ArcaValidationCodes.InvalidValue, WsmtxcaNoteOriginalMessage, "input.for.voucherType");
+            }
+
+            WsmtxcaTranslation.AssertVoucherType((int)target.VoucherType);
+        }
+    }
+
+    private DerivedInvoice DeriveNote(NoteInput note, IReadOnlyList<WsfeVoucherInfo> originals, IssuanceService service)
     {
         var today = FiscalClock.Today(time);
         var derived = note.Lines is null ? NoteDerivation.DeriveFull(originals[0], note, today) : NoteDerivation.DerivePartial(originals, note, today);
+        if (service == IssuanceService.Wsmtxca)
+        {
+            derived = note.Lines switch
+            {
+                // Una nota total espeja las líneas del original tal como ARCA las devolvió.
+                null => MirrorLines(derived, originals[0]),
+                NoteLines.ByItems items => AttachLines(derived, items.Items),
+                _ => AttachLines(derived, null),
+            };
+        }
+
         VoucherDateWindow.Assert(derived.Voucher.VoucherDate, (Concept)derived.Voucher.Concept, today);
         return derived;
     }
 
-    private async Task<IReadOnlyList<WsfeVoucherInfo>> ReadOriginalsAsync(IReadOnlyList<VoucherCoordinates> targets, string? representedTaxId, bool forceRefresh, CancellationToken cancellationToken)
+    private static DerivedInvoice MirrorLines(DerivedInvoice derived, WsfeVoucherInfo original)
+    {
+        WsmtxcaTranslation.AssertVoucherType(derived.Voucher.VoucherType);
+        var lines = original.Lines
+            ?? throw new ArcaValidationException(ArcaValidationCodes.InvalidValue, "WSMTXCA did not return the original's line detail, so a full note cannot mirror it", "input.for");
+        var mirrored = derived with { Service = IssuanceService.Wsmtxca, Lines = lines };
+        mirrored.ToWsmtxca();
+        return mirrored;
+    }
+
+    private async Task<IReadOnlyList<WsfeVoucherInfo>> ReadOriginalsAsync(IssuanceService service, IReadOnlyList<VoucherCoordinates> targets, string? representedTaxId, bool forceRefresh, CancellationToken cancellationToken)
     {
         var originals = new List<WsfeVoucherInfo>(targets.Count);
         for (var index = 0; index < targets.Count; index++)
         {
             var target = targets[index];
             var field = targets.Count == 1 ? "input.for" : $"input.for[{index}]";
-            var found = await wsfe.QueryVoucherAsync(target.SalesPoint, (int)target.VoucherType, target.Number, Represented(representedTaxId), forceRefresh, cancellationToken).ConfigureAwait(false)
+            var found = await ReadVoucherAsync(service, target.SalesPoint, (int)target.VoucherType, target.Number, representedTaxId, forceRefresh, cancellationToken).ConfigureAwait(false)
                 ?? throw new ArcaValidationException(ArcaValidationCodes.InvalidValue, OriginalNotFound, field);
             if (found.SalesPoint != target.SalesPoint || found.VoucherType != (int)target.VoucherType || found.VoucherNumber != target.Number)
             {

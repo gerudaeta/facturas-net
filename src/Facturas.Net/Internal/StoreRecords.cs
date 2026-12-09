@@ -52,6 +52,12 @@ internal sealed record AttemptRecord
     /// <summary>Huella del input (ver <see cref="InputFingerprint"/>).</summary>
     public required string InputHash { get; init; }
 
+    /// <summary>Servicio de la reserva; solo en los registros v2 (WSMTXCA). Ausente significa WSFE.</summary>
+    public IssuanceService? Service { get; init; }
+
+    /// <summary>Líneas que se envían con WSMTXCA; obligatorias en un registro de WSMTXCA y ausentes en uno de WSFE.</summary>
+    public IReadOnlyList<WsmtxcaItem>? Lines { get; init; }
+
     /// <summary>Comprobante tal como se envía; su <see cref="WsfeVoucher.VoucherNumber"/> es <see cref="Number"/>.</summary>
     public required WsfeVoucher Sent { get; init; }
 
@@ -118,8 +124,11 @@ internal sealed record SettledRecord
 /// </summary>
 internal static class StoreRecords
 {
-    /// <summary>Única versión del formato que escribe y lee este SDK.</summary>
+    /// <summary>Versión de las reservas de WSFE y de los marcadores y resoluciones.</summary>
     internal const int CurrentVersion = 1;
+
+    /// <summary>Versión de las reservas de WSMTXCA: un lector anterior las rechaza en lugar de reenviarlas por WSFE sin sus líneas.</summary>
+    internal const int WsmtxcaVersion = 2;
 
     private const long MaxVoucherNumber = 99_999_999;
 
@@ -137,7 +146,7 @@ internal static class StoreRecords
         "Invalid ARCA reservation record; preserve it for reconciliation.",
         record =>
         {
-            Require(record.V == CurrentVersion);
+            RequireShape(record);
             Require(Enum.IsDefined(record.Operation));
             Require(record.Number is >= 1 and <= MaxVoucherNumber);
             Require(record.InputHash.Length > 0);
@@ -166,6 +175,21 @@ internal static class StoreRecords
             Require(Enum.IsDefined(record.Kind));
             Require(record.Kind == SettledKind.Conflict ? record.Found is not null : record.By is not null);
         });
+
+    // v1: WSFE sin servicio ni líneas. v2: WSMTXCA con ambos; las líneas tienen que reconstruir el comprobante enviado (con la tolerancia histórica de un centavo).
+    private static void RequireShape(AttemptRecord record)
+    {
+        if (record.V == CurrentVersion)
+        {
+            Require(record.Service is null && record.Lines is null);
+            return;
+        }
+
+        Require(record.V == WsmtxcaVersion && record.Service == IssuanceService.Wsmtxca);
+        var lines = record.Lines;
+        Require(lines is { Count: > 0 });
+        WsmtxcaTranslation.ToRequest(record.Sent, lines!, record.Number, allowItemTolerance: true);
+    }
 
     private static T Read<T>(string json, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> typeInfo, string message, Action<T> validate)
         where T : class

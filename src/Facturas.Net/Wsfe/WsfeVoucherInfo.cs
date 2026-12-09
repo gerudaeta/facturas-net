@@ -1,3 +1,5 @@
+using System.Xml.Linq;
+
 namespace Facturas.Net;
 
 /// <summary>
@@ -72,4 +74,10 @@ public sealed record WsfeVoucherInfo(
     /// Una nota sobre este comprobante se rechaza: omitirlos en silencio cambiaría lo que la nota hereda.
     /// </summary>
     internal IReadOnlyList<string>? Undecoded { get; init; }
+
+    /// <summary>Elemento del comprobante tal como lo informó WSMTXCA; solo para reconciliar con el request que se envió (<see langword="null"/> con WSFE).</summary>
+    internal XElement? Raw { get; init; }
+
+    /// <summary>Líneas decodificadas de una consulta WSMTXCA; <see langword="null"/> con WSFE o si alguna línea no se pudo leer.</summary>
+    internal IReadOnlyList<WsmtxcaItem>? Lines { get; init; }
 }

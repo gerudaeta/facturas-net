@@ -32,7 +32,7 @@ public enum IndeterminateReason
 /// <param name="ProviderCode">Código informado por ARCA, si hubo.</param>
 public sealed record ArcaAuthenticationEvidence(ArcaAuthenticationReason Reason, string? ProviderCode);
 
-/// <summary>Evidencia estructurada de un envío de <c>FECAESolicitar</c>, sin la respuesta cruda.</summary>
+/// <summary>Evidencia estructurada de un envío de <c>FECAESolicitar</c> o <c>autorizarComprobante</c>, sin la respuesta cruda.</summary>
 /// <param name="HeaderResult">Resultado de la cabecera, si vino.</param>
 /// <param name="DetailResult">Resultado del detalle, si vino.</param>
 /// <param name="ResultLevel">Nivel que se evaluó: el detalle si vino, si no la cabecera.</param>
@@ -45,6 +45,9 @@ public sealed record AuthorizationEvidence(
     IReadOnlyList<ArcaFiscalIssue> Errors,
     IReadOnlyList<ArcaFiscalIssue> Observations)
 {
+    /// <summary>Resultado de la operación completa (<c>resultado</c> de WSMTXCA: <c>A</c>, <c>O</c> o <c>R</c>); siempre <see langword="null"/> en WSFE.</summary>
+    public WsfeResult? OperationResult { get; init; }
+
     /// <summary>Errores y observaciones juntos, en ese orden.</summary>
     public IReadOnlyList<ArcaFiscalIssue> Issues => [.. Errors, .. Observations];
 }
@@ -65,6 +68,9 @@ public sealed record IndeterminateAttempt(IndeterminateReason Reason, Authorizat
 
     /// <summary>Vencimiento del CAE recibido, si hubo.</summary>
     public DateOnly? CaeExpiry { get; init; }
+
+    /// <summary>Número de comprobante recibido y válido, si hubo (solo WSMTXCA lo informa en la autorización).</summary>
+    public long? VoucherNumber { get; init; }
 }
 
 /// <summary>Datos seguros de una excepción, para informar una falla sin exponer secretos ni cuerpos de respuesta.</summary>

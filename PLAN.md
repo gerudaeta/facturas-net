@@ -105,8 +105,8 @@ Desde acá solo importan los **puntos de sincronización**:
 - [x] Token WSAA propio del servicio de padrón (reusa la Fase 2).
 
 ## Fase 8 — WSMTXCA
-- [ ] Cliente WSMTXCA (comprobantes con detalle de ítems): autorizar, consultar y último número.
-- [ ] Selección del web service en `Issue()` según la configuración, igual que el original.
+- [x] Cliente WSMTXCA (comprobantes con detalle de ítems): autorizar, consultar y último número.
+- [x] Selección del web service en `Issue()` según la configuración, igual que el original.
 
 ## Fase 9 — Tributos y FCE MiPyME
 - [ ] Tributos (`Tributos` en WSFE): percepciones e impuestos internos, con su efecto en `ImpTrib`.

@@ -20,8 +20,11 @@ internal readonly record struct Submission(bool LookupFirst = false, bool Strang
 /// <summary>Lo que necesita reconciliar un intento: el comprobante, sus coordenadas, las opciones de la llamada y, si se pide, la caché de consultas.</summary>
 internal sealed record IssueContext(DerivedInvoice Prepared, WsfeVoucher Voucher, VoucherCoordinates Attempted, IssueOptions Options, LookupCache? Lookups = null)
 {
-    /// <summary>El comprobante enviado, si el llamador lo pidió.</summary>
-    internal WsfeVoucher? Request => Options.IncludeRequest ? Voucher : null;
+    /// <summary>El comprobante WSFE enviado, si el llamador lo pidió y el servicio es WSFE.</summary>
+    internal WsfeVoucher? Request => Options.IncludeRequest && Prepared.Service == IssuanceService.Wsfe ? Voucher : null;
+
+    /// <summary>El <c>comprobanteCAERequest</c> enviado, si el llamador lo pidió y el servicio es WSMTXCA.</summary>
+    internal WsmtxcaVoucher? WsmtxcaRequest => Options.IncludeRequest ? Prepared.ToWsmtxca(Attempted.Number) : null;
 
     /// <summary>El comprobante emitido con el CAE informado.</summary>
     internal IssuedVoucher Issued(string cae, DateOnly caeExpiry) => IssuedVoucher.From(Voucher, Prepared.VoucherClass, Prepared.Amounts, cae, caeExpiry);
@@ -31,7 +34,7 @@ internal sealed record IssueContext(DerivedInvoice Prepared, WsfeVoucher Voucher
 /// Motor de emisión de WSFE (<c>runOperation</c> del SDK original): valida y deriva sin I/O, lee el número, reserva con clave, autoriza una sola vez
 /// y reconcilia con <c>FECompConsultar</c>. Los resultados fiscales se devuelven; los errores de input y de configuración se lanzan antes de escribir.
 /// </summary>
-internal sealed partial class IssueEngine(WsfeClient wsfe, IIdempotencyStore? store, ArcaEnvironment environment, string taxId, TimeProvider time, ILogger<IssueEngine> logger)
+internal sealed partial class IssueEngine(WsfeClient wsfe, WsmtxcaClient wsmtxca, IIdempotencyStore? store, ArcaEnvironment environment, string taxId, TimeProvider time, ILogger<IssueEngine> logger)
 {
     private const long MaxVoucherNumber = 99_999_999;
     private const int MaxKeyLength = 255;
@@ -54,8 +57,8 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, IIdempotencyStore? st
         return RunAsync(
             StoreOperation.Issue,
             options,
-            represented => InputFingerprint.Compute(StoreOperation.Issue, request, represented, options?.Number),
-            _ => Task.FromResult(Prepare(request)),
+            represented => InputFingerprint.Compute(StoreOperation.Issue, request, represented, options?.Number, options?.Service ?? IssuanceService.Wsfe),
+            _ => Task.FromResult(PrepareInvoice(request, options?.Service ?? IssuanceService.Wsfe)),
             cancellationToken);
     }
 
@@ -75,7 +78,7 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, IIdempotencyStore? st
         if (options.IdempotencyKey is not { } key)
         {
             var fresh = await prepare(cancellationToken).ConfigureAwait(false);
-            var number = await NextNumberAsync(fresh.Voucher, options, cancellationToken).ConfigureAwait(false);
+            var number = await NextNumberAsync(fresh, options, cancellationToken).ConfigureAwait(false);
             return await RunAuthorizationAsync(fresh, options, number, default, cancellationToken).ConfigureAwait(false);
         }
 
@@ -113,11 +116,12 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, IIdempotencyStore? st
     internal async Task<VoucherSummary?> LookupAsync(VoucherCoordinates coordinates, LookupOptions? options, CancellationToken cancellationToken)
     {
         options ??= new LookupOptions();
+        ValidateService(options.Service);
         AssertBound(coordinates.SalesPoint, MaxSalesPoint, "voucher.salesPoint");
         AssertBound((int)coordinates.VoucherType, MaxVoucherType, "voucher.voucherType");
         AssertBound(coordinates.Number, MaxVoucherNumber, "voucher.number");
         ValidateRepresented(options.RepresentedTaxId);
-        var found = await wsfe.QueryVoucherAsync(coordinates.SalesPoint, (int)coordinates.VoucherType, coordinates.Number, Represented(options.RepresentedTaxId), options.ForceRefresh, cancellationToken).ConfigureAwait(false);
+        var found = await ReadVoucherAsync(options.Service, coordinates.SalesPoint, (int)coordinates.VoucherType, coordinates.Number, options.RepresentedTaxId, options.ForceRefresh, cancellationToken).ConfigureAwait(false);
         if (found is null)
         {
             return null;
@@ -125,7 +129,7 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, IIdempotencyStore? st
 
         if (found.SalesPoint != coordinates.SalesPoint || found.VoucherType != (int)coordinates.VoucherType || found.VoucherNumber != coordinates.Number)
         {
-            throw new ArcaServiceException("ARCA returned a voucher with other coordinates than the one requested", null, ArcaService.Wsfe, WsfeClient.VoucherQuery, []);
+            throw new ArcaServiceException("ARCA returned a voucher with other coordinates than the one requested", null, ServiceOf(options.Service), QueryOperationOf(options.Service), []);
         }
 
         return WsfeIdentity.ToSummary(found);
@@ -135,10 +139,11 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, IIdempotencyStore? st
     internal async Task<long> LastAuthorizedAsync(int salesPoint, VoucherType voucherType, LookupOptions? options, CancellationToken cancellationToken)
     {
         options ??= new LookupOptions();
+        ValidateService(options.Service);
         AssertBound(salesPoint, MaxSalesPoint, "sequence.salesPoint");
         AssertBound((int)voucherType, MaxVoucherType, "sequence.voucherType");
         ValidateRepresented(options.RepresentedTaxId);
-        var next = await wsfe.NextVoucherNumberAsync(salesPoint, (int)voucherType, Represented(options.RepresentedTaxId), options.ForceRefresh, cancellationToken).ConfigureAwait(false);
+        var next = await NextVoucherNumberAsync(options.Service, salesPoint, (int)voucherType, options.RepresentedTaxId, options.ForceRefresh, cancellationToken).ConfigureAwait(false);
         return next - 1;
     }
 
@@ -152,6 +157,7 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, IIdempotencyStore? st
 
     private static void ValidateOptions(IssueOptions options)
     {
+        ValidateService(options.Service);
         if (options.Number is { } number && (number < 1 || number > MaxVoucherNumber))
         {
             throw new ArcaValidationException(ArcaValidationCodes.InvalidValue, "Invalid reserved number", NumberField);
@@ -180,30 +186,50 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, IIdempotencyStore? st
     private KeyedCall NewCall(string key, StoreOperation operation, string? inputHash, IssueOptions options) =>
         new(key, StoreKeys.Attempt(environment, taxId, key), StoreKeys.Settled(environment, taxId, key), operation, inputHash, options);
 
-    // Toda la validación del llamador termina acá, antes de leer el número: deriva y valida la ventana de fechas de ARCA.
-    private DerivedInvoice Prepare(IssueRequest request)
+    // Toda la validación del llamador termina acá, antes de leer el número: deriva, agrega las líneas de WSMTXCA y valida la ventana de fechas de ARCA.
+    internal DerivedInvoice PrepareInvoice(IssueRequest request, IssuanceService service)
     {
+        ValidateService(service);
         var today = FiscalClock.Today(time);
         var derived = WsfeDerivation.Derive(request, today);
+        if (service == IssuanceService.Wsmtxca)
+        {
+            derived = AttachLines(derived, request.Items);
+        }
+
         VoucherDateWindow.Assert(derived.Voucher.VoucherDate, (Concept)derived.Voucher.Concept, today);
         return derived;
     }
 
+    // WSMTXCA envía las líneas que describen los ítems (attachLines + validatePrepared del original): clase C y desglose revisado se rechazan acá.
+    private static DerivedInvoice AttachLines(DerivedInvoice derived, IReadOnlyList<LineItem>? items)
+    {
+        var prepared = WsmtxcaTranslation.Prepare(derived, items);
+        WsfeVoucherValidator.Validate(prepared.Header);
+        WsfeDerivation.ValidateFiscalHeader(prepared.Header, derived.VoucherClass);
+        WsmtxcaTranslation.ToRequest(prepared.Header, prepared.Lines);
+        return derived with { Voucher = prepared.Header, Lines = prepared.Lines, Service = IssuanceService.Wsmtxca };
+    }
+
     // Lo que se envió, con el total como único dato de importes (lo que alcanza para reconstruir el resultado de una reserva).
     private static DerivedInvoice PreparedFromRecord(AttemptRecord record) =>
-        new(record.Sent, VoucherClasses.Of(record.VoucherType), new IssueAmounts(record.Sent.TotalAmount, record.Sent.TotalAmount, 0));
+        new(record.Sent, VoucherClasses.Of(record.VoucherType), new IssueAmounts(record.Sent.TotalAmount, record.Sent.TotalAmount, 0))
+        {
+            Service = record.Service ?? IssuanceService.Wsfe,
+            Lines = record.Lines,
+        };
 
-    private async Task<long> NextNumberAsync(WsfeVoucher voucher, IssueOptions options, CancellationToken cancellationToken)
+    private async Task<long> NextNumberAsync(DerivedInvoice prepared, IssueOptions options, CancellationToken cancellationToken)
     {
         if (options.Number is { } reserved)
         {
             return reserved;
         }
 
-        var next = await wsfe.NextVoucherNumberAsync(voucher.SalesPoint, voucher.VoucherType, Represented(options.RepresentedTaxId), options.ForceRefresh, cancellationToken).ConfigureAwait(false);
+        var next = await NextVoucherNumberAsync(prepared.Service, prepared.Voucher.SalesPoint, prepared.Voucher.VoucherType, options.RepresentedTaxId, options.ForceRefresh, cancellationToken).ConfigureAwait(false);
         if (next is < 1 or > MaxVoucherNumber)
         {
-            throw new ArcaServiceException("ARCA returned an invalid next voucher number.", null, ArcaService.Wsfe, WsfeClient.LastAuthorized, []);
+            throw new ArcaServiceException("ARCA returned an invalid next voucher number.", null, ServiceOf(prepared.Service), LastAuthorizedOperationOf(prepared.Service), []);
         }
 
         return next;

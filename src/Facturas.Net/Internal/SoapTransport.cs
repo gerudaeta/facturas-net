@@ -36,17 +36,18 @@ internal sealed partial class SoapTransport(HttpClient httpClient, TimeSpan time
     /// <param name="service">Servicio de destino; define la versión de SOAP, el namespace y la acción.</param>
     /// <param name="operation">Elemento de la operación, ya con su namespace.</param>
     /// <param name="cancellationToken">Cancelación del llamador.</param>
+    /// <param name="operationName">Nombre de la operación para la acción SOAP y los logs, si el elemento se llama distinto (WSMTXCA envía <c>{op}Request</c>).</param>
     /// <returns>El elemento hijo del <c>Body</c>.</returns>
-    internal async Task<XElement> PostAsync(Uri url, ArcaService service, XElement operation, CancellationToken cancellationToken)
+    internal async Task<XElement> PostAsync(Uri url, ArcaService service, XElement operation, CancellationToken cancellationToken, string? operationName = null)
     {
         var profile = ArcaServiceProfiles.Get(service);
-        var operationName = operation.Name.LocalName;
+        operationName ??= operation.Name.LocalName;
         // Cancelar antes de enviar es decisión del llamador, no una falla de transporte: nada salió.
         cancellationToken.ThrowIfCancellationRequested();
 
         LogSending(logger, profile.LogName, operationName, url);
 
-        using var request = BuildRequest(url, profile, operation);
+        using var request = BuildRequest(url, profile, operation, operationName);
         var (status, contentType, body) = await SendAsync(request, cancellationToken).ConfigureAwait(false);
 
         var context = new ResponseContext(status, contentType, body);
@@ -76,7 +77,7 @@ internal sealed partial class SoapTransport(HttpClient httpClient, TimeSpan time
         }
     }
 
-    private static HttpRequestMessage BuildRequest(Uri url, ArcaServiceProfile profile, XElement operation)
+    private static HttpRequestMessage BuildRequest(Uri url, ArcaServiceProfile profile, XElement operation, string operationName)
     {
         var soap12 = profile.Version == SoapVersion.Soap12;
         var prefix = soap12 ? Soap12Prefix : Soap11Prefix;
@@ -94,7 +95,7 @@ internal sealed partial class SoapTransport(HttpClient httpClient, TimeSpan time
         {
             Content = new ByteArrayContent(new UTF8Encoding(false).GetBytes(xml)),
         };
-        var action = profile.ActionBase is null ? "" : profile.ActionBase + operation.Name.LocalName;
+        var action = profile.ActionBase is null ? "" : profile.ActionBase + operationName;
         if (soap12)
         {
             request.Content.Headers.TryAddWithoutValidation("Content-Type", $"application/soap+xml; charset=utf-8; action=\"{action}\"");

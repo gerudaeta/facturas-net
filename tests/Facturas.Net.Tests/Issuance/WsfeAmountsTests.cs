@@ -47,7 +47,7 @@ public class WsfeAmountsTests
     }
 
     // Reproducible generated sets (same LCG as the original test), including tiny values and every fiscal state.
-    private static List<List<LineItem>> GeneratedSets()
+    internal static List<List<LineItem>> GeneratedSets()
     {
         long seed = 2048;
         int Next(int max)

@@ -50,6 +50,7 @@ internal sealed partial class IssueEngine
             {
                 Authorization = authorized.Evidence,
                 Request = context.Request,
+                WsmtxcaRequest = context.WsmtxcaRequest,
             },
             WsfeClassification.Rejected rejected => await ResolveRejectionAsync(context, rejected.Evidence, submission.StrangerAtNumber, cancellationToken).ConfigureAwait(false),
             WsfeClassification.Indeterminate indeterminate => await RecoverInvoiceAsync(context, indeterminate.Attempt, null, strangerAtNumber: false, cancellationToken).ConfigureAwait(false),
@@ -60,34 +61,62 @@ internal sealed partial class IssueEngine
     // Cualquier falla del envío (login, transporte, fault, respuesta ilegible, cancelación) es una escritura incierta, nunca un error.
     private async Task<WsfeClassification> AuthorizeAsync(IssueContext context, bool forceRefresh, CancellationToken cancellationToken)
     {
+        var service = context.Prepared.Service;
+        // El request de WSMTXCA se arma antes de enviar: sus invariantes son un error del SDK que no debe quedar como escritura incierta.
+        var request = context.Prepared.ToWsmtxca(context.Attempted.Number);
         try
         {
-            var response = await wsfe.RequestAuthorizationAsync(context.Voucher, Represented(context.Options.RepresentedTaxId), forceRefresh, cancellationToken).ConfigureAwait(false);
-            return WsfeAuthorizationClassifier.Classify(response);
+            if (request is not null)
+            {
+                var response = await wsmtxca.AuthorizeAsync(request, Represented(context.Options.RepresentedTaxId), forceRefresh, cancellationToken).ConfigureAwait(false);
+                return AsWsfe(WsmtxcaAuthorizationClassifier.Classify(response), context.Attempted.Number);
+            }
+
+            var wsfeResponse = await wsfe.RequestAuthorizationAsync(context.Voucher, Represented(context.Options.RepresentedTaxId), forceRefresh, cancellationToken).ConfigureAwait(false);
+            return WsfeAuthorizationClassifier.Classify(wsfeResponse);
         }
         catch (Exception ex)
         {
-            return new WsfeClassification.Indeterminate(WsfeAuthorizationClassifier.FromException(ex));
+            return new WsfeClassification.Indeterminate(service == IssuanceService.Wsmtxca ? WsmtxcaAuthorizationClassifier.FromException(ex) : WsfeAuthorizationClassifier.FromException(ex));
         }
     }
 
+    // El motor reconcilia con una sola forma de clasificación. Una aprobación de WSMTXCA solo vale con vencimiento y para el número enviado.
+    private static WsfeClassification AsWsfe(WsmtxcaClassification classification, long number) => classification switch
+    {
+        WsmtxcaClassification.Authorized { CaeExpiry: { } expiry } authorized when authorized.VoucherNumber == number => new WsfeClassification.Authorized(authorized.Evidence, authorized.Cae, expiry),
+        WsmtxcaClassification.Authorized authorized => new WsfeClassification.Indeterminate(
+            new IndeterminateAttempt(authorized.VoucherNumber == number ? IndeterminateReason.IncompleteResponse : IndeterminateReason.ContradictoryResponse, authorized.Evidence)
+            {
+                Result = authorized.Evidence.OperationResult,
+                Cae = authorized.Cae,
+                CaeExpiry = authorized.CaeExpiry,
+                VoucherNumber = authorized.VoucherNumber,
+            }),
+        WsmtxcaClassification.Rejected rejected => new WsfeClassification.Rejected(rejected.Evidence),
+        WsmtxcaClassification.Indeterminate indeterminate => new WsfeClassification.Indeterminate(indeterminate.Attempt),
+        _ => throw new ArcaInvariantException("Unknown WSMTXCA classification."),
+    };
+
     private Task<WsfeVoucherInfo?> QueryAsync(IssueContext context, CancellationToken cancellationToken)
     {
-        Task<WsfeVoucherInfo?> Read() => wsfe.QueryVoucherAsync(
+        Task<WsfeVoucherInfo?> Read() => ReadVoucherAsync(
+            context.Prepared.Service,
             context.Attempted.SalesPoint,
             (int)context.Attempted.VoucherType,
             context.Attempted.Number,
-            Represented(context.Options.RepresentedTaxId),
+            context.Options.RepresentedTaxId,
             context.Options.ForceRefresh,
             cancellationToken);
 
-        return context.Lookups is { } cache ? cache.GetAsync(context.Attempted, Read) : Read();
+        return context.Lookups is { } cache ? cache.GetAsync(context.Prepared.Service, context.Attempted, Read) : Read();
     }
 
     private static IssueResult.Indeterminate LookupFailed(IssueContext context, IndeterminateAttempt attempt, Exception error, CancellationToken cancellationToken) =>
         new(context.Attempted, attempt, cancellationToken.IsCancellationRequested ? new IndeterminateLookup.Aborted() : new IndeterminateLookup.Failed(ArcaErrorMetadata.From(error)))
         {
             Request = context.Request,
+            WsmtxcaRequest = context.WsmtxcaRequest,
         };
 
     /// <summary>
@@ -96,7 +125,7 @@ internal sealed partial class IssueEngine
     /// </summary>
     private async Task<IssueResult> ResolveRejectionAsync(IssueContext context, AuthorizationEvidence evidence, bool strangerAtNumber, CancellationToken cancellationToken)
     {
-        if (context.Options.IdempotencyKey is not null && evidence.Issues.Any(i => i.Code == NumberAlreadyUsedCode))
+        if (context.Options.IdempotencyKey is not null && MayHoldNumber(evidence.Issues, context.Prepared.Service))
         {
             var attempt = new IndeterminateAttempt(IndeterminateReason.ContradictoryResponse, evidence) { Result = WsfeResult.Rejected };
             var recovered = await RecoverInvoiceAsync(context, attempt, null, strangerAtNumber, cancellationToken).ConfigureAwait(false);
@@ -107,7 +136,7 @@ internal sealed partial class IssueEngine
             }
         }
 
-        return new IssueResult.Rejected(context.Attempted, evidence.Issues, evidence) { Request = context.Request };
+        return new IssueResult.Rejected(context.Attempted, evidence.Issues, evidence) { Request = context.Request, WsmtxcaRequest = context.WsmtxcaRequest };
     }
 
     /// <summary>
@@ -119,7 +148,7 @@ internal sealed partial class IssueEngine
         if (supplied is null && cancellationToken.IsCancellationRequested)
         {
             // La escritura pudo aterrizar: la reserva queda y RecoverAsync la resuelve. No se consulta con un token cancelado.
-            return new IssueResult.Indeterminate(context.Attempted, attempt, new IndeterminateLookup.Aborted()) { Request = context.Request };
+            return new IssueResult.Indeterminate(context.Attempted, attempt, new IndeterminateLookup.Aborted()) { Request = context.Request, WsmtxcaRequest = context.WsmtxcaRequest };
         }
 
         var found = supplied;
@@ -137,30 +166,56 @@ internal sealed partial class IssueEngine
 
         if (found is null)
         {
-            return new IssueResult.Indeterminate(context.Attempted, attempt, new IndeterminateLookup.NotFound()) { Request = context.Request };
+            return new IssueResult.Indeterminate(context.Attempted, attempt, new IndeterminateLookup.NotFound()) { Request = context.Request, WsmtxcaRequest = context.WsmtxcaRequest };
         }
 
         if (strangerAtNumber)
         {
-            return new IssueResult.Conflict(context.Attempted, WsfeIdentity.ToSummary(found), StrangerReason) { Attempt = attempt, Request = context.Request };
+            return new IssueResult.Conflict(context.Attempted, WsfeIdentity.ToSummary(found), StrangerReason) { Attempt = attempt, Request = context.Request, WsmtxcaRequest = context.WsmtxcaRequest };
         }
 
-        var match = WsfeIdentity.Match(context.Voucher, context.Attempted.Number, found);
+        var match = Identify(context, found);
         switch (match.Verdict)
         {
             case IdentityVerdict.Conflict:
-                return new IssueResult.Conflict(context.Attempted, WsfeIdentity.ToSummary(found), match.Reason + UnrecordedConflictSuffix) { Attempt = attempt, Request = context.Request };
+                return new IssueResult.Conflict(context.Attempted, WsfeIdentity.ToSummary(found), match.Reason + UnrecordedConflictSuffix) { Attempt = attempt, Request = context.Request, WsmtxcaRequest = context.WsmtxcaRequest };
             case IdentityVerdict.Match when found.Cae is { Length: > 0 } cae && found.CaeExpiry is { } expiry:
                 var summary = WsfeIdentity.ToSummary(found);
                 return new IssueResult.Authorized(context.Issued(cae, expiry))
                 {
                     Recovery = new RecoveredAuthorization(attempt, summary),
                     Request = context.Request,
+                    WsmtxcaRequest = context.WsmtxcaRequest,
                 };
             default:
-                return new IssueResult.Indeterminate(context.Attempted, attempt, new IndeterminateLookup.Incomplete(match.Reason ?? MissingAuthorizationReason)) { Request = context.Request };
+                return new IssueResult.Indeterminate(context.Attempted, attempt, new IndeterminateLookup.Incomplete(match.Reason ?? MissingAuthorizationReason)) { Request = context.Request, WsmtxcaRequest = context.WsmtxcaRequest };
         }
     }
+
+    // Un rechazo que puede significar "el número ya está tomado" vale una consulta: 10016 con WSFE y cualquier rechazo con WSMTXCA.
+    private static bool MayHoldNumber(IReadOnlyList<ArcaFiscalIssue> issues, IssuanceService service) =>
+        service == IssuanceService.Wsmtxca || issues.Any(i => i.Code == NumberAlreadyUsedCode);
+
+    // Con WSMTXCA el comprobante enviado se compara entero (líneas incluidas) contra lo que ARCA devolvió, y la autorización tiene que ser explícita.
+    private static IdentityMatch Identify(IssueContext context, WsfeVoucherInfo found)
+    {
+        if (context.Prepared.Service == IssuanceService.Wsfe)
+        {
+            return WsfeIdentity.Match(context.Voucher, context.Attempted.Number, found);
+        }
+
+        var details = WsmtxcaIdentity.Match(context.Prepared.ToWsmtxca(context.Attempted.Number)!, found.Raw);
+        return details.Verdict == IdentityVerdict.Match && (string.IsNullOrEmpty(found.Cae) || found.CaeExpiry is null)
+            ? new IdentityMatch(IdentityVerdict.Incomplete, WsmtxcaIdentity.Reason)
+            : details;
+    }
+
+    // El comprobante de una reserva guardada, para quien pidió ver lo enviado: el WSFE o el de WSMTXCA, según el servicio de la reserva.
+    private static WsfeVoucher? RequestOf(AttemptRecord reservation, IssueOptions options) =>
+        options.IncludeRequest && (reservation.Service ?? IssuanceService.Wsfe) == IssuanceService.Wsfe ? reservation.Sent : null;
+
+    private static WsmtxcaVoucher? WsmtxcaRequestOf(AttemptRecord reservation, IssueOptions options) =>
+        options.IncludeRequest ? PreparedFromRecord(reservation).ToWsmtxca(reservation.Number) : null;
 
     /// <summary>
     /// Consulta una reserva sin escribir jamás en ARCA (<c>consultReservation</c>): es el camino de solo lectura de <c>RecoverAsync</c> y el que usa la
@@ -185,6 +240,7 @@ internal sealed partial class IssueEngine
             ReplayEvidence(),
             lookup)
         {
-            Request = options.IncludeRequest ? reservation.Sent : null,
+            Request = RequestOf(reservation, options),
+            WsmtxcaRequest = WsmtxcaRequestOf(reservation, options),
         };
 }
