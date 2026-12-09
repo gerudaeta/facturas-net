@@ -1,7 +1,7 @@
 # Fase 2 — WSAA (autenticación)
 
 **Objetivo:** obtener y cachear el ticket de acceso (token + sign) de WSAA con el mismo comportamiento que el original.
-**Referencia:** `SPEC.md` Parte 3, secciones "WSAA", "Transporte SOAP" (solo lo que usa WSAA) y "Redacción y logging"; `reference/facturas/packages/arca/src/wsaa/`. Fixtures: `tests/Facturas.Net.Tests/Fixtures/Wsaa/`.
+**Referencia:** `SPEC.md` Parte 3, secciones "WSAA", "Transporte SOAP" (solo lo que usa WSAA) y "Redacción y logging"; `reference/upstream/packages/arca/src/wsaa/`. Fixtures: `tests/Facturas.Net.Tests/Fixtures/Wsaa/`.
 **TDD:** activo (regla 2 de `CLAUDE.md`). Runner: `dotnet test`.
 
 ## Decisiones de diseño

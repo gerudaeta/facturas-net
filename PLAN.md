@@ -7,7 +7,6 @@ Criterio general de "hecho": build sin warnings, tests verdes, commit y checkbox
 - [ ] Clonar los dos repos como carpetas hermanas: `~/dev/facturas-net` (SDK) y `~/dev/facturas-net-landing` (sitio).
 - [x] Copiar a la raíz `CLAUDE.md` y `PLAN.md`.
 - [ ] Reservar el ID `Facturas.Net` en NuGet (subir un 0.0.1-alpha vacío o crear la cuenta/organización) y, si querés, un dominio (por ej. `facturas-net.dev`).
-- [ ] Escribirle a LaPyme contando el port: evita confusiones con el nombre y abre la puerta a enlazarse mutuamente.
 - [ ] Tener a mano un certificado de **homologación** (WSASS) para los tests de integración.
 
 > Prompt de arranque (primera sesión): *"Leé CLAUDE.md y PLAN.md completos. Confirmá en 10 líneas cómo entendiste el alcance, la estructura y las reglas, y listá dudas bloqueantes. Después arrancá la Fase 0."*
@@ -17,7 +16,7 @@ Criterio general de "hecho": build sin warnings, tests verdes, commit y checkbox
 ## Fase 0 — Relevamiento y SPEC.md (la más importante)
 Objetivo: convertir el SDK de TypeScript en una especificación verificable antes de escribir C#.
 
-- [x] Clonar `LaPyme/facturas` en `reference/facturas` y fijar el commit usado en `SPEC.md`.
+- [x] Clonar el SDK de referencia en `reference/upstream` y fijar el commit usado en `SPEC.md`.
 - [x] Inventario de la API pública: cada export de `packages/arca`, con firma, inputs, outputs y errores.
 - [x] Reglas de derivación: emisor (monotributo / responsable inscripto / exento) × condición del receptor → clase (A/B/C/M), tipo de comprobante, alícuotas de IVA, `DocTipo` y `CondicionIVAReceptorId`.
 - [x] Máquina de estados de `issue` y `recover`: reservar → FECompUltimoAutorizado → FECAESolicitar → resultado, y cuándo cada paso da `indeterminate` o `conflict`.

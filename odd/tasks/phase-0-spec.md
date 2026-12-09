@@ -1,6 +1,6 @@
 # Fase 0 — Relevamiento y SPEC.md
 
-**Objetivo:** convertir `reference/facturas/packages/arca` (commit `78c20830dd9bd00e25ee90fab000ab75136f5226`, 2026-11-30) en un `SPEC.md` verificable más fixtures golden, sin escribir C#.
+**Objetivo:** convertir `reference/upstream/packages/arca` (commit `78c20830dd9bd00e25ee90fab000ab75136f5226`, 2026-11-30) en un `SPEC.md` verificable más fixtures golden, sin escribir C#.
 **Alcance autorizado:** `SPEC.md`, `tests/Facturas.Net.Tests/Fixtures/`, `PLAN.md` (checkboxes), `.gitignore`, renombrar `sdk-*.md`. No se escribe C#.
 **Fuera de alcance (por ahora):** WSFEX (solo inventario de firmas), `packages/pdf`, stores Postgres/Redis/archivo.
 **TDD:** no aplica (no hay código). Chequeo: SPEC cubre las 8 tareas de la Fase 0 y los fixtures existen y parsean.

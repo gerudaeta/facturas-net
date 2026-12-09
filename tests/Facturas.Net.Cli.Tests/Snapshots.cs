@@ -1,4 +1,4 @@
-// Texto esperado portado de los snapshots del original (help.test.ts, init.test.ts, cert.test.ts), con `facturas-net` en lugar de `npx facturas`.
+// Texto esperado portado de los snapshots del original (help.test.ts, init.test.ts, cert.test.ts), con `facturas-net` como nombre del binario.
 namespace Facturas.Net.Cli.Tests;
 
 internal static class Snapshots

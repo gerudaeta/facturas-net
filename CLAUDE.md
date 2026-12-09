@@ -1,12 +1,12 @@
 # Facturas.Net — Instrucciones para Claude Code
 
 ## Qué estamos construyendo
-Facturas.Net (repo `facturas-net`) es un SDK .NET 10 de facturación electrónica para ARCA (ex AFIP). Es un **port funcional** de
-[LaPyme/facturas](https://github.com/LaPyme/facturas) (TypeScript, Apache-2.0), con la documentación en https://facturas-sdk.dev/.
+Facturas.Net (repo `facturas-net`) es un SDK .NET 10 de facturación electrónica para ARCA (ex AFIP). Es un **port funcional** de un SDK de TypeScript (Apache-2.0).
+No nombres el proyecto original ni su documentación en ningún archivo, commit ni PR.
 
 La referencia es el **comportamiento** del SDK original, no su código: API idiomática de C#, la misma semántica.
 Ante una duda sobre el comportamiento, la respuesta está en el código fuente de `packages/arca` del repo original
-(clonarlo en `./reference/facturas`, sin commitearlo) y en `SPEC.md`. No inventes reglas fiscales: si el original
+(clonarlo en `./reference/upstream`, sin commitearlo) y en `SPEC.md`. No inventes reglas fiscales: si el original
 no lo cubre y no está en la documentación oficial de ARCA, preguntá.
 
 ## Alcance (decidido)
@@ -56,5 +56,5 @@ Este repo no contiene el sitio. Cuando cambies la API pública, anotá el cambio
    el mismo input da el mismo XML y el mismo resultado.
 3. Cada fase termina con un commit (Conventional Commits) y con una actualización de `PLAN.md` (checkboxes) y de `SPEC.md` si se aprendió algo.
 4. No hardcodees CUITs, certificados ni URLs fuera de `ArcaEndpoints`. Nunca loguees claves privadas, tokens ni signs.
-5. Nunca presentes el proyecto como oficial de ARCA ni de LaPyme (README, landing, paquetes).
-6. Licencia: el original es Apache-2.0. Mantené `LICENSE`, agregá `NOTICE` con atribución a LaPyme/facturas e indicá que es un port con cambios.
+5. Nunca presentes el proyecto como oficial de ARCA (README, landing, paquetes).
+6. Licencia: Apache-2.0. Mantené `LICENSE` y `NOTICE` (sin nombrar al proyecto original).

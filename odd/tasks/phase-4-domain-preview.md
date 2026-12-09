@@ -1,7 +1,7 @@
 # Fase 4 — Dominio, cálculo y `Preview()`
 
 **Objetivo:** tipos de dominio de emisión, motor puro de derivación (clase, tipo, receptor, concepto, fechas, IVA, totales `ImpNeto`/`ImpIVA`/`ImpTrib`/`ImpTotal`) con el mismo redondeo que el original, y `Preview()` sin I/O que devuelve el `WsfeVoucher` que `Issue()` enviaría.
-**Referencia:** `SPEC.md` Parte 1 "VouchersService", "Tipos de entrada de alto nivel", "Constantes de referencia", "Códigos de `ArcaInputError`"; Parte 2 "Matriz de derivación", "Cálculo de importes y redondeo", "Fechas". Código: `reference/facturas/packages/arca/src/services/{wsfe-derive,wsfe-amounts,issuance-fields,vouchers}.ts`, `internal/{decimal,dates}.ts`, `constants.ts`. Tests a portar: `internal/decimal.test.ts`, `services/{wsfe-amounts,wsfe-derive,vouchers-preview,issuance-fields}.test.ts`. Fixtures: `tests/Facturas.Net.Tests/Fixtures/Issue/factura-*`.
+**Referencia:** `SPEC.md` Parte 1 "VouchersService", "Tipos de entrada de alto nivel", "Constantes de referencia", "Códigos de `ArcaInputError`"; Parte 2 "Matriz de derivación", "Cálculo de importes y redondeo", "Fechas". Código: `reference/upstream/packages/arca/src/services/{wsfe-derive,wsfe-amounts,issuance-fields,vouchers}.ts`, `internal/{decimal,dates}.ts`, `constants.ts`. Tests a portar: `internal/decimal.test.ts`, `services/{wsfe-amounts,wsfe-derive,vouchers-preview,issuance-fields}.test.ts`. Fixtures: `tests/Facturas.Net.Tests/Fixtures/Issue/factura-*`.
 **TDD:** activo (regla 2 de `CLAUDE.md`). Runner: `dotnet test -c Release` (Microsoft.Testing.Platform).
 
 ## Decisiones aplicadas

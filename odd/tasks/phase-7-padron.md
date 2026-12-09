@@ -1,7 +1,7 @@
 # Fase 7 — Padrón
 
 **Objetivo:** `PadronClient` con `GetTaxpayerDetailsAsync` (Padrón A5, `getPersona_v2`) y `GetTaxIdByDocumentAsync` (Padrón A13, `getIdPersonaListByDocumento`), con el mismo parseo, heurísticas de "no existe" y derivación de condición de IVA que el original, y una forma directa de pasar el resultado a `Issue()`.
-**Referencia:** `SPEC.md` Parte 1 "`./padron` — `PadronService`"; Parte 4 "Padrón" y "Cómo se deriva la condición de IVA que `issue` acepta". Código: `reference/facturas/packages/arca/src/services/padron.ts` + `padron.test.ts`. Fixtures: `tests/Facturas.Net.Tests/Fixtures/Padron/*` (las respuestas son árboles JSON, no XML: el test arma el XML equivalente).
+**Referencia:** `SPEC.md` Parte 1 "`./padron` — `PadronService`"; Parte 4 "Padrón" y "Cómo se deriva la condición de IVA que `issue` acepta". Código: `reference/upstream/packages/arca/src/services/padron.ts` + `padron.test.ts`. Fixtures: `tests/Facturas.Net.Tests/Fixtures/Padron/*` (las respuestas son árboles JSON, no XML: el test arma el XML equivalente).
 **TDD:** activo (regla 2 de `CLAUDE.md`). Runner: `dotnet test -c Release`.
 
 ## Decisiones aplicadas

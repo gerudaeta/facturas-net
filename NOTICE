@@ -1,10 +1,7 @@
 Facturas.Net
 Copyright 2026 German Udaeta
 
-This product is a port, with changes, of LaPyme/facturas
-(https://github.com/LaPyme/facturas), a TypeScript SDK licensed under the
-Apache License, Version 2.0. The behavior of the original SDK is the reference
-for this project; the code is an independent C# implementation.
+Licensed under the Apache License, Version 2.0. See LICENSE.
 
 Facturas.Net is not affiliated with, endorsed by, or sponsored by ARCA
-(Agencia de Recaudacion y Control Aduanero) or LaPyme.
+(Agencia de Recaudacion y Control Aduanero).

@@ -1,7 +1,7 @@
 # Fase 10 — QR
 
 **Objetivo:** generar el QR de ARCA (JSON → Base64 → URL) y devolverlo en `Authorized.Voucher.Qr`, sin perder nunca una autorización por un QR imposible.
-**Referencia:** `SPEC.md` Parte 1 "QR" (~196) y Parte 4 "QR" (~2217). Código: `reference/facturas/packages/arca/src/services/qr.ts` (+`qr.test.ts`), uso en `services/vouchers.ts:2757-2790` (+`vouchers.test.ts:337-389`). Fixtures: `tests/Facturas.Net.Tests/Fixtures/Qr/*` (7).
+**Referencia:** `SPEC.md` Parte 1 "QR" (~196) y Parte 4 "QR" (~2217). Código: `reference/upstream/packages/arca/src/services/qr.ts` (+`qr.test.ts`), uso en `services/vouchers.ts:2757-2790` (+`vouchers.test.ts:337-389`). Fixtures: `tests/Facturas.Net.Tests/Fixtures/Qr/*` (7).
 **TDD:** activo (regla 2 de `CLAUDE.md`). Runner: `dotnet test -c Release`.
 
 ## Decisiones aplicadas

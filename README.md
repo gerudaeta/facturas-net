@@ -2,7 +2,7 @@
 
 SDK de .NET 10 para facturación electrónica de ARCA (ex AFIP): autenticación WSAA, WSFEv1, WSMTXCA, padrón A5 y A13, notas de crédito y de débito (también por período), tributos, FCE MiPyME, código QR y una CLI de puesta en marcha.
 
-> **Aviso:** este proyecto **no es oficial** y no está afiliado, respaldado ni patrocinado por ARCA ni por LaPyme. Es un port con cambios de [LaPyme/facturas](https://github.com/LaPyme/facturas) (TypeScript), licenciado bajo Apache-2.0. Toma el comportamiento del SDK original como referencia, con una API idiomática de C#. Ver `LICENSE` y `NOTICE`.
+> **Aviso:** este proyecto **no es oficial** y no está afiliado, respaldado ni patrocinado por ARCA. Licenciado bajo Apache-2.0: ver `LICENSE` y `NOTICE`.
 
 ## Instalación
 

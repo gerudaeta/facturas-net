@@ -1,7 +1,7 @@
 # Fase 6 — Notas de crédito y débito
 
 **Objetivo:** `IssueCreditNoteAsync`, `IssueDebitNoteAsync`, `PreviewCreditNoteAsync` y `PreviewDebitNoteAsync` en `ArcaClient` para WSFE, con los modos parcial por ítems, parcial por importes revisados, total (`All`), varios originales y por período, heredando del original lo mismo que el SDK de referencia y reutilizando el motor de emisión de la Fase 5.
-**Referencia:** `SPEC.md` Parte 2 "Notas de crédito y débito" (~862–990) y "Tributos" (efecto en notas); Parte 3 §0 (motor compartido `runOperation`, `operation` creditNote/debitNote). Código: `reference/facturas/packages/arca/src/services/wsfe-credit-note.ts`, `services/vouchers.ts` (~2123–2486: `issueCreditNote`, `previewCreditNote`, `prepareOneCreditNote`, `preparePeriodNote`). Tests a portar: `services/wsfe-credit-note.test.ts`, `services/vouchers-credit-note.test.ts`, casos de notas de `services/issuance-complete.test.ts`. Fixtures: `Fixtures/Issue/nota-*`.
+**Referencia:** `SPEC.md` Parte 2 "Notas de crédito y débito" (~862–990) y "Tributos" (efecto en notas); Parte 3 §0 (motor compartido `runOperation`, `operation` creditNote/debitNote). Código: `reference/upstream/packages/arca/src/services/wsfe-credit-note.ts`, `services/vouchers.ts` (~2123–2486: `issueCreditNote`, `previewCreditNote`, `prepareOneCreditNote`, `preparePeriodNote`). Tests a portar: `services/wsfe-credit-note.test.ts`, `services/vouchers-credit-note.test.ts`, casos de notas de `services/issuance-complete.test.ts`. Fixtures: `Fixtures/Issue/nota-*`.
 **TDD:** activo (regla 2 de `CLAUDE.md`). Runner: `dotnet test -c Release`.
 
 ## Decisiones aplicadas

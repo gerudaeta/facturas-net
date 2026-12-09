@@ -1,9 +1,9 @@
 # Facturas.Net — SPEC
 
-Especificación funcional del port. Describe el **comportamiento** de `LaPyme/facturas` (`packages/arca`) para implementarlo en .NET sin volver a leer el TypeScript en la mayoría de los casos.
+Especificación funcional del port. Describe el **comportamiento** del SDK de referencia (`packages/arca`) para implementarlo en .NET sin volver a leer el TypeScript en la mayoría de los casos.
 
-- **Referencia fijada:** `LaPyme/facturas` @ `78c20830dd9bd00e25ee90fab000ab75136f5226` (2026-11-30, "chore(release): version packages (#136)"), clonado en `reference/facturas` (no se commitea).
-- **Rutas citadas:** salvo indicación contraria, `ruta:línea` es relativo a `reference/facturas/packages/arca/src/`. Los números de línea marcados con `~` son aproximados.
+- **Referencia fijada:** commit `78c20830dd9bd00e25ee90fab000ab75136f5226` (2026-11-30), clonado en `reference/upstream` (no se commitea).
+- **Rutas citadas:** salvo indicación contraria, `ruta:línea` es relativo a `reference/upstream/packages/arca/src/`. Los números de línea marcados con `~` son aproximados.
 - **Fuera de alcance:** WSFEX (solo inventario en la Parte 5), `packages/pdf`, stores de archivo, Postgres y Redis (solo se usan para entender el contrato).
 - **Convención:** prosa en castellano; identificadores, operaciones y campos XML tal cual el original.
 
@@ -35,7 +35,7 @@ Cada parte cierra con su propia lista de `DUDA:`. Las que bloquean decisiones de
 12. **WSMTXCA (Fase 8).** Se elige solo con `Service = IssuanceService.Wsmtxca` en las opciones (nunca automático). Las reservas WSMTXCA son registros `v=2` con servicio y líneas; WSFE sigue en `v=1`. El fingerprint incluye el servicio solo si no es WSFE (los hashes existentes no cambian); reusar una clave en otro servicio da `ARCA_INPUT_IDEMPOTENCY_MISMATCH`. Un rechazo WSMTXCA con clave siempre consulta el número (`mayHoldNumber`, igual que el original).
 13. **FCE (Fase 9).** `FceOptions` tipado (`Cbu`, `Alias`, `Transfer` enum `FceTransfer { Adc, Sca }`, `Annulment`, `Reference`) en `IssueRequest`, `CreditNoteRequest` y `DebitNoteRequest`. La rama `MISSING_FIELD representedTaxId` de las asociaciones FCE es inalcanzable en .NET (`ArcaOptions.TaxId` siempre es un CUIT validado). `VoucherDateWindow.For` recibe tipo, concepto, fecha y servicio. El CBU nunca aparece en mensajes de error. Tributos: la auditoría no encontró huecos respecto del original.
 14. **QR (Fase 10).** `ArcaQr.Build(ArcaQrInput)` es puro; la URL base vive en `ArcaEndpoints.QrUrl`. El total negativo da `ARCA_INPUT_INVALID_AMOUNT` (no `INVALID_VALUE`), igual que el código original. `TaxId` es `long` de 11 dígitos. `IssuedVoucher.Qr`/`QrPayload` se llenan en un único punto (`IssueContext.Issued`) para todos los caminos; si el CAE no es codificable el comprobante sale sin QR. La imagen PNG/SVG no se porta (sin dependencias en el núcleo).
-15. **CLI (Fase 11).** Parser propio (System.CommandLine no reproduce el contrato literal de `main.ts`). `CliIo` concentra consola, entorno, cwd, cacheDir, reloj, clipboard y fábricas de cliente/auth; el entorno sale solo de `CliIo`. Caché de ticket en `<tmp>/facturas-cli` sellada con AES-256-GCM y clave HKDF desde la clave privada (dir 0700, archivos 0600, escritura atómica); un ticket con menos de 60 s cuenta como miss, sin `withLock` ni lector v1 en texto plano. `init` no imprime la URL de docs de LaPyme. Se replican las rarezas del original: `init` sobrescribe `.crt` sin `--force`, `ARCA_ENVIRONMENT=TEST` pasa `check` pero `issue` lo rechaza (compara el texto crudo), `SetAsync` de la caché propaga errores de escritura. `X500DistinguishedNameBuilder` escribe el DER en orden inverso a las llamadas: el subject del CSR se arma al revés para quedar C, O, CN, serialNumber.
+15. **CLI (Fase 11).** Parser propio (System.CommandLine no reproduce el contrato literal de `main.ts`). `CliIo` concentra consola, entorno, cwd, cacheDir, reloj, clipboard y fábricas de cliente/auth; el entorno sale solo de `CliIo`. Caché de ticket en `<tmp>/facturas-cli` sellada con AES-256-GCM y clave HKDF desde la clave privada (dir 0700, archivos 0600, escritura atómica); un ticket con menos de 60 s cuenta como miss, sin `withLock` ni lector v1 en texto plano. `init` no imprime la URL de docs del original. Se replican las rarezas del original: `init` sobrescribe `.crt` sin `--force`, `ARCA_ENVIRONMENT=TEST` pasa `check` pero `issue` lo rechaza (compara el texto crudo), `SetAsync` de la caché propaga errores de escritura. `X500DistinguishedNameBuilder` escribe el DER en orden inverso a las llamadas: el subject del CSR se arma al revés para quedar C, O, CN, serialNumber.
 16. **DI (Fase 12).** `AddArcaClient` registra `ArcaClient` como singleton porque la coalescencia de logins de WSAA vive en la instancia de `WsaaClient`, no en la caché; el `HttpClient` usa `SocketsHttpHandler` con `PooledConnectionLifetime` de 2 min y `Timeout` infinito (el SDK aplica `ArcaOptions.Timeout` por request). El binding `ARCA_*` es manual desde `IConfiguration` vía `ArcaOptions.FromVariables` (sin binder por reflexión), y se valida una sola vez después del `Action`.
 
 ## Decisiones pendientes
@@ -65,7 +65,7 @@ Las claves `_note`, `_assertion` y `_context` son anotaciones del relevamiento; 
 
 # Parte 1 — API pública, configuración, constantes y errores
 
-Referencia: `reference/facturas/packages/arca` (paquete npm `facturas` v0.28.1, `package.json:3`). Rutas `src/...` relativas a ese paquete.
+Referencia: `reference/upstream/packages/arca` (v0.28.1, `package.json:3`). Rutas `src/...` relativas a ese paquete.
 Convención de unidades: la API de alto nivel (`issue`, notas, QR) usa **centavos enteros** (`number`); la API cruda `wsfe.issue` usa **unidades mayores** (`WsfeVoucherInput.totalAmount` etc., se normalizan con `normalizeArcaAmountToMinorUnits`). Fechas de alto nivel: `YYYY-MM-DD` (se aceptan `YYYYMMDD` en entrada, `src/internal/dates.ts`).
 
 ---
@@ -84,7 +84,7 @@ Convención de unidades: la API de alto nivel (`issue`, notas, QR) usa **centavo
 | `./wsmtxca` | `createWsmtxcaService` + tipos WSMTXCA |
 | `./padron` | `createPadronService` + tipos Padrón |
 | `./package.json` | metadata |
-| bin `facturas` (`bin/facturas.mjs`, entry `cli`) | CLI (fuera de T1) |
+| bin de la CLI (entry `cli`) | CLI (fuera de T1) |
 
 ### `.` — Funciones/valores exportados (`src/index.ts`)
 
@@ -540,7 +540,7 @@ Clasificación de `FECAESolicitar` (`wsfe.ts:~1650-1860`): `authorized` solo si 
 
 Convenciones de este documento:
 
-- Todas las rutas son relativas a `reference/facturas/packages/arca/src/`. Abreviaturas: `S/` = `services/`, `I/` = `internal/`, `C` = `constants.ts`, `D` = `docs/guides/` (relativa a `reference/facturas/docs/guides/`).
+- Todas las rutas son relativas a `reference/upstream/packages/arca/src/`. Abreviaturas: `S/` = `services/`, `I/` = `internal/`, `C` = `constants.ts`, `D` = `docs/guides/` (relativa a `reference/upstream/docs/guides/`).
 - Los identificadores van en inglés como en el original. Las citas son `ruta:línea`.
 - "Centavos" = unidades menores (`long` en el port). El original ya recibe y devuelve **enteros en centavos** en la API pública; los importes de cabecera WSFE (`WsfeVoucherInput.totalAmount`, etc.) son `number` en **unidades mayores** (`centavos/100`), y solo ahí aparece el decimal. El port debe mantener centavos hasta el borde SOAP (ver "Representación de importes").
 - `ArcaInputError` = error de input (`ArcaValidationException` en el port). Todo `ArcaInputError` lleva `code`, `field` y a veces `expected` (`errors.ts`, no leído; se infiere de los usos citados).
@@ -1245,7 +1245,7 @@ Casos numéricos clave: `:113` (E14, `code "006"`, `number "00003-00000041"`, `t
 
 # Parte 3 — issue / recover, store de idempotencia, WSAA y transporte SOAP
 
-Referencia: `reference/facturas/packages/arca` (LaPyme/facturas, commit 78c20830). Todas las rutas `path:line` son relativas a `packages/arca/src/` salvo indicación. Los identificadores se dejan en inglés como en el original.
+Referencia: `reference/upstream/packages/arca` (commit 78c20830). Todas las rutas `path:line` son relativas a `packages/arca/src/` salvo indicación. Los identificadores se dejan en inglés como en el original.
 
 Convenciones del resumen: "outcome" es el `kind` del resultado de `issue`/`recover` (`authorized`, `rejected`, `indeterminate`, `conflict`; `services/vouchers-types.ts:122-170`). Las excepciones (`throw`) son todo lo que ocurre ANTES de reservar/enviar o fallas de store/configuración.
 
@@ -1971,7 +1971,7 @@ Escenarios que los tests del original fijan y que deben portarse como tests de c
 
 # Parte 4 — Servicios crudos (WSFEv1, WSMTXCA, Padrón, QR) y fixtures golden
 
-Referencia: `reference/facturas/packages/arca/src` (LaPyme/facturas @ 78c20830). Todas las rutas `path:line` son relativas a ese directorio `src`.
+Referencia: `reference/upstream/packages/arca/src` (commit 78c20830). Todas las rutas `path:line` son relativas a ese directorio `src`.
 Convención: los nombres de operación, campos XML y códigos van tal cual el original; la prosa va en castellano.
 
 Aclaración previa, importante para el port: **los tests del original no contienen XML de request para WSFE, WSMTXCA ni Padrón.** Todos mockean `soap.execute` y trabajan sobre árboles JS ya parseados. El único XML literal está en `soap/index.test.ts`, `internal/xml.test.ts`, `wsaa/index.test.ts` y algunos de `internal/http.test.ts`. Por eso los snapshots de request del port (Verify) no pueden copiarse del original: se generan con la lógica de `XDocument` y se validan contra la forma derivada del código que describe este documento (marcada "derivado").
@@ -2465,7 +2465,7 @@ Los números de línea de la columna "Fuente" son los de los archivos del commit
 
 # Parte 5 — CLI y WSFEX
 
-Referencia: `reference/facturas/packages/arca` (commit 78c20830, versión 0.28.1). Todas las rutas `src/...` son relativas a ese paquete. El binario original se llama `facturas` (`package.json:38-40`, `bin/facturas.mjs:1-4`, que solo hace `await main(process.argv.slice(2))`); el port se llamará `facturas-net`. Todo el texto visible del CLI está en castellano rioplatense (voseo); eso es parte del contrato y hay tests que lo fijan.
+Referencia: `reference/upstream/packages/arca` (commit 78c20830, versión 0.28.1). Todas las rutas `src/...` son relativas a ese paquete. El port se llama `facturas-net`. Todo el texto visible del CLI está en castellano rioplatense (voseo); eso es parte del contrato y hay tests que lo fijan.
 
 Hallazgos que contradicen el PLAN (resumen):
 
@@ -2508,7 +2508,7 @@ Inyección de dependencias (`output.ts:15-31`, `main.ts:173-190`): `CliIo` agrup
 
 Salida (`output.ts`): una línea por hecho, `<marca> <etiqueta padded a 22> <detalle>`; marcas `✓` verde, `✗` rojo, `!` amarillo; `note` = línea con sangría de 2 espacios (diagnóstico/solución); `command` = `  $ <cmd>` (el `$` atenuado, el comando cian); `dim` = línea atenuada; `json` = `JSON.stringify(value, null, 2)` + `\n`. ANSI solo si: no `--no-color`, no `NO_COLOR`, y (`FORCE_COLOR` distinto de `"0"` si está definida, si no `stdout.isTTY`) (`output.ts:104-116`). Sin color el texto es idéntico menos los escapes.
 
-Ayuda (`help.ts`): páginas `root|init|cert|check|issue`, formato: línea `facturas <versión>`, resumen, `usage` (`npx facturas <comando> [opciones]`), secciones con columna alineada (gap 3), `Ejemplos:` y `Notas:` (`help.ts:278-318`). Resúmenes (`help.ts:31-36`): init "clave privada y CSR, más los pasos exactos en ARCA"; cert "pega el certificado que te dio ARCA y lo guarda"; check "prueba cada capa en orden y nombra la que falla"; issue "una factura de ARS 1 en homologación, solo a pedido". El texto exacto de cada opción y nota está en `help.ts:38-272`; hay que portarlo literal (`help.test.ts` lo cubre). Hay que reemplazar `npx facturas` por `facturas-net` / `dotnet tool` donde corresponda.
+Ayuda (`help.ts`): páginas `root|init|cert|check|issue`, formato: línea `facturas <versión>`, resumen, `usage` (`facturas-net <comando> [opciones]`), secciones con columna alineada (gap 3), `Ejemplos:` y `Notas:` (`help.ts:278-318`). Resúmenes (`help.ts:31-36`): init "clave privada y CSR, más los pasos exactos en ARCA"; cert "pega el certificado que te dio ARCA y lo guarda"; check "prueba cada capa en orden y nombra la que falla"; issue "una factura de ARS 1 en homologación, solo a pedido". El texto exacto de cada opción y nota está en `help.ts:38-272`; hay que portarlo literal (`help.test.ts` lo cubre). Hay que reemplazar `facturas-net` por `facturas-net` / `dotnet tool` donde corresponda.
 
 Versión (`version.ts`): sube hasta 5 directorios buscando `package.json` y devuelve `version`, o `"0.0.0"`. En .NET: versión del ensamblado.
 
@@ -2540,10 +2540,10 @@ Pasos tras escribir (`init.ts:85-129`):
 2. Salida OK en este orden: `✓ arca-<env>.key  clave privada RSA 2048, permisos 0600`; `✓ arca-<env>.csr  CSR para ARCA, CN=<name>`; si se copió: `✓ portapapeles  arca-<env>.csr copiado, pegalo en el paso 3`.
 3. Si existe `.gitignore` en el directorio destino, agrega (idempotente, línea por línea) `arca-*.key` y `arca-*.crt`, y reporta `✓ .gitignore  agregué <patrones separados por " y ">`. Si no existe `.gitignore` no lo crea (`init.ts:252-269`).
 4. Imprime el plan de ARCA (ver abajo), solo del entorno elegido.
-5. Modo "paste" = no `--no-paste` y hay TTY. Con paste: pide el certificado (ver `cert`); sin paste: imprime la pista manual (`Cuando tengas el certificado, guardalo acá como arca-<env>.crt, / o pegalo con npx facturas cert, y corré: / $ npx facturas check`), exit 0.
-6. Cierre siempre: línea en blanco y 3 líneas atenuadas: `Para tu app las variables son ARCA_TAX_ID, ARCA_ENVIRONMENT,` / `ARCA_CERTIFICATE_PEM y ARCA_PRIVATE_KEY_PEM.` / `Ver https://facturas-sdk.dev/getting-started/quickstart` (hay que cambiar esa URL por la del port).
+5. Modo "paste" = no `--no-paste` y hay TTY. Con paste: pide el certificado (ver `cert`); sin paste: imprime la pista manual (`Cuando tengas el certificado, guardalo acá como arca-<env>.crt, / o pegalo con facturas-net cert, y corré: / $ facturas-net check`), exit 0.
+6. Cierre siempre: línea en blanco y 3 líneas atenuadas: `Para tu app las variables son ARCA_TAX_ID, ARCA_ENVIRONMENT,` / `ARCA_CERTIFICATE_PEM y ARCA_PRIVATE_KEY_PEM.` / una línea `Ver <URL de docs>` (el port no la imprime).
 
-Resultado del paste en `init` (`init.ts:136-168`): `saved` -> "Falta el paso 5 (la autorización a wsfe). Cuando esté:" + `$ npx facturas check`, exit 0; `refused` -> exit 1 (el mensaje ya salió por stderr); `cancelled` (Ctrl-C o EOF) -> pista manual, exit 0; `exhausted` (3 intentos sin PEM) -> pista manual, exit 1.
+Resultado del paste en `init` (`init.ts:136-168`): `saved` -> "Falta el paso 5 (la autorización a wsfe). Cuando esté:" + `$ facturas-net check`, exit 0; `refused` -> exit 1 (el mensaje ya salió por stderr); `cancelled` (Ctrl-C o EOF) -> pista manual, exit 0; `exhausted` (3 intentos sin PEM) -> pista manual, exit 1.
 
 Plan de pasos ARCA (`src/cli/arca-steps.ts`), 5 pasos numerados, todo literal en castellano. Nombres de páginas/campos/botones centralizados en `ARCA_PAGES` (`arca-steps.ts:11-34`); login `https://auth.afip.gob.ar/contribuyente_/login.xhtml`.
 
@@ -2566,16 +2566,16 @@ Pega el certificado que dio ARCA y lo guarda junto a la clave. También es lo qu
 Flujo `runCert` (`cert.ts:129-206`):
 
 1. Directorio: `--dir` o cwd. `--env` si viene: inválido -> `Falta el entorno. Pasá --env test o --env production.` exit 2.
-2. Busca `arca-<env>.key` en el directorio (orden `test`, `production`; o solo el elegido). Si hay más de una: `Están arca-test.key y arca-production.key en este directorio` / `y no sé cuál querés. Elegí con --env test o --env production.` exit 1. Si ninguna: `No encontré arca-test.key ni arca-production.key en este directorio.` / `Generá la clave y el CSR con npx facturas init.` exit 1.
+2. Busca `arca-<env>.key` en el directorio (orden `test`, `production`; o solo el elegido). Si hay más de una: `Están arca-test.key y arca-production.key en este directorio` / `y no sé cuál querés. Elegí con --env test o --env production.` exit 1. Si ninguna: `No encontré arca-test.key ni arca-production.key en este directorio.` / `Generá la clave y el CSR con facturas-net init.` exit 1.
 3. Si `arca-<env>.crt` ya existe y no `--force`: `Ya existe arca-<env>.crt. Usá --force para sobrescribir.` exit 1.
 4. El CUIT esperado sale del `arca-<env>.csr` vecino si está y se lee (si no, se salta esa verificación).
 5. `pasteCertificate`: intro "Pegá el certificado que te dio ARCA. Termina solo al ver / -----END CERTIFICATE-----. Ctrl-C para salir." (solo en TTY); prompt `> ` (solo en TTY); hasta 3 intentos (`PASTE_ATTEMPTS`).
 
 `pasteCertificate` (`cert.ts:61-112`): lee un bloque con `askBlock` (descarta líneas en blanco iniciales, trim de cada línea, termina al ver exactamente `-----END CERTIFICATE-----`; EOF sin END o Ctrl-C = cancelado, nunca un bloque parcial). Arma el PEM descartando todo lo anterior a `-----BEGIN CERTIFICATE-----` y agregando `\n` final. Si no parsea como certificado: a stderr `Eso no parece un certificado PEM. Tiene que ir de` / `-----BEGIN CERTIFICATE----- a -----END CERTIFICATE-----.` y reintenta. Si parsea, rechaza SIN escribir (`refused`) si: el CUIT del certificado difiere del esperado (`El certificado es de otro CUIT: <cuit>.`), no puede leer la clave (`No pude leer <key> como clave PEM.`), o la clave no corresponde (`El certificado no corresponde a <key>. ¿Subiste otro CSR?`). Si todo ok escribe el `.crt` y `✓ arca-<env>.crt  certificado guardado, vence YYYY-MM-DD`.
 
-Salidas de `cert` (`cert.ts:189-205`): `saved` -> "Después:" + `$ npx facturas check`, exit 0; `cancelled` -> `Cuando lo tengas, volvé a correr npx facturas cert, o / guardalo acá como arca-<env>.crt.` exit 0; `exhausted` -> pista manual, exit 1; `refused` -> exit 1.
+Salidas de `cert` (`cert.ts:189-205`): `saved` -> "Después:" + `$ facturas-net check`, exit 0; `cancelled` -> `Cuando lo tengas, volvé a correr facturas-net cert, o / guardalo acá como arca-<env>.crt.` exit 0; `exhausted` -> pista manual, exit 1; `refused` -> exit 1.
 
-Sin terminal funciona: `facturas cert < cert.pem` lee stdin sin prompt (documentado en `docs/reference/cli.mdx`).
+Sin terminal funciona: `facturas-net cert < cert.pem` lee stdin sin prompt (documentado en `docs/reference/cli.mdx`).
 
 ### `check` (`src/cli/check.ts`) y capas
 
@@ -2605,7 +2605,7 @@ Reporte humano (`check.ts:217-243`): por capa OK `✓ <etiqueta> <detalle>`; fal
 
 Reporte `--json` (`check.ts:63-88`): un solo objeto `{ ok, environment?, taxId?, layers: [{ name, ok, detail?, expiresAt?, code?, reason?, diagnosis?, fix?, warning? }], salesPoints?: [{ number, blocked, system? }] }`. `environment`/`taxId` aparecen solo si la capa `config` pasó. Las capas no alcanzadas están ausentes (no `false`). `ok` solo es true si pasan las 5 capas. `code` es el código estable de error del SDK (`ARCA_*`).
 
-Tabla de diagnósticos (`diagnose.ts:61-168`): 25 filas con clave `capa.caso`, cada una con `diagnosis` y `fix` opcional, con placeholders `{certificateTaxId} {date} {file} {files} {host} {message} {missingFile} {salesPoint} {taxId}`. Texto literal en el archivo y repetido en `docs/reference/cli.mdx:389-422`; hay un test por fila (`diagnose.test.ts`). Claves: `config.taxId`, `config.taxIdUnknown`, `config.environment`, `config.pem`, `config.files.ambiguous|missingCertificate|missingKey`, `cert.invalid|taxIdMismatch|mismatch|expired`, `wsaa.certExpired|certUntrusted|signInvalid|notAuthorized|alreadyAuthenticated|clockSkew|transport`, `wsfe.missing_relationship|unauthorized_computer|invalid_token|authentication_rejected|serviceError`, `salesPoint.missing|none|blocked`. Los textos de solución referencian las páginas de `ARCA_PAGES` y mencionan `npx facturas init`. Fallback para errores sin fila: `describeUnknownError` = mensaje seguro del SDK (`toArcaSafeErrorMetadata`) + `code`; nunca imprime PEM, token, firma ni CMS.
+Tabla de diagnósticos (`diagnose.ts:61-168`): 25 filas con clave `capa.caso`, cada una con `diagnosis` y `fix` opcional, con placeholders `{certificateTaxId} {date} {file} {files} {host} {message} {missingFile} {salesPoint} {taxId}`. Texto literal en el archivo y repetido en `docs/reference/cli.mdx:389-422`; hay un test por fila (`diagnose.test.ts`). Claves: `config.taxId`, `config.taxIdUnknown`, `config.environment`, `config.pem`, `config.files.ambiguous|missingCertificate|missingKey`, `cert.invalid|taxIdMismatch|mismatch|expired`, `wsaa.certExpired|certUntrusted|signInvalid|notAuthorized|alreadyAuthenticated|clockSkew|transport`, `wsfe.missing_relationship|unauthorized_computer|invalid_token|authentication_rejected|serviceError`, `salesPoint.missing|none|blocked`. Los textos de solución referencian las páginas de `ARCA_PAGES` y mencionan `facturas-net init`. Fallback para errores sin fila: `describeUnknownError` = mensaje seguro del SDK (`toArcaSafeErrorMetadata`) + `code`; nunca imprime PEM, token, firma ni CMS.
 
 Caché del ticket (`check.ts:733-761`): `createWsaaStoreAdapter(createFileStore(io.cacheDir), config)` con `cacheDir = <temp del sistema>/facturas-cli`. El store de archivos crea el directorio 0700 y los archivos 0600; el adaptador sella el ticket (AES-GCM con clave derivada por HKDF de la clave privada; prefijo de clave `arca:v2:wsaa:`, legado `arca:v1:wsaa:`; `src/wsaa/store-adapter.ts:20-53`). Marca `wasReused` cuando `get` devuelve credenciales. Razón de existir: ARCA rechaza un login nuevo unos minutos después del anterior (`coe.alreadyAuthenticated`: 2 min producción, 10 homologación) y el ticket dura ~12 h. En el port esto depende del almacén/ticket-cache de la T de WSAA; el CLI solo necesita un `ITicketCache` en disco sellado, o decidir una versión simplificada (ver Dudas).
 
@@ -2709,7 +2709,7 @@ Costo estimado de incluirlo más tarde: depende de que existan antes el motor de
 ## Dudas (Parte 5)
 
 - DUDA: PLAN Fase 11 describe `issue` como "emisión desde JSON o argumentos, en homologación por defecto", pero el original solo emite una factura de prueba de ARS 1 con `--sales-point` e `--issuer`, sin JSON, y se niega fuera de homologación. ¿Se porta el comportamiento original (smoke test) o se amplía a emisión desde JSON? Si se amplía, hay que diseñar el formato de entrada (no existe referencia).
-- DUDA: ¿Se porta el comando `cert` (no está en el PLAN) y cuál es el nombre final del ejecutable (`facturas-net`, y los textos "npx facturas init/cert/check" del original pasarían a `facturas-net init`...)? También la URL de documentación impresa al final de `init` (`https://facturas-sdk.dev/getting-started/quickstart`).
+- DUDA: ¿Se porta el comando `cert` (no está en el PLAN) y cuál es el nombre final del ejecutable (`facturas-net`,)? También la URL de documentación impresa al final de `init`.
 - DUDA: ¿Se mantiene la caché de ticket WSAA del CLI (`<tmp>/facturas-cli`, sellada con AES-GCM + HKDF desde la clave privada)? Sin ella `check` seguido de `issue` choca con `coe.alreadyAuthenticated`. Depende de qué `ITokenCache`/store de archivo defina la fase de WSAA/almacén; el CLI necesitaría una implementación en disco. No se leyó el detalle de `src/store/file.ts` ni de la derivación HKDF más allá de lo citado.
 - DUDA: `main.ts:83` toma el primer token sin `-` como comando, así que `--env test init` falla ("Comando desconocido: test"). ¿Replicar ese comportamiento o usar el parser del port (System.CommandLine, que aceptaría opciones antes del subcomando de otro modo)? Los tests de `main.test.ts` pueden fijar casos de borde; no se revisaron uno por uno.
 - DUDA: `init` solo valida existencia de `.key` y `.csr` para `--force`; si ya existe `arca-<env>.crt` y se pega un certificado nuevo con `init`, se sobrescribe sin pedir `--force` (a diferencia de `cert`, que sí lo exige: `cert.ts:167-173` vs `init.ts:67-73`). Parece una inconsistencia del original; ¿se replica o se corrige?

@@ -8,7 +8,7 @@
 
 ## Tareas
 - [x] T1 `FacturasNet.slnx`, 3 proyectos `src`, 2 `tests`, `examples/`, `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`
-- [x] T2 `LICENSE` (Apache-2.0), `NOTICE` (atribución a LaPyme/facturas, port con cambios, no oficial), `CHANGELOG.md`
+- [x] T2 `LICENSE` (Apache-2.0), `NOTICE` (proyecto no oficial), `CHANGELOG.md`
 - [x] T3 `ArcaEnvironment`, `ArcaService`, `ArcaEndpoints` (URLs de homologación y producción) con test
 - [x] T4 `ArcaOptions` + `FromEnvironment` + validación (`ArcaConfigurationException`), un test por regla
 - [x] T5 CI (`ci.yml`: build, test, format, pack) y `release.yml` (tag `v*` → NuGet + `repository_dispatch sdk-released`)

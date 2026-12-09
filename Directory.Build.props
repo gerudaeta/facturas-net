@@ -8,7 +8,7 @@
     <AnalysisLevel>latest</AnalysisLevel>
     <Version>0.1.0</Version>
     <Authors>German Udaeta</Authors>
-    <Description>Unofficial .NET port of the LaPyme/facturas SDK for ARCA electronic invoicing. Not affiliated with or endorsed by ARCA or LaPyme.</Description>
+    <Description>Unofficial .NET SDK for ARCA electronic invoicing. Not affiliated with or endorsed by ARCA.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/gerudaeta/facturas-net</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
