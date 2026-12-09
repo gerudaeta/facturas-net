@@ -1,0 +1,22 @@
+{
+  "_assertion": "toMatchObject sobre el payload decodificado de result.voucher.qr",
+  "_context": "input de Issue/factura-b-consumidor-final.input.json, emisor 20123456789, nro 77, CAE 74123456789012",
+  "payload": {
+    "ver": 1,
+    "fecha": "2026-09-04",
+    "cuit": 20123456789,
+    "ptoVta": 1,
+    "tipoCmp": 6,
+    "nroCmp": 77,
+    "importe": 121,
+    "moneda": "PES",
+    "ctz": 1,
+    "tipoCodAut": "E",
+    "codAut": 74123456789012
+  },
+  "qrPrefix": "https://www.arca.gob.ar/fe/qr/?p=",
+  "cae_invalido": {
+    "cae": "cae-77",
+    "result": "voucher autorizado sin qr ni qrPayload"
+  }
+}

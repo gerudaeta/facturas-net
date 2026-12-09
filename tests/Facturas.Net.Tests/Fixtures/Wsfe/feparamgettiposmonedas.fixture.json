@@ -1,0 +1,24 @@
+{
+  "tree": {
+    "FEParamGetTiposMonedasResponse": {
+      "FEParamGetTiposMonedasResult": {
+        "ResultGet": {
+          "Moneda": {
+            "Id": "USD",
+            "Desc": "Dolar Estadounidense",
+            "FchDesde": "20200101",
+            "FchHasta": "NULL"
+          }
+        }
+      }
+    }
+  },
+  "expected": [
+    {
+      "id": "USD",
+      "description": "Dolar Estadounidense",
+      "validFrom": "20200101",
+      "validTo": "NULL"
+    }
+  ]
+}

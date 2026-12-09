@@ -1,0 +1,23 @@
+{
+  "FECAESolicitarResponse": {
+    "FECAESolicitarResult": {
+      "FeDetResp": {
+        "FECAEDetResponse": {
+          "Resultado": "R",
+          "Observaciones": {
+            "Obs": [
+              {
+                "Code": 10016,
+                "Msg": "Número incorrecto"
+              },
+              {
+                "Code": 10017,
+                "Msg": "Fecha inválida"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

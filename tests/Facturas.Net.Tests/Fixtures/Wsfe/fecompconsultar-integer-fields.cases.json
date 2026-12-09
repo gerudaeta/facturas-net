@@ -1,0 +1,56 @@
+{
+  "fields": {
+    "CbteDesde": [
+      1,
+      99999999
+    ],
+    "CbteHasta": [
+      1,
+      99999999
+    ],
+    "PtoVta": [
+      1,
+      99999
+    ],
+    "CbteTipo": [
+      1,
+      999
+    ]
+  },
+  "invalid": [
+    "12abc",
+    0,
+    "max+1"
+  ],
+  "errorMessage": "Invalid WSFE <field>",
+  "accepted": [
+    [
+      {
+        "CbteDesde": " 00077 "
+      },
+      77
+    ],
+    [
+      {
+        "CbteHasta": " 00077 "
+      },
+      77
+    ],
+    [
+      {
+        "CbteDesde": 1,
+        "CbteHasta": 1
+      },
+      1
+    ],
+    [
+      {
+        "CbteDesde": 99999999,
+        "CbteHasta": "99999999"
+      },
+      99999999
+    ]
+  ],
+  "noNumber": "{PtoVta:1,CbteTipo:6} => 'Invalid WSFE voucher number'",
+  "nullField": "CbteDesde:null o CbteHasta:null => ArcaInvalidSoapResponseError (no se usa el otro)"
+}

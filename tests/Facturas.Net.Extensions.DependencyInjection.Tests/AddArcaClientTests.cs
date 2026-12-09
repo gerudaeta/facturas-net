@@ -1,0 +1,133 @@
+using AwesomeAssertions;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace Facturas.Net.Extensions.DependencyInjection.Tests;
+
+public class AddArcaClientTests
+{
+    private static Dictionary<string, string?> ValidSettings() => new()
+    {
+        [ArcaEnvironmentVariables.TaxId] = "20000000001",
+        [ArcaEnvironmentVariables.Environment] = "test",
+        [ArcaEnvironmentVariables.CertificatePem] = "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----",
+        [ArcaEnvironmentVariables.PrivateKeyPem] = "-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----",
+    };
+
+    private static ServiceProvider Build(Dictionary<string, string?>? settings, Action<ArcaOptions>? configure = null, Action<IServiceCollection>? extra = null)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings ?? []).Build());
+        extra?.Invoke(services);
+        services.AddArcaClient(configure);
+        return services.BuildServiceProvider();
+    }
+
+    [Fact]
+    public void BindsArcaKeysFromConfiguration()
+    {
+        using var provider = Build(ValidSettings());
+
+        var options = provider.GetRequiredService<IOptions<ArcaOptions>>().Value;
+
+        options.TaxId.Should().Be("20000000001");
+        options.Environment.Should().Be(ArcaEnvironment.Test);
+        options.CertificatePem.Should().StartWith("-----BEGIN CERTIFICATE-----");
+    }
+
+    [Fact]
+    public void ActionOverridesConfiguration()
+    {
+        using var provider = Build(ValidSettings(), o => o.Environment = ArcaEnvironment.Production);
+
+        provider.GetRequiredService<IOptions<ArcaOptions>>().Value.Environment.Should().Be(ArcaEnvironment.Production);
+    }
+
+    [Fact]
+    public void ActionCanSupplyWhatConfigurationLacks()
+    {
+        var settings = ValidSettings();
+        settings.Remove(ArcaEnvironmentVariables.Environment);
+
+        using var provider = Build(settings, o => o.Environment = ArcaEnvironment.Test);
+
+        provider.GetRequiredService<ArcaClient>().Should().NotBeNull();
+    }
+
+    [Fact]
+    public void InvalidConfigurationFailsAtStartup()
+    {
+        var settings = ValidSettings();
+        settings[ArcaEnvironmentVariables.TaxId] = "123";
+        using var provider = Build(settings);
+
+        var act = () => provider.GetRequiredService<IStartupValidator>().Validate();
+
+        act.Should().Throw<Exception>().WithMessage("*taxId*");
+    }
+
+    [Fact]
+    public void MissingEnvironmentFailsAtStartup()
+    {
+        var settings = ValidSettings();
+        settings.Remove(ArcaEnvironmentVariables.Environment);
+        using var provider = Build(settings);
+
+        var act = () => provider.GetRequiredService<IStartupValidator>().Validate();
+
+        act.Should().Throw<Exception>();
+    }
+
+    [Fact]
+    public void ResolvesArcaClient()
+    {
+        using var provider = Build(ValidSettings());
+
+        var client = provider.GetRequiredService<ArcaClient>();
+
+        client.Wsfe.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void ArcaClientIsSingleton()
+    {
+        using var provider = Build(ValidSettings());
+
+        using var scope = provider.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ArcaClient>().Should().BeSameAs(provider.GetRequiredService<ArcaClient>());
+    }
+
+    [Fact]
+    public void HonoursUserRegisteredCacheStoreAndTime()
+    {
+        var cache = new InMemoryTokenCache();
+        var store = new InMemoryIdempotencyStore();
+        using var provider = Build(ValidSettings(), extra: s =>
+        {
+            s.AddSingleton<ITokenCache>(cache);
+            s.AddSingleton<IIdempotencyStore>(store);
+        });
+
+        provider.GetRequiredService<ITokenCache>().Should().BeSameAs(cache);
+        provider.GetRequiredService<IIdempotencyStore>().Should().BeSameAs(store);
+        provider.GetRequiredService<ArcaClient>().Should().NotBeNull();
+    }
+
+    [Fact]
+    public void RegistersDefaults()
+    {
+        using var provider = Build(ValidSettings());
+
+        provider.GetRequiredService<TimeProvider>().Should().BeSameAs(TimeProvider.System);
+        provider.GetRequiredService<ITokenCache>().Should().BeOfType<InMemoryTokenCache>();
+        provider.GetService<IIdempotencyStore>().Should().BeNull();
+    }
+
+    [Fact]
+    public void ReturnsBuilderForThePrimaryHandler()
+    {
+        var services = new ServiceCollection();
+        services.AddArcaClient().Should().BeAssignableTo<IHttpClientBuilder>();
+    }
+}

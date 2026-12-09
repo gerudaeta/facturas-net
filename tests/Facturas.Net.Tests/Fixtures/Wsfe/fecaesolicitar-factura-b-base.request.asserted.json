@@ -1,0 +1,25 @@
+{
+  "_note": "Cuerpo pasado a soap.execute; solo se afirma esta parte (toHaveBeenCalledWith objectContaining). El resto se deriva de wsfe.ts mapWsfeVoucherInput (ver spec).",
+  "service": "wsfe",
+  "operation": "FECAESolicitar",
+  "retries": 0,
+  "body": {
+    "FeCAEReq": {
+      "FeCabReq": {
+        "CantReg": 1,
+        "PtoVta": 1,
+        "CbteTipo": 6
+      },
+      "FeDetReq": {
+        "FECAEDetRequest": {
+          "CbteDesde": 26506,
+          "CbteHasta": 26506
+        }
+      }
+    }
+  },
+  "authLogin": {
+    "service": "wsfe",
+    "representedTaxId": "20304050607"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "FECompConsultarResponse": {
+    "FECompConsultarResult": {
+      "ResultGet": {
+        "CbteDesde": 77,
+        "CbteHasta": 77,
+        "CbteFch": "20260904",
+        "PtoVta": 1,
+        "CbteTipo": 6,
+        "Concepto": 2,
+        "DocTipo": 99,
+        "DocNro": "0",
+        "CondicionIVAReceptorId": 5,
+        "ImpTotal": 233.49,
+        "ImpTotConc": 0,
+        "ImpNeto": 200,
+        "ImpOpEx": 0,
+        "ImpTrib": 2,
+        "ImpIVA": 31.49,
+        "MonId": "PES",
+        "MonCotiz": 1,
+        "Resultado": "A",
+        "CodAutorizacion": "74123456789012",
+        "FchVto": "20260914",
+        "Iva": {
+          "AlicIva": [
+            {
+              "Id": 5,
+              "BaseImp": 100,
+              "Importe": 21
+            },
+            {
+              "Id": 4,
+              "BaseImp": 100,
+              "Importe": 10.5
+            }
+          ]
+        },
+        "FchServDesde": "20260901",
+        "FchServHasta": "20260930",
+        "FchVtoPago": "20261001",
+        "Tributos": {
+          "Tributo": {
+            "Id": 99,
+            "Desc": "Fixture tax",
+            "BaseImp": 200,
+            "Alic": 1,
+            "Importe": 2
+          }
+        }
+      }
+    }
+  }
+}

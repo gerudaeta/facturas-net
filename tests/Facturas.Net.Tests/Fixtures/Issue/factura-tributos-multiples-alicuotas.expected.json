@@ -1,0 +1,34 @@
+{
+  "_assertion": "toEqual sobre result.voucher.totals",
+  "totals": {
+    "total": 17320,
+    "netTaxed": 14000,
+    "untaxed": 0,
+    "exempt": 500,
+    "vat": 2520,
+    "otherTaxes": 300,
+    "vatRates": [
+      {
+        "id": 5,
+        "rate": 21,
+        "base": 10000,
+        "amount": 2100
+      },
+      {
+        "id": 4,
+        "rate": 10.5,
+        "base": 4000,
+        "amount": 420
+      }
+    ],
+    "taxes": [
+      {
+        "id": 2,
+        "description": "IIBB",
+        "base": 10000,
+        "rate": 3,
+        "amount": 300
+      }
+    ]
+  }
+}

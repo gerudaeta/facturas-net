@@ -1,0 +1,17 @@
+{
+  "overrides": {
+    "voucherDate": "2026-05-01",
+    "serviceStartDate": "2026-05-01",
+    "serviceEndDate": "2026-05-31",
+    "paymentDueDate": "20260510",
+    "associatedVouchers": [
+      {
+        "type": 1,
+        "salesPoint": 1,
+        "number": 1,
+        "voucherDate": "2026-04-30"
+      }
+    ]
+  },
+  "voucherNumber": 42
+}

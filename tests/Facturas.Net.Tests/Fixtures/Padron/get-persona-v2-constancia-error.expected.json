@@ -1,0 +1,8 @@
+{
+  "_assertion": "toMatchObject + sin propiedad condition",
+  "taxId": "20999999995",
+  "taxes": [],
+  "errors": [
+    "La constancia está bloqueada"
+  ]
+}

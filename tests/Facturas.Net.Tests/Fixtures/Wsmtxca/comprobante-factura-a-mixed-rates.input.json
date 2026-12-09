@@ -1,0 +1,37 @@
+{
+  "input": {
+    "issuer": "responsable_inscripto",
+    "salesPoint": 1,
+    "date": "20260906",
+    "to": {
+      "condition": "responsable_inscripto",
+      "cuit": "20123456789"
+    },
+    "items": [
+      {
+        "description": "Product",
+        "quantity": 1,
+        "unit": 7,
+        "unitPrice": "100.000000",
+        "matrixCode": "7790001001054",
+        "matrixUnits": 1,
+        "net": 10000,
+        "vat": 0
+      },
+      {
+        "description": "Product",
+        "quantity": 1,
+        "unit": 7,
+        "unitPrice": "100.000000",
+        "matrixCode": "7790001001054",
+        "matrixUnits": 1,
+        "net": 10000,
+        "vat": 21
+      }
+    ],
+    "total": 22101
+  },
+  "options": {
+    "service": "wsmtxca"
+  }
+}

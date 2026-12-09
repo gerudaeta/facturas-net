@@ -1,0 +1,13 @@
+{
+  "issuer": "monotributo",
+  "salesPoint": 1,
+  "date": "20260904",
+  "to": {
+    "condition": "consumidor_final"
+  },
+  "items": [
+    {
+      "amount": 10000
+    }
+  ]
+}

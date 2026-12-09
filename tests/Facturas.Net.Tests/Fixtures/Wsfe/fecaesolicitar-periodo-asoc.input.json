@@ -1,0 +1,9 @@
+{
+  "overrides": {
+    "associatedPeriod": {
+      "startDate": "2026-05-01",
+      "endDate": "20260531"
+    }
+  },
+  "voucherNumber": 42
+}

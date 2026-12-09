@@ -1,0 +1,32 @@
+{
+  "issuer": "responsable_inscripto",
+  "salesPoint": 1,
+  "date": "20260904",
+  "to": {
+    "condition": "responsable_inscripto",
+    "cuit": "20123456789"
+  },
+  "items": [
+    {
+      "net": 10000,
+      "vat": 21
+    },
+    {
+      "net": 4000,
+      "vat": 10.5
+    },
+    {
+      "net": 500,
+      "vat": "exempt"
+    }
+  ],
+  "taxes": [
+    {
+      "id": 2,
+      "description": "IIBB",
+      "base": 10000,
+      "rate": 3,
+      "amount": 300
+    }
+  ]
+}

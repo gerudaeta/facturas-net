@@ -1,0 +1,18 @@
+{
+  "_assertion": "toEqual",
+  "payload": {
+    "ver": 1,
+    "fecha": "2026-09-04",
+    "cuit": 30000000007,
+    "ptoVta": 10,
+    "tipoCmp": 1,
+    "nroCmp": 94,
+    "importe": 121.5,
+    "moneda": "PES",
+    "ctz": 1,
+    "tipoDocRec": 99,
+    "nroDocRec": 0,
+    "tipoCodAut": "E",
+    "codAut": 70417054367476
+  }
+}

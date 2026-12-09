@@ -1,0 +1,36 @@
+{
+  "consultarComprobanteResponse": {
+    "comprobante": {
+      "codigoTipoComprobante": 6,
+      "numeroPuntoVenta": 8,
+      "numeroComprobante": 25,
+      "fechaEmision": "20260301",
+      "codigoAutorizacion": "74123456789012",
+      "fechaVencimiento": "20260311",
+      "codigoTipoDocumento": 80,
+      "numeroDocumento": "30717329654",
+      "condicionIVAReceptor": 1,
+      "importeGravado": "100.00",
+      "importeNoGravado": "0.00",
+      "importeExento": "0.00",
+      "importeSubtotal": "100.00",
+      "importeOtrosTributos": "2.00",
+      "importeTotal": "123.00",
+      "arraySubtotalesIVA": {
+        "subtotalIVA": [
+          {
+            "codigo": 5,
+            "importe": "20.00"
+          },
+          {
+            "codigo": 4,
+            "importe": "1.00"
+          }
+        ]
+      },
+      "codigoMoneda": "PES",
+      "cotizacionMoneda": "1.00",
+      "codigoConcepto": 1
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "_note": "Se aplica sobre la base de spec-example con estos cambios (spread)",
+  "base": "spec-example.input.json",
+  "override": {
+    "date": "20260904",
+    "total": 12150,
+    "currency": null,
+    "exchangeRate": "1.000000",
+    "document": {
+      "type": 99,
+      "number": 0
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "autorizarComprobanteResponse": {
+    "resultado": "R",
+    "comprobanteResponse": {
+      "CAE": "12345678901234",
+      "numeroComprobante": 11
+    },
+    "arrayErrores": {
+      "codigoDescripcion": {
+        "codigo": 500,
+        "descripcion": "Unidad inválida"
+      }
+    }
+  }
+}

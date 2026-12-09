@@ -1,0 +1,14 @@
+{
+  "_assertion": "toEqual sobre preview.header",
+  "header": {
+    "concept": 2,
+    "documentType": 80,
+    "documentNumber": "20123456789",
+    "receiverVatConditionId": 6,
+    "currencyId": "DOL",
+    "exchangeRate": "1200.5",
+    "serviceStartDate": "2026-09-01",
+    "serviceEndDate": "2026-09-30",
+    "paymentDueDate": "2026-10-01"
+  }
+}

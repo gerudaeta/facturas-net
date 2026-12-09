@@ -1,0 +1,10 @@
+{
+  "_note": "Parcial. Sin tributos NO viajan importeOtrosTributos ni arrayOtrosTributos (error 114 de ARCA).",
+  "comprobanteCAERequest": {
+    "importeTotal": 121,
+    "absent": [
+      "importeOtrosTributos",
+      "arrayOtrosTributos"
+    ]
+  }
+}

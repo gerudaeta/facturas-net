@@ -1,0 +1,40 @@
+{
+  "personaReturn": {
+    "datosGenerales": {
+      "idPersona": 20123456786,
+      "tipoPersona": "FISICA",
+      "apellido": "Perez",
+      "domicilioFiscal": {
+        "direccion": " AV CORRIENTES 1234 ",
+        "localidad": "CAPITAL FEDERAL",
+        "codPostal": "1043",
+        "idProvincia": 0,
+        "descripcionProvincia": "CIUDAD AUTONOMA BUENOS AIRES"
+      }
+    },
+    "datosRegimenGeneral": {
+      "actividad": [
+        {
+          "idActividad": 620100,
+          "descripcionActividad": "SERVICIOS DE CONSULTORES EN INFORMÁTICA",
+          "orden": 1,
+          "periodo": 201907
+        },
+        {
+          "idActividad": "11211",
+          "orden": "2",
+          "periodo": "bad"
+        }
+      ]
+    },
+    "datosMonotributo": {
+      "actividad": {
+        "idActividad": "960990",
+        "periodo": "202001"
+      },
+      "actividadMonotributista": {
+        "idActividad": "960990"
+      }
+    }
+  }
+}

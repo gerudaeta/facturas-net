@@ -1,0 +1,28 @@
+{
+  "FECAESolicitarResponse": {
+    "FECAESolicitarResult": {
+      "FeCabResp": {
+        "Resultado": "A"
+      },
+      "FeDetResp": {
+        "FECAEDetResponse": {
+          "Resultado": "A",
+          "CAE": "123456789",
+          "CAEFchVto": "20260501",
+          "Observaciones": {
+            "Obs": [
+              {
+                "Code": 10041,
+                "Msg": "Primera observación"
+              },
+              {
+                "Code": 10042,
+                "Msg": "Segunda observación"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

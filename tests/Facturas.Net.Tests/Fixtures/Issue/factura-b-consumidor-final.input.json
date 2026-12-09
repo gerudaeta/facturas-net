@@ -1,0 +1,19 @@
+{
+  "issuer": "responsable_inscripto",
+  "salesPoint": 1,
+  "to": {
+    "condition": "consumidor_final"
+  },
+  "items": [
+    {
+      "gross": 12100,
+      "vat": 21
+    }
+  ],
+  "date": "20260904",
+  "_clock": "2026-09-05T15:00:00Z",
+  "_ids": {
+    "environment": "test",
+    "taxId": "20123456789"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "comprobanteCAERequest": {
+    "importeTotal": 221.01,
+    "arrayItems": {
+      "item": [
+        {
+          "codigoCondicionIVA": 3,
+          "importeIVA": 0,
+          "importeItem": 100
+        },
+        {
+          "codigoCondicionIVA": 5,
+          "importeIVA": 21.01,
+          "importeItem": 121.01
+        }
+      ]
+    },
+    "arraySubtotalesIVA": {
+      "subtotalIVA": [
+        {
+          "codigo": 3,
+          "importe": 0
+        },
+        {
+          "codigo": 5,
+          "importe": 21.01
+        }
+      ]
+    }
+  }
+}

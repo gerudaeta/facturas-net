@@ -1,0 +1,9 @@
+{
+  "personaReturn": {
+    "idPersona": "20123456786",
+    "tipoPersona": "JURIDICA",
+    "datosGenerales": {
+      "razonSocial": "Mi Empresa SRL"
+    }
+  }
+}

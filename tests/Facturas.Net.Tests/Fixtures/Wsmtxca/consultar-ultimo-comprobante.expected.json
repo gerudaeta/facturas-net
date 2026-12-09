@@ -1,0 +1,7 @@
+{
+  "_assertion": "toEqual",
+  "voucherNumber": 4,
+  "raw": {
+    "numeroComprobante": "4"
+  }
+}

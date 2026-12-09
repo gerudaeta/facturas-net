@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <PackageId>Facturas.Net.Cli</PackageId>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>facturas-net</ToolCommandName>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Facturas.Net\Facturas.Net.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Facturas.Net.Cli.Tests" />
+  </ItemGroup>
+</Project>

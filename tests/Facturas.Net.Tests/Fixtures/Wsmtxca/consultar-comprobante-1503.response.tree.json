@@ -1,0 +1,10 @@
+{
+  "consultarComprobanteResponse": {
+    "arrayErrores": {
+      "codigoDescripcion": {
+        "codigo": 1503,
+        "descripcion": "El comprobante debe existir"
+      }
+    }
+  }
+}

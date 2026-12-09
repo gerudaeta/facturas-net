@@ -1,0 +1,22 @@
+{
+  "tree": {
+    "FEParamGetActividadesResponse": {
+      "FEParamGetActividadesResult": {
+        "ResultGet": {
+          "ActividadesTipo": {
+            "Id": "46123",
+            "Orden": "1",
+            "Desc": "Venta al por menor"
+          }
+        }
+      }
+    }
+  },
+  "expected": [
+    {
+      "id": 46123,
+      "description": "Venta al por menor",
+      "order": 1
+    }
+  ]
+}

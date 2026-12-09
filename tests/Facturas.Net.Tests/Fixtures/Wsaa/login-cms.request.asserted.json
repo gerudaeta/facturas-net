@@ -1,0 +1,11 @@
+{
+  "_note": "Solo se afirma parcialmente: el test no compara el sobre completo.",
+  "url": "https://wsaahomo.afip.gov.ar/ws/services/LoginCms",
+  "contentType": "text/xml; charset=\"utf-8\"",
+  "soapAction": "",
+  "bodyContains": [
+    "<loginCms ",
+    "<in0>"
+  ],
+  "environment": "test"
+}

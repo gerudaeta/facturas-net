@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <loginCmsResponse xmlns="http://wsaa.view.sua.dvadac.desein.afip.gov">
+      <loginCmsReturn><![CDATA[<?xml version="1.0" encoding="UTF-8"?>
+<loginTicketResponse>
+  <header>
+    <expirationTime>2099-01-01T00:00:00Z</expirationTime>
+  </header>
+  <credentials>
+    <token>token</token>
+    <sign>sign</sign>
+  </credentials>
+</loginTicketResponse>]]></loginCmsReturn>
+    </loginCmsResponse>
+  </soap:Body>
+</soap:Envelope>

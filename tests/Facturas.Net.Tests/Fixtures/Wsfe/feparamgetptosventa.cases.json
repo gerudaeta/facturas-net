@@ -1,0 +1,136 @@
+{
+  "cases": [
+    {
+      "name": "lista",
+      "tree": {
+        "FEParamGetPtosVentaResponse": {
+          "FEParamGetPtosVentaResult": {
+            "ResultGet": {
+              "PtoVenta": [
+                {
+                  "Nro": 1
+                },
+                {
+                  "Nro": 2
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "number": 1,
+          "blocked": false
+        },
+        {
+          "number": 2,
+          "blocked": false
+        }
+      ]
+    },
+    {
+      "name": "sin puntos (602)",
+      "tree": {
+        "FEParamGetPtosVentaResponse": {
+          "FEParamGetPtosVentaResult": {
+            "Errors": {
+              "Err": {
+                "Code": 602,
+                "Msg": "Sin Resultados: - Metodo FEParamGetPtosVenta."
+              }
+            }
+          }
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "602 mas otro error",
+      "tree": {
+        "FEParamGetPtosVentaResponse": {
+          "FEParamGetPtosVentaResult": {
+            "Errors": {
+              "Err": [
+                {
+                  "Code": 602,
+                  "Msg": "Sin Resultados"
+                },
+                {
+                  "Code": 1005,
+                  "Msg": "Punto de venta inválido"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expected": "ArcaServiceError serviceCode '602'"
+    },
+    {
+      "name": "uno solo, FchBaja NULL",
+      "tree": {
+        "FEParamGetPtosVentaResponse": {
+          "FEParamGetPtosVentaResult": {
+            "ResultGet": {
+              "PtoVenta": {
+                "Nro": "1",
+                "EmisionTipo": "CAE - Monotributo",
+                "Bloqueado": "N",
+                "FchBaja": "NULL"
+              }
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "number": 1,
+          "emissionType": "CAE - Monotributo",
+          "blocked": false
+        }
+      ]
+    },
+    {
+      "name": "dado de baja",
+      "tree": {
+        "FEParamGetPtosVentaResponse": {
+          "FEParamGetPtosVentaResult": {
+            "ResultGet": {
+              "PtoVenta": {
+                "Nro": 2,
+                "EmisionTipo": "CAE",
+                "Bloqueado": "S",
+                "FchBaja": "20260301"
+              }
+            }
+          }
+        }
+      },
+      "expected": [
+        {
+          "number": 2,
+          "emissionType": "CAE",
+          "blocked": true,
+          "deletedAt": "2026-03-01"
+        }
+      ]
+    },
+    {
+      "name": "error 500",
+      "tree": {
+        "FEParamGetPtosVentaResponse": {
+          "FEParamGetPtosVentaResult": {
+            "Errors": {
+              "Err": {
+                "Code": 500,
+                "Msg": "Servicio no disponible"
+              }
+            }
+          }
+        }
+      },
+      "expected": "ArcaServiceError serviceCode '500' message '(500) Servicio no disponible'"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "overrides": {
+    "totalAmount": 0.30000000000000004,
+    "netAmount": 0.3,
+    "vatAmount": 0,
+    "vatRates": null,
+    "currencyId": "DOL",
+    "exchangeRate": "1095.500000"
+  },
+  "_note": "sobre createBaseVoucherInput(); 0.1+0.2 en JS = 0.30000000000000004",
+  "voucherNumber": 42
+}

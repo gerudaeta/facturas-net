@@ -1,0 +1,8 @@
+{
+  "overrides": {
+    "currencyId": "USD",
+    "exchangeRate": null,
+    "sameCurrencyForeignCancellation": "S"
+  },
+  "voucherNumber": 42
+}

@@ -1,0 +1,15 @@
+{
+  "_assertion": "toMatchObject / toEqual",
+  "voucherClass": "C",
+  "voucherType": 11,
+  "totals": {
+    "total": 10000,
+    "netTaxed": 10000,
+    "untaxed": 0,
+    "exempt": 0,
+    "vat": 0,
+    "otherTaxes": 0,
+    "vatRates": [],
+    "taxes": []
+  }
+}

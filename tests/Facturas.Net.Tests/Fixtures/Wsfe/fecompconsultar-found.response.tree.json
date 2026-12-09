@@ -1,0 +1,28 @@
+{
+  "FECompConsultarResponse": {
+    "FECompConsultarResult": {
+      "ResultGet": {
+        "CbteDesde": 77,
+        "CbteHasta": 77,
+        "CbteFch": "20260501",
+        "PtoVta": 1,
+        "CbteTipo": 6,
+        "Concepto": 1,
+        "DocTipo": 80,
+        "DocNro": "30717329654",
+        "CondicionIVAReceptorId": 1,
+        "ImpTotal": 121,
+        "ImpTotConc": 0,
+        "ImpNeto": 100,
+        "ImpOpEx": 0,
+        "ImpTrib": 0,
+        "ImpIVA": 21,
+        "MonId": "PES",
+        "MonCotiz": 1,
+        "Resultado": "A",
+        "CodAutorizacion": "74123456789012",
+        "FchVto": "20260511"
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<loginTicketResponse>
+  <header>
+    <expirationTime>2099-01-01T00:00:00Z</expirationTime>
+  </header>
+  <credentials>
+    <token>token</token>
+    <sign>sign</sign>
+  </credentials>
+</loginTicketResponse>

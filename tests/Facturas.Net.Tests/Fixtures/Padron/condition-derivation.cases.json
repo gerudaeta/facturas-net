@@ -1,0 +1,97 @@
+{
+  "_note": "Cada caso: personaReturn = {datosGenerales:{idPersona:20123456786,tipoPersona:'FISICA',nombre:'Ana',apellido:'Perez'}, ...data}. name esperado 'Perez Ana'.",
+  "cases": [
+    {
+      "case": "responsable inscripto",
+      "data": {
+        "datosRegimenGeneral": {
+          "impuesto": [
+            {
+              "idImpuesto": 30,
+              "descripcionImpuesto": "IVA",
+              "estadoImpuesto": "AC"
+            },
+            {
+              "idImpuesto": 10,
+              "estadoImpuesto": "AC"
+            }
+          ]
+        }
+      },
+      "condition": "responsable_inscripto"
+    },
+    {
+      "case": "monotributo, id string y estado ' ac '",
+      "data": {
+        "datosMonotributo": {
+          "impuesto": {
+            "idImpuesto": "20",
+            "estadoImpuesto": " ac "
+          }
+        }
+      },
+      "condition": "monotributo"
+    },
+    {
+      "case": "exento",
+      "data": {
+        "datosRegimenGeneral": {
+          "impuesto": [
+            {
+              "idImpuesto": 32
+            }
+          ]
+        }
+      },
+      "condition": "exento"
+    },
+    {
+      "case": "no alcanzado",
+      "data": {
+        "datosRegimenGeneral": {
+          "impuesto": [
+            {
+              "idImpuesto": 34
+            }
+          ]
+        }
+      },
+      "condition": "no_alcanzado"
+    },
+    {
+      "case": "IVA inactivo (BD)",
+      "data": {
+        "datosRegimenGeneral": {
+          "impuesto": [
+            {
+              "idImpuesto": 30,
+              "estadoImpuesto": "BD"
+            }
+          ]
+        }
+      },
+      "condition": "consumidor_final"
+    },
+    {
+      "case": "registraciones contradictorias",
+      "data": {
+        "datosRegimenGeneral": {
+          "impuesto": [
+            {
+              "idImpuesto": 30
+            }
+          ]
+        },
+        "datosMonotributo": {
+          "impuesto": [
+            {
+              "idImpuesto": 20
+            }
+          ]
+        }
+      },
+      "condition": null,
+      "_note": "condition ausente (undefined)"
+    }
+  ]
+}

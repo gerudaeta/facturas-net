@@ -1,0 +1,8 @@
+{
+  "_assertion": "toBe/toMatchObject",
+  "voucherClass": "A",
+  "voucherType": 1,
+  "receiverVatConditionId": 1,
+  "documentType": 80,
+  "documentNumber": 20123456789
+}

@@ -1,0 +1,13 @@
+{
+  "FECAESolicitarResponse": {
+    "FECAESolicitarResult": {
+      "FeDetResp": {
+        "FECAEDetResponse": {
+          "Resultado": "A",
+          "CAE": "123456789",
+          "CAEFchVto": "20260501"
+        }
+      }
+    }
+  }
+}

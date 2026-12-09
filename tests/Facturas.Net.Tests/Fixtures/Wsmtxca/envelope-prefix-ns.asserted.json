@@ -1,0 +1,9 @@
+{
+  "_note": "buildSoapEnvelope('1.1','autorizarComprobanteRequest','urn:wsmtxca',{authRequest:{token:'token'}},{namespaceMode:'prefix'})",
+  "contains": [
+    "soap:Envelope",
+    "tns:autorizarComprobanteRequest",
+    "xmlns:tns=\"urn:wsmtxca\""
+  ],
+  "_orderRule": "authRequest debe serializarse antes del elemento de operacion (indexOf('<authRequest>') < indexOf('<comprobanteCAERequest>'))"
+}

@@ -1,0 +1,15 @@
+{
+  "issuer": "responsable_inscripto",
+  "salesPoint": 1,
+  "date": "20260904",
+  "to": {
+    "condition": "responsable_inscripto",
+    "cuit": "20123456789"
+  },
+  "items": [
+    {
+      "net": 10000,
+      "vat": 21
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "_assertion": "toMatchObject",
+  "kind": "authorized",
+  "cae": "123456789",
+  "caeExpiry": "20260501",
+  "voucherNumber": 26506
+}

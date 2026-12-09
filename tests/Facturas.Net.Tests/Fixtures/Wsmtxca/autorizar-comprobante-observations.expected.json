@@ -1,0 +1,21 @@
+{
+  "_assertion": "toMatchObject",
+  "kind": "authorized",
+  "result": "A",
+  "resultLevel": "operation",
+  "results": {
+    "operation": "A"
+  },
+  "cae": "12345678901234",
+  "voucherNumber": 11,
+  "observations": [
+    {
+      "code": "504",
+      "message": "Observación uno"
+    },
+    {
+      "code": "505",
+      "message": "Observación dos"
+    }
+  ]
+}

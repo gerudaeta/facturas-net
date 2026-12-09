@@ -1,0 +1,38 @@
+{
+  "comprobanteCAERequest": {
+    "arrayDatosAdicionales": {
+      "datoAdicional": [
+        {
+          "t": 21,
+          "c1": "1234567890123456789012",
+          "c2": "EMISOR.ALIAS"
+        },
+        {
+          "t": 27,
+          "c1": "SCA"
+        }
+      ]
+    }
+  },
+  "creditNote": {
+    "for": {
+      "salesPoint": 1,
+      "voucherType": 201,
+      "number": 9
+    },
+    "all": true,
+    "date": "20260906",
+    "fce": {
+      "annulment": false
+    },
+    "resultVoucherType": 203,
+    "arrayDatosAdicionales": {
+      "datoAdicional": [
+        {
+          "t": 22,
+          "c1": "N"
+        }
+      ]
+    }
+  }
+}

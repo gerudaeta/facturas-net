@@ -1,0 +1,15 @@
+{
+  "FECAEDetRequest": {
+    "CbteFch": "20260501",
+    "FchServDesde": "20260501",
+    "FchServHasta": "20260531",
+    "FchVtoPago": "20260510",
+    "CbtesAsoc": {
+      "CbteAsoc": [
+        {
+          "CbteFch": "20260430"
+        }
+      ]
+    }
+  }
+}

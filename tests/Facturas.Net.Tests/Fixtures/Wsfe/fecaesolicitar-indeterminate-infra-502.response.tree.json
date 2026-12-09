@@ -1,0 +1,15 @@
+{
+  "FECAESolicitarResponse": {
+    "FECAESolicitarResult": {
+      "FeCabResp": {
+        "Resultado": "R"
+      },
+      "Errors": {
+        "Err": {
+          "Code": 502,
+          "Msg": "Transacción activa"
+        }
+      }
+    }
+  }
+}

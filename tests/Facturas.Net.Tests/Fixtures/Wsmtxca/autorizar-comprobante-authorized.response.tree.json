@@ -1,0 +1,10 @@
+{
+  "autorizarComprobanteResponse": {
+    "resultado": "O",
+    "comprobanteResponse": {
+      "CAE": "12345678901234",
+      "fechaVencimientoCAE": "20260301",
+      "numeroComprobante": "11"
+    }
+  }
+}

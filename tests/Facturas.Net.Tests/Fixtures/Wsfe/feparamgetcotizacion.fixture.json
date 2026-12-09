@@ -1,0 +1,29 @@
+{
+  "input": {
+    "currencyId": "USD"
+  },
+  "requestBody": {
+    "Auth": {
+      "Token": "token",
+      "Sign": "sign",
+      "Cuit": 20304050607
+    },
+    "MonId": "USD"
+  },
+  "tree": {
+    "FEParamGetCotizacionResponse": {
+      "FEParamGetCotizacionResult": {
+        "ResultGet": {
+          "MonId": "USD",
+          "MonCotiz": 1095.5,
+          "FchCotiz": "20260501"
+        }
+      }
+    }
+  },
+  "expected": {
+    "currencyId": "USD",
+    "rate": 1095.5,
+    "date": "20260501"
+  }
+}

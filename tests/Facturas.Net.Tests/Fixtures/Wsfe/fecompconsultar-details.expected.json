@@ -1,0 +1,31 @@
+{
+  "_assertion": "toMatchObject",
+  "kind": "found",
+  "voucher": {
+    "vatRates": [
+      {
+        "id": 5,
+        "baseAmount": 100,
+        "amount": 21
+      },
+      {
+        "id": 4,
+        "baseAmount": 100,
+        "amount": 10.5
+      }
+    ],
+    "serviceStartDate": "20260901",
+    "serviceEndDate": "20260930",
+    "paymentDueDate": "20261001",
+    "taxes": [
+      {
+        "id": 99,
+        "description": "Fixture tax",
+        "baseAmount": 200,
+        "rate": 1,
+        "amount": 2
+      }
+    ]
+  },
+  "_note": "Iva ausente/{}/AlicIva sin Importe/[null] => vatRates ausente (no se inventa cero)"
+}

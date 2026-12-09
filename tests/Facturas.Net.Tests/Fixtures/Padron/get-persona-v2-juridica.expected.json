@@ -1,0 +1,17 @@
+{
+  "_assertion": "toEqual",
+  "taxId": "20123456786",
+  "personType": "JURIDICA",
+  "name": "Mi Empresa SRL",
+  "condition": "consumidor_final",
+  "taxes": [],
+  "activities": [],
+  "errors": [],
+  "raw": {
+    "idPersona": "20123456786",
+    "tipoPersona": "JURIDICA",
+    "datosGenerales": {
+      "razonSocial": "Mi Empresa SRL"
+    }
+  }
+}

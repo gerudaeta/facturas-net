@@ -1,0 +1,39 @@
+{
+  "cases": [
+    "12abc",
+    0,
+    100000000
+  ],
+  "response": {
+    "autorizarComprobanteResponse": {
+      "resultado": "A",
+      "comprobanteResponse": {
+        "numeroComprobante": "<caso>",
+        "CAE": "12345678901234",
+        "fechaVencimientoCAE": "20260311"
+      },
+      "arrayObservaciones": {
+        "codigoDescripcion": {
+          "codigo": 504,
+          "descripcion": "Observación"
+        }
+      }
+    }
+  },
+  "expected": {
+    "kind": "indeterminate",
+    "reason": "invalid_response",
+    "result": "A",
+    "resultLevel": "operation",
+    "cae": "12345678901234",
+    "caeExpiry": "2026-03-11",
+    "observations": [
+      {
+        "code": "504",
+        "message": "Observación"
+      }
+    ],
+    "noVoucherNumber": true
+  },
+  "extra": "resultado R + comprobanteResponse.numeroComprobante null + numeroComprobante externo 12 => indeterminate invalid_response sin voucherNumber (no se usa el externo)"
+}

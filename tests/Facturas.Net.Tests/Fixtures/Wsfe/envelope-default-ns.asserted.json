@@ -1,0 +1,13 @@
+{
+  "_note": "buildSoapEnvelope('1.2','FECompConsultar','urn:test',{keep:'value',drop:undefined,nested:{keep:true,drop:undefined},items:[{code:'A'},undefined,{code:'B',optional:undefined}]})",
+  "contains": [
+    "soap12:Envelope",
+    "xmlns=\"urn:test\"",
+    "<keep>value</keep>",
+    "<code>A</code>"
+  ],
+  "notContains": [
+    "<drop>",
+    "<optional>"
+  ]
+}
