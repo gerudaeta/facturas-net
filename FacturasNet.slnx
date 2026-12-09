@@ -5,6 +5,7 @@
     <Project Path="src/Facturas.Net/Facturas.Net.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Facturas.Net.Cli.Tests/Facturas.Net.Cli.Tests.csproj" />
     <Project Path="tests/Facturas.Net.IntegrationTests/Facturas.Net.IntegrationTests.csproj" />
     <Project Path="tests/Facturas.Net.Tests/Facturas.Net.Tests.csproj" />
   </Folder>

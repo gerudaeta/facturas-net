@@ -121,10 +121,11 @@ Desde acá solo importan los **puntos de sincronización**:
 ---
 
 ## Fase 11 — CLI `facturas-net` (dotnet tool)
-- [ ] `facturas-net init`: genera la clave privada y el CSR (`CertificateRequest`) e imprime los pasos en ARCA (alta del certificado y delegación del servicio).
-- [ ] `facturas-net check`: diagnostica por capas (variables → certificado/clave → WSAA → servicio → punto de venta) y **nombra la capa que falla**.
-- [ ] `facturas-net issue`: emisión desde JSON o argumentos, en homologación por defecto.
-- [ ] System.CommandLine y empaquetado como `PackAsTool`.
+- [x] `facturas-net init`: genera la clave privada y el CSR (`CertificateRequest`) e imprime los pasos en ARCA (alta del certificado y delegación del servicio). Se suma `facturas-net cert` (pegar el certificado), como el original.
+- [x] `facturas-net check`: diagnostica por capas (variables → certificado/clave → WSAA → servicio → punto de venta) y **nombra la capa que falla**. Ticket WSAA en caché de disco sellada (AES-GCM).
+- [x] `facturas-net issue`: smoke test de ARS 1 que solo emite en homologación, como el original (D7).
+- [ ] `facturas-net issue` desde JSON o argumentos: diferido (el original no lo tiene; D7).
+- [x] Empaquetado como `PackAsTool` (verificado con `dotnet pack` + `dotnet tool install --tool-path`). **Desvío:** parser propio en vez de System.CommandLine, para reproducir literalmente textos, orden de decisión y códigos de salida del original.
 
 ## Fase 12 — DI, ejemplos, integración y release
 - [ ] `services.AddFacturas(...)` con `IHttpClientFactory`, `IOptions` y resiliencia (sin reintentar automáticamente los requests que escriben en ARCA).
