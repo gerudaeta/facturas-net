@@ -6,8 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-09
+
 ### Added
 
+- `Facturas.Net.Extensions.DependencyInjection`: `AddArcaClient(Action<ArcaOptions>?)` registers `ArcaClient` (singleton) from the `ARCA_*` keys of `IConfiguration`, validates the options on host start, uses `IHttpClientFactory` and returns its `IHttpClientBuilder`; `ITokenCache`, `TimeProvider` and `IIdempotencyStore` are replaceable.
+- `ArcaOptions.FromVariables(getVariable?)`: reads the `ARCA_*` variables without validating them; `FromEnvironment` reuses it.
+- Console examples in `examples/` (monotributo invoice C, RI invoices A/B, partial credit note, debit note, FCE MiPyME, recover after a timeout with dependency injection, padrón lookup) and gated homologación integration tests (`ARCA_INTEGRATION=1`).
+- Packaging: README, `LICENSE` and `NOTICE` inside the three NuGet packages (`PackageReadmeFile`), package tags and project URL.
 - `Facturas.Net.Cli` dotnet tool (`facturas-net`): `init` (private key, CSR and the ARCA steps), `cert` (paste and save the certificate), `check` (layer-by-layer diagnosis that names the failing layer: config, certificate, WSAA, WSFE, sales points; `--json`) and `issue` (ARS 1 smoke test, homologación only, prints a C# `IssueAsync` snippet). WSAA tickets are cached on disk encrypted with AES-256-GCM (`--no-cache` skips it).
 - `ArcaQr.Build(ArcaQrInput)`: pure builder of the ARCA QR for printed vouchers, returning an `ArcaQrCode` with the `Url` (`ArcaEndpoints.QrUrl` + `?p=` + standard Base64 with padding, never percent-encoded) and the `Json` it carries (fixed field order, no spaces, minimal numbers, money from cents without floating point). `ArcaQrInput` takes the issuer CUIT (11 digits), sales point, type, number, date, total in cents, currency (`PES` by default), exchange rate (required and positive outside pesos), the 14-digit CAE or CAEA (`ArcaQrAuthorization`) and the optional `ArcaQrDocument`. Invalid input throws `ArcaValidationException` (`ARCA_INPUT_INVALID_VALUE`, `qr.<field> must be <expected>.`; a negative total is `ARCA_INPUT_INVALID_AMOUNT`).
 - `IssuedVoucher.Qr` and `IssuedVoucher.QrPayload` are filled for every authorized voucher (issue, credit and debit notes, period notes, `RecoverAsync` and recovery by match, on WSFE and WSMTXCA) with the receiver, currency, exchange rate and total that were sent and the issuer `RepresentedTaxId ?? ArcaOptions.TaxId`. A CAE that cannot be encoded leaves both `null`: the authorization is never lost because of the QR.

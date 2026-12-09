@@ -128,11 +128,11 @@ Desde acá solo importan los **puntos de sincronización**:
 - [x] Empaquetado como `PackAsTool` (verificado con `dotnet pack` + `dotnet tool install --tool-path`). **Desvío:** parser propio en vez de System.CommandLine, para reproducir literalmente textos, orden de decisión y códigos de salida del original.
 
 ## Fase 12 — DI, ejemplos, integración y release
-- [ ] `services.AddFacturas(...)` con `IHttpClientFactory`, `IOptions` y resiliencia (sin reintentar automáticamente los requests que escriben en ARCA).
-- [ ] `examples/`: factura C de monotributo, factura A/B de RI, NC parcial, ND, FCE, recover tras un timeout y padrón.
-- [ ] Tests de integración contra homologación (con tu certificado de testing).
-- [ ] Publicar el release que dispara la actualización del sitio (ver `facturas-net-landing/PLAN.md`).
-- [ ] README en castellano, XML docs, `CHANGELOG` y paquetes NuGet (`Facturas.Net`, `Facturas.Net.Extensions.DependencyInjection` y `Facturas.Net.Cli`), versión 0.x.
+- [x] `services.AddArcaClient(...)` (nombre fijado en `CLAUDE.md`) con `IHttpClientFactory`, `IOptions` validado al inicio y **sin** handler de reintentos: todo SOAP es POST y la emisión nunca se reintenta sola.
+- [x] `examples/`: factura C de monotributo, factura A/B de RI, NC parcial, ND, FCE, recover tras un timeout y padrón.
+- [x] Tests de integración contra homologación (gated con `ARCA_INTEGRATION=1` y credenciales de testing; pendiente correrlos con tu certificado).
+- [ ] Publicar el release que dispara la actualización del sitio (ver `facturas-net-landing/PLAN.md`): requiere push/tag, a tu cargo.
+- [x] README en castellano, XML docs, `CHANGELOG` y paquetes NuGet (`Facturas.Net`, `Facturas.Net.Extensions.DependencyInjection` y `Facturas.Net.Cli`), versión 0.1.0.
 
 ---
 

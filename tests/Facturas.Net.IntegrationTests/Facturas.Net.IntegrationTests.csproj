@@ -4,11 +4,13 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Facturas.Net\Facturas.Net.csproj" />
+    <ProjectReference Include="..\..\src\Facturas.Net.Extensions.DependencyInjection\Facturas.Net.Extensions.DependencyInjection.csproj" />
   </ItemGroup>
 </Project>

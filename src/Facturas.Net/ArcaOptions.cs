@@ -50,24 +50,35 @@ public sealed partial class ArcaOptions
     public static ArcaOptions FromEnvironment(Func<string, string?>? getVariable = null)
     {
         getVariable ??= System.Environment.GetEnvironmentVariable;
-        string Read(string name) => getVariable(name)?.Trim() ?? "";
-
-        var rawEnvironment = Read(ArcaEnvironmentVariables.Environment);
-        if (rawEnvironment.Length == 0)
+        if (string.IsNullOrWhiteSpace(getVariable(ArcaEnvironmentVariables.Environment)))
         {
             throw EnvironmentRequired();
         }
 
-        var environment = ParseEnvironment(rawEnvironment);
-        var options = new ArcaOptions
+        var options = FromVariables(getVariable);
+        options.Validate(invalidEnvironment: options.Environment is null);
+        return options;
+    }
+
+    /// <summary>
+    /// Lee las variables de <see cref="ArcaEnvironmentVariables"/> <b>sin validar</b>, para que quien las combine con otra fuente (por ejemplo, la
+    /// extensión de inyección de dependencias) valide una sola vez el resultado con <see cref="Validate()"/>. Los valores se recortan, una variable
+    /// vacía cuenta como ausente y un entorno ausente o desconocido queda en <see langword="null"/>.
+    /// </summary>
+    /// <param name="getVariable">Lector de variables; por defecto las variables de entorno del proceso.</param>
+    /// <returns>Las opciones tal como se leyeron.</returns>
+    public static ArcaOptions FromVariables(Func<string, string?>? getVariable = null)
+    {
+        getVariable ??= System.Environment.GetEnvironmentVariable;
+        string Read(string name) => getVariable(name)?.Trim() ?? "";
+
+        return new ArcaOptions
         {
             TaxId = Read(ArcaEnvironmentVariables.TaxId),
-            Environment = environment,
+            Environment = ParseEnvironment(Read(ArcaEnvironmentVariables.Environment)),
             CertificatePem = Read(ArcaEnvironmentVariables.CertificatePem),
             PrivateKeyPem = Read(ArcaEnvironmentVariables.PrivateKeyPem),
         };
-        options.Validate(invalidEnvironment: environment is null);
-        return options;
     }
 
     private static ArcaEnvironment? ParseEnvironment(string value)
