@@ -100,12 +100,10 @@ internal static class WsfeResponseMapper
             return null;
         }
 
-        var from = Find(resultGet, "CbteDesde");
-        var to = Find(resultGet, "CbteHasta");
-        var numberElement = from ?? to;
-        var number = numberElement is null
-            ? throw new ArcaInvalidSoapResponseException("Invalid WSFE voucher number")
-            : Strict(numberElement, from is null ? "CbteHasta" : "CbteDesde", 1, 99_999_999);
+        // Como el original, ambos números se validan si vienen, aunque se use solo uno.
+        var from = Find(resultGet, "CbteDesde") is { } fromElement ? Strict(fromElement, "CbteDesde", 1, 99_999_999) : (long?)null;
+        var to = Find(resultGet, "CbteHasta") is { } toElement ? Strict(toElement, "CbteHasta", 1, 99_999_999) : (long?)null;
+        var number = from ?? to ?? throw new ArcaInvalidSoapResponseException("Invalid WSFE voucher number");
         var currency = Text(resultGet, "MonId");
         var foreignFlag = Text(resultGet, "CanMisMonExt");
         var period = SoapTransport.Child(resultGet, "PeriodoAsoc");

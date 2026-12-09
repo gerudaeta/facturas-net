@@ -85,11 +85,11 @@ Desde acá solo importan los **puntos de sincronización**:
 ---
 
 ## Fase 5 — `Issue()`, idempotencia y `Recover()`
-- [ ] `IIdempotencyStore` (solo la interfaz + `InMemoryIdempotencyStore` para tests y ejemplos).
-- [ ] Flujo de `Issue(request, idempotencyKey)`: reservar → próximo número → solicitar CAE → persistir el resultado.
-- [ ] Resultados: `Authorized` (CAE, vencimiento, número y QR), `Rejected` (errores y observaciones), `Indeterminate` y `Conflict` (la misma key con otro payload).
-- [ ] `Recover(key)`: consulta con `FECompConsultar` el número reservado y concilia. **Nunca emite.**
-- [ ] Tests de caos: timeout después de enviar, crash entre la reserva y el envío, y dos llamadas concurrentes con la misma key.
+- [x] `IIdempotencyStore` (solo la interfaz + `InMemoryIdempotencyStore` para tests y ejemplos).
+- [x] Flujo de `Issue(request, idempotencyKey)`: reservar → próximo número → solicitar CAE → persistir el resultado.
+- [x] Resultados: `Authorized` (CAE, vencimiento, número y QR), `Rejected` (errores y observaciones), `Indeterminate` y `Conflict` (otro comprobante ocupa el número reservado; la misma key con otro payload lanza `ARCA_INPUT_IDEMPOTENCY_MISMATCH`, D1).
+- [x] `Recover(key)`: consulta con `FECompConsultar` el número reservado y concilia. **Nunca emite.**
+- [x] Tests de caos: timeout después de enviar, crash entre la reserva y el envío, y dos llamadas concurrentes con la misma key.
 
 > Prompt: *"Fase 5. Issue + idempotencia + Recover según la máquina de estados de SPEC.md. Escribí primero los tests de caos (timeouts, concurrencia, conflicto de payload) y después la implementación."*
 

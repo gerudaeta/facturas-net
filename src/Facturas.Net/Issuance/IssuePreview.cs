@@ -19,7 +19,20 @@ public sealed record FiscalHeader(
     decimal ExchangeRate,
     DateOnly? ServiceStartDate = null,
     DateOnly? ServiceEndDate = null,
-    DateOnly? PaymentDueDate = null);
+    DateOnly? PaymentDueDate = null)
+{
+    /// <summary>Cabecera de un comprobante WSFE ya derivado (con cotización).</summary>
+    internal static FiscalHeader From(WsfeVoucher voucher) => new(
+        (Concept)voucher.Concept,
+        voucher.DocumentType,
+        voucher.DocumentNumber,
+        voucher.ReceiverVatConditionId,
+        voucher.CurrencyId,
+        voucher.ExchangeRate ?? (voucher.CurrencyId == Currency.PesoId ? 1m : throw new ArcaInvariantException("A foreign-currency voucher has no exchange rate.")),
+        voucher.ServiceStartDate,
+        voucher.ServiceEndDate,
+        voucher.PaymentDueDate);
+}
 
 /// <summary>Lo que <see cref="ArcaClient.Preview"/> enviaría a ARCA, calculado sin hacer ninguna llamada.</summary>
 /// <param name="VoucherClass">Clase derivada.</param>

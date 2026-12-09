@@ -13,8 +13,8 @@ namespace Facturas.Net;
 public sealed partial class WsfeClient
 {
     private const string FeDummy = "FEDummy";
-    private const string LastAuthorized = "FECompUltimoAutorizado";
-    private const string VoucherQuery = "FECompConsultar";
+    internal const string LastAuthorized = "FECompUltimoAutorizado";
+    internal const string VoucherQuery = "FECompConsultar";
     private const string SalesPointsOperation = "FEParamGetPtosVenta";
     private const string VoucherTypesOperation = "FEParamGetTiposCbte";
     private const string DocumentTypesOperation = "FEParamGetTiposDoc";
@@ -74,6 +74,10 @@ public sealed partial class WsfeClient
     /// <exception cref="ArcaServiceException">Si ARCA informa errores.</exception>
     /// <exception cref="ArcaAuthenticationException">Si ARCA rechaza el ticket incluso tras renovarlo.</exception>
     public Task<long> GetNextVoucherNumberAsync(int salesPoint, int voucherType, bool forceRefresh = false, CancellationToken cancellationToken = default) =>
+        NextVoucherNumberAsync(salesPoint, voucherType, null, forceRefresh, cancellationToken);
+
+    // Igual que la pública, pero con el CUIT del Auth indicado (el representado) en lugar del del cliente.
+    internal Task<long> NextVoucherNumberAsync(int salesPoint, int voucherType, long? representedTaxId, bool forceRefresh, CancellationToken cancellationToken) =>
         ReadAsync(
             LastAuthorized,
             forceRefresh,
@@ -83,7 +87,8 @@ public sealed partial class WsfeClient
                 WsfeResponseMapper.ThrowIfErrors(result, LastAuthorized);
                 return WsfeResponseMapper.NextVoucherNumber(result);
             },
-            cancellationToken);
+            cancellationToken,
+            representedTaxId);
 
     /// <summary>Consulta un comprobante (<c>FECompConsultar</c>).</summary>
     /// <param name="salesPoint">Punto de venta.</param>
@@ -95,6 +100,10 @@ public sealed partial class WsfeClient
     /// <exception cref="ArcaServiceException">Si ARCA informa otros errores o no devuelve el comprobante.</exception>
     /// <exception cref="ArcaInvalidSoapResponseException">Si los números de la respuesta son inválidos.</exception>
     public Task<WsfeVoucherInfo?> LookupVoucherAsync(int salesPoint, int voucherType, long number, bool forceRefresh = false, CancellationToken cancellationToken = default) =>
+        QueryVoucherAsync(salesPoint, voucherType, number, null, forceRefresh, cancellationToken);
+
+    // Igual que la pública, pero con el CUIT del Auth indicado (el representado) en lugar del del cliente.
+    internal Task<WsfeVoucherInfo?> QueryVoucherAsync(int salesPoint, int voucherType, long number, long? representedTaxId, bool forceRefresh, CancellationToken cancellationToken) =>
         ReadAsync(
             VoucherQuery,
             forceRefresh,
@@ -115,7 +124,8 @@ public sealed partial class WsfeClient
                 return WsfeResponseMapper.Voucher(SoapTransport.Child(result, "ResultGet"))
                     ?? throw new ArcaServiceException("WSFE did not return the consulted voucher", null, ArcaService.Wsfe, VoucherQuery, []);
             },
-            cancellationToken);
+            cancellationToken,
+            representedTaxId);
 
     /// <summary>Lista los puntos de venta habilitados (<c>FEParamGetPtosVenta</c>). El error 602 (sin resultados) es una lista vacía.</summary>
     /// <param name="forceRefresh">Si es <see langword="true"/>, pide un ticket nuevo.</param>
@@ -261,10 +271,14 @@ public sealed partial class WsfeClient
     /// <exception cref="ArcaTransportException">Si falla el transporte; <see cref="ArcaTransportException.RequestMayHaveBeenSent"/> indica si ARCA pudo recibirlo.</exception>
     /// <exception cref="ArcaSoapFaultException">Si ARCA responde con un fault.</exception>
     /// <exception cref="ArcaInvalidSoapResponseException">Si la respuesta no se puede interpretar.</exception>
-    public async Task<WsfeAuthorizationResponse> AuthorizeAsync(WsfeVoucher voucher, bool forceRefresh = false, CancellationToken cancellationToken = default)
+    public Task<WsfeAuthorizationResponse> AuthorizeAsync(WsfeVoucher voucher, bool forceRefresh = false, CancellationToken cancellationToken = default) =>
+        RequestAuthorizationAsync(voucher, null, forceRefresh, cancellationToken);
+
+    // Igual que la pública, pero con el CUIT del Auth indicado (el representado) en lugar del del cliente.
+    internal async Task<WsfeAuthorizationResponse> RequestAuthorizationAsync(WsfeVoucher voucher, long? representedTaxId, bool forceRefresh, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(voucher);
-        var result = await CallAsync(AuthorizeOperation, forceRefresh, authenticated: true, [WsfeRequestBuilder.AuthorizeRequest(voucher)], cancellationToken).ConfigureAwait(false);
+        var result = await CallAsync(AuthorizeOperation, forceRefresh, authenticated: true, [WsfeRequestBuilder.AuthorizeRequest(voucher)], cancellationToken, representedTaxId).ConfigureAwait(false);
         return WsfeResponseMapper.Authorization(result);
     }
 
@@ -281,7 +295,7 @@ public sealed partial class WsfeClient
             cancellationToken);
 
     // Lectura autenticada: ante un rechazo de autenticación (600/601 o su texto) se repite UNA vez con un ticket nuevo.
-    private Task<T> ReadAsync<T>(string operation, bool forceRefresh, XElement[] parameters, Func<XElement, T> map, CancellationToken cancellationToken) =>
+    private Task<T> ReadAsync<T>(string operation, bool forceRefresh, XElement[] parameters, Func<XElement, T> map, CancellationToken cancellationToken, long? taxId = null) =>
         ArcaAuthentication.ExecuteWithRecoveryAsync(
             ArcaService.Wsfe,
             operation,
@@ -293,17 +307,17 @@ public sealed partial class WsfeClient
                     LogRetry(_logger, operation);
                 }
 
-                var result = await CallAsync(operation, force, authenticated: true, parameters, cancellationToken).ConfigureAwait(false);
+                var result = await CallAsync(operation, force, authenticated: true, parameters, cancellationToken, taxId).ConfigureAwait(false);
                 return map(result);
             });
 
-    private async Task<XElement> CallAsync(string operation, bool forceRefresh, bool authenticated, XElement[] parameters, CancellationToken cancellationToken)
+    private async Task<XElement> CallAsync(string operation, bool forceRefresh, bool authenticated, XElement[] parameters, CancellationToken cancellationToken, long? taxId = null)
     {
         var content = new List<object>(parameters.Length + 1);
         if (authenticated)
         {
             var ticket = await _wsaa.GetTicketAsync(ArcaService.Wsfe, forceRefresh, cancellationToken).ConfigureAwait(false);
-            content.Add(WsfeRequestBuilder.Auth(ticket, _taxId));
+            content.Add(WsfeRequestBuilder.Auth(ticket, taxId ?? _taxId));
         }
 
         content.AddRange(parameters);

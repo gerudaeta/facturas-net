@@ -173,6 +173,7 @@ public class WsfeReadTests
     [InlineData("<CbteDesde>100000000</CbteDesde>")]
     [InlineData("<CbteDesde></CbteDesde><CbteHasta>5</CbteHasta>")]
     [InlineData("<CbteHasta>12abc</CbteHasta>")]
+    [InlineData("<CbteDesde>9</CbteDesde><CbteHasta>9abc</CbteHasta>")]
     [InlineData("<PtoVta>1</PtoVta>")]
     [InlineData("<CbteDesde>1</CbteDesde><PtoVta>100000</PtoVta>")]
     [InlineData("<CbteDesde>1</CbteDesde><CbteTipo>0</CbteTipo>")]

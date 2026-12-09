@@ -27,6 +27,7 @@ public sealed record Receiver
     /// Indica que el receptor se creó con una de las fábricas con nombre (<see cref="FinalConsumer()"/>, <see cref="Registered"/>): rige
     /// la regla "las condiciones registradas exigen CUIT". Sin la marca rige la regla numérica: siempre un documento explícito.
     /// </summary>
+    [System.Text.Json.Serialization.JsonInclude]
     internal bool IsNamed { get; init; }
 
     /// <summary>Consumidor final sin identificar (DocTipo 99, DocNro 0).</summary>

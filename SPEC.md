@@ -29,12 +29,13 @@ Cada parte cierra con su propia lista de `DUDA:`. Las que bloquean decisiones de
 6. **La CLI `issue` del original no emite desde JSON:** solo emite una factura de prueba de ARS 1 y rechaza cualquier entorno que no sea `test`. Existe además un comando `cert` que el PLAN no menciona.
 7. **WSAA firma el CMS con SHA-1** y atributos firmados (`wsaa/index.ts:496-533`); el TRA usa ventana ±5 min.
 8. **Dos caminos de receptor (Fase 4).** El original distingue condición con nombre (CUIT obligatorio salvo consumidor final; clase por tabla) de condición numérica (documento explícito obligatorio; clase A si emisor RI e id ∈ {1, 6, 13, 16}). El port los conserva: `Receiver` general = camino numérico; `Receiver.FinalConsumer*()` y `Receiver.Registered(condition, cuit)` = camino con nombre. Ambas tablas de clase coinciden para las cinco condiciones con nombre.
+9. **Cancelación en `issue` (Fase 5).** Cancelar antes de despachar `FECAESolicitar` (incluida la espera del lock) lanza `OperationCanceledException` sin reservar nada; cancelar después da `Indeterminate` con lookup `Aborted`. `FECompConsultar` valida `CbteDesde` y `CbteHasta` cuando vienen, aunque use solo uno (como `parseWsfeLookupVoucherNumber`).
 
 ## Decisiones pendientes
 
 | # | Decisión | Bloquea | Comportamiento del original | Recomendación |
 |---|---|---|---|---|
-| D1 | Semántica de `Conflict` | Fase 5 | Mismatch de payload = excepción; `conflict` = número ocupado por otro | Seguir al original y corregir CLAUDE.md |
+| D1 | Semántica de `Conflict` | Fase 5 | Mismatch de payload = excepción; `conflict` = número ocupado por otro | **Decidido (Fase 5):** se sigue al original. Mismatch = `ArcaValidationException` `ARCA_INPUT_IDEMPOTENCY_MISMATCH`; `Conflict` = número ocupado por otro (PLAN.md corregido; CLAUDE.md no define la semántica) |
 | D2 | Clasificar fallas de red en el transporte | Fase 3 | Clasificación por posición en el flujo | **Decidido (Fase 3, por PLAN.md):** el transporte expone `RequestMayHaveBeenSent`; el flujo de issue (Fase 5) igual concilia por posición |
 | D3 | TLS legacy (`useLegacyTlsSecurityLevel0`, suites ECDHE en `servicios1.afip.gov.ar`) | Fase 3 | Baja el nivel de seguridad de OpenSSL en Node | **Resuelto (2026-12-08):** sin TLS legacy. `FEDummy` pasa contra homologación y producción con la config TLS por defecto de .NET 10 (macOS). Falta confirmarlo en Linux (OpenSSL) |
 | D4 | Digest del CMS (SHA-1 vs SHA-256) | Fase 2 | SHA-1 | Probar SHA-256 en homologación; si ARCA lo acepta, usarlo |
@@ -43,9 +44,9 @@ Cada parte cierra con su propia lista de `DUDA:`. Las que bloquean decisiones de
 | D7 | Alcance de la CLI `issue` y comando `cert` | Fase 11 | `issue` = smoke test ARS 1; existe `cert` | Portar tal cual + `cert`; emisión desde JSON como extensión posterior |
 | D8 | WSFEX | — | ~3.700 líneas, reutiliza SOAP/WSAA/store | Fuera de alcance hasta decidir |
 | D9 | Umbral RG 5866 (ARS 10.000.000) con vigencia 2026-07-01 | Fase 4 | Se aplica siempre | Replicar (la fecha ya pasó) |
-| D10 | `WithLock` obligatorio en `IIdempotencyStore` y compatibilidad de formato de registros | Fase 5 | `withLock?` opcional (modo no coordinado con ramas `presumed`/`racing`); claves `arca:v1:*` | `WithLockAsync` obligatorio; misma semántica, sin compatibilidad binaria |
+| D10 | `WithLock` obligatorio en `IIdempotencyStore` y compatibilidad de formato de registros | Fase 5 | `withLock?` opcional (modo no coordinado con ramas `presumed`/`racing`); claves `arca:v1:*` | **Decidido (Fase 5):** `WithLockAsync` obligatorio; sin modo no coordinado; registros JSON propios (source generator), sin compatibilidad binaria |
 | D11 | Entorno por defecto | Fase 1 | `createArcaClientConfigFromEnv` usa `"test"`; `createArcaClient` lo exige | **Decidido (2026-12-08):** se exige siempre, también al leer `ARCA_*`. Sin default. |
-| D12 | Hash de payload compatible con el original | Fase 5 | sha256 de `JSON.stringify` canónico | Hash interno del port, sin compatibilidad |
+| D12 | Hash de payload compatible con el original | Fase 5 | sha256 de `JSON.stringify` canónico | **Decidido (Fase 5):** SHA-256 propio sobre serialización canónica del `IssueRequest`, sin compatibilidad |
 
 ## Convención de fixtures (`tests/Facturas.Net.Tests/Fixtures/`)
 
