@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Facturas.Net;
 
 /// <summary>
-/// Punto de entrada del SDK: expone el cliente crudo de WSFE (<see cref="Wsfe"/>), la vista previa de una emisión
+/// Punto de entrada del SDK: expone el cliente crudo de WSFE (<see cref="Wsfe"/>), el padrón (<see cref="Padron"/>), la vista previa de una emisión
 /// (<see cref="Preview"/>), que no hace I/O, y la emisión (<see cref="IssueAsync"/>) con sus consultas.
 /// </summary>
 public sealed class ArcaClient
@@ -35,11 +35,15 @@ public sealed class ArcaClient
         loggerFactory ??= NullLoggerFactory.Instance;
         var wsaa = new WsaaClient(httpClient, options, tokenCache ?? new InMemoryTokenCache(), _timeProvider, loggerFactory.CreateLogger<WsaaClient>());
         Wsfe = new WsfeClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsfeClient>());
+        Padron = new PadronClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<PadronClient>());
         _engine = new IssueEngine(Wsfe, store, options.Environment!.Value, options.TaxId, _timeProvider, loggerFactory.CreateLogger<IssueEngine>());
     }
 
     /// <summary>Cliente crudo de WSFEv1.</summary>
     public WsfeClient Wsfe { get; }
+
+    /// <summary>Cliente del padrón de contribuyentes (A5 y A13); comparte los tickets de WSAA con el resto del cliente.</summary>
+    public PadronClient Padron { get; }
 
     /// <summary>
     /// Calcula, sin ninguna llamada de red, el comprobante que se enviaría para <paramref name="request"/>: clase, tipo, importes y

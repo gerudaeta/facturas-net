@@ -1,0 +1,10 @@
+﻿<soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <tns:getIdPersonaListByDocumento xmlns:tns="http://a13.soap.ws.server.puc.sr/">
+      <token>token</token>
+      <sign>sign</sign>
+      <cuitRepresentada>20304050607</cuitRepresentada>
+      <documento>12345678</documento>
+    </tns:getIdPersonaListByDocumento>
+  </soap:Body>
+</soap:Envelope>

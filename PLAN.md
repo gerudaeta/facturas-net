@@ -101,8 +101,8 @@ Desde acá solo importan los **puntos de sincronización**:
 - [x] Comprobantes asociados (`CbtesAsoc`) y modo por período (`PeriodoAsoc`).
 
 ## Fase 7 — Padrón
-- [ ] Consulta por CUIT (el mismo servicio que usa el original) → la condición de IVA en el formato que acepta `Issue()`.
-- [ ] Token WSAA propio del servicio de padrón (reusa la Fase 2).
+- [x] Consulta por CUIT (el mismo servicio que usa el original) → la condición de IVA en el formato que acepta `Issue()`.
+- [x] Token WSAA propio del servicio de padrón (reusa la Fase 2).
 
 ## Fase 8 — WSMTXCA
 - [ ] Cliente WSMTXCA (comprobantes con detalle de ítems): autorizar, consultar y último número.

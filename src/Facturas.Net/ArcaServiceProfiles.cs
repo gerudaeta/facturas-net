@@ -26,6 +26,12 @@ internal static class ArcaServiceProfiles
     private static readonly ArcaServiceProfile _wsfe = new(
         "wsfe", "http://ar.gov.afip.dif.FEV1/", SoapVersion.Soap12, "http://ar.gov.afip.dif.FEV1/");
 
+    private static readonly ArcaServiceProfile _padronA5 = new(
+        "padron-a5", "http://a5.soap.ws.server.puc.sr/", SoapVersion.Soap11, null);
+
+    private static readonly ArcaServiceProfile _padronA13 = new(
+        "padron-a13", "http://a13.soap.ws.server.puc.sr/", SoapVersion.Soap11, null);
+
     /// <summary>Devuelve el perfil SOAP del servicio.</summary>
     /// <param name="service">Servicio de ARCA.</param>
     /// <returns>El perfil.</returns>
@@ -34,6 +40,8 @@ internal static class ArcaServiceProfiles
     {
         ArcaService.Wsaa => _wsaa,
         ArcaService.Wsfe => _wsfe,
+        ArcaService.PadronA5 => _padronA5,
+        ArcaService.PadronA13 => _padronA13,
         _ => throw new ArgumentOutOfRangeException(nameof(service), service, "The service has no SOAP profile yet."),
     };
 }
