@@ -3,6 +3,9 @@ namespace Facturas.Net;
 /// <summary>URLs de los servicios web de ARCA.</summary>
 public static class ArcaEndpoints
 {
+    /// <summary>URL base a la que apunta el QR de todo comprobante impreso, según la especificación v1 de ARCA.</summary>
+    public const string QrUrl = "https://www.arca.gob.ar/fe/qr/";
+
     /// <summary>Devuelve la URL del servicio indicado para el entorno indicado.</summary>
     /// <param name="service">Servicio de ARCA.</param>
     /// <param name="environment">Entorno de ARCA.</param>

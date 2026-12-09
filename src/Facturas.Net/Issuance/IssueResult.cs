@@ -1,3 +1,4 @@
+using System.Globalization;
 using Facturas.Net.Internal;
 
 namespace Facturas.Net;
@@ -75,8 +76,45 @@ public sealed record IssuedVoucher(
     IssueAmounts Amounts,
     VoucherTotals Totals)
 {
-    /// <summary>URL que debe codificar el QR del comprobante impreso. Es <see langword="null"/> hasta que el SDK genere el QR.</summary>
+    /// <summary>URL que debe codificar el QR del comprobante impreso. Es <see langword="null"/> si el CAE no se puede codificar (nunca se pierde una autorización por el QR).</summary>
     public string? Qr { get; init; }
+
+    /// <summary>JSON que lleva dentro el QR (campos en el orden de ARCA, sin espacios). Es <see langword="null"/> cuando <see cref="Qr"/> lo es.</summary>
+    public string? QrPayload { get; init; }
+
+    /// <summary>
+    /// Agrega el QR calculado con lo que se envió a ARCA. Corre después de la escritura fiscal, así que nunca lanza: si algún dato no se puede
+    /// codificar (por ejemplo un CAE que no tiene 14 dígitos), devuelve el comprobante sin QR.
+    /// </summary>
+    internal IssuedVoucher WithQr(string issuerTaxId)
+    {
+        if (!long.TryParse(issuerTaxId, NumberStyles.None, CultureInfo.InvariantCulture, out var taxId))
+        {
+            return this;
+        }
+
+        try
+        {
+            var code = ArcaQr.Build(new ArcaQrInput
+            {
+                TaxId = taxId,
+                SalesPoint = Coordinates.SalesPoint,
+                VoucherType = (int)Coordinates.VoucherType,
+                Number = Coordinates.Number,
+                Date = Date,
+                Total = Totals.Total,
+                Currency = Header.CurrencyId,
+                ExchangeRate = Header.ExchangeRate,
+                Cae = Cae,
+                Document = new ArcaQrDocument(Header.DocumentType, Header.DocumentNumber),
+            });
+            return this with { Qr = code.Url, QrPayload = code.Json };
+        }
+        catch (ArcaValidationException)
+        {
+            return this;
+        }
+    }
 
     internal static IssuedVoucher From(WsfeVoucher sent, VoucherClass voucherClass, IssueAmounts amounts, string cae, DateOnly caeExpiry) => new(
         new VoucherCoordinates(sent.SalesPoint, (VoucherType)sent.VoucherType, sent.VoucherNumber),

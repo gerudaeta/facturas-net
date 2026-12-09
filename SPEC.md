@@ -34,6 +34,7 @@ Cada parte cierra con su propia lista de `DUDA:`. Las que bloquean decisiones de
 11. **Padrón (Fase 7).** El original no reintenta ante fallas de autenticación en padrón (un login, una consulta) ni valida la entrada; el port valida CUIT de 11 dígitos y documento positivo antes de cualquier I/O. `PadronTaxpayer.ToReceiver()` arma el receptor con nombre (`Receiver.Registered` o `Receiver.FinalConsumerWithCuit`).
 12. **WSMTXCA (Fase 8).** Se elige solo con `Service = IssuanceService.Wsmtxca` en las opciones (nunca automático). Las reservas WSMTXCA son registros `v=2` con servicio y líneas; WSFE sigue en `v=1`. El fingerprint incluye el servicio solo si no es WSFE (los hashes existentes no cambian); reusar una clave en otro servicio da `ARCA_INPUT_IDEMPOTENCY_MISMATCH`. Un rechazo WSMTXCA con clave siempre consulta el número (`mayHoldNumber`, igual que el original).
 13. **FCE (Fase 9).** `FceOptions` tipado (`Cbu`, `Alias`, `Transfer` enum `FceTransfer { Adc, Sca }`, `Annulment`, `Reference`) en `IssueRequest`, `CreditNoteRequest` y `DebitNoteRequest`. La rama `MISSING_FIELD representedTaxId` de las asociaciones FCE es inalcanzable en .NET (`ArcaOptions.TaxId` siempre es un CUIT validado). `VoucherDateWindow.For` recibe tipo, concepto, fecha y servicio. El CBU nunca aparece en mensajes de error. Tributos: la auditoría no encontró huecos respecto del original.
+14. **QR (Fase 10).** `ArcaQr.Build(ArcaQrInput)` es puro; la URL base vive en `ArcaEndpoints.QrUrl`. El total negativo da `ARCA_INPUT_INVALID_AMOUNT` (no `INVALID_VALUE`), igual que el código original. `TaxId` es `long` de 11 dígitos. `IssuedVoucher.Qr`/`QrPayload` se llenan en un único punto (`IssueContext.Issued`) para todos los caminos; si el CAE no es codificable el comprobante sale sin QR. La imagen PNG/SVG no se porta (sin dependencias en el núcleo).
 
 ## Decisiones pendientes
 
@@ -2238,7 +2239,7 @@ Código: `services/qr.ts`; uso en `services/vouchers.ts:2757-2790`.
 | 13 | `codAut` | número | CAE/CAEA exactamente 14 dígitos, como número |
 
 - Con `issue`, `document` se envía **siempre** con lo que se mandó a ARCA (receptor anónimo = tipo 99, nro 0), `currency` = `MonId`, `exchangeRate` = `MonCotiz` del header, `total` = `ImpTotal` en centavos, emisor = `representedTaxId ?? config.taxId`. Si el CAE no se puede codificar (no 14 dígitos), el comprobante se devuelve **sin `qr` ni `qrPayload`**; nunca se pierde una autorización por el QR (`vouchers.ts:2767-2790`, `vouchers.test.ts:337-389`).
-- Entradas inválidas lanzan `ArcaInputError` (`ARCA_INPUT_INVALID_VALUE`, campo = nombre del campo): fecha `13/10/2020`, `2026-02-31`, `20261301`; CUIT `"123"`; `salesPoint 0`; `number 100000000`; `total 12.5` o `-1`; `currency "PESOS"`; `exchangeRate 0` o ausente (con moneda ≠ PES); `cae "1234"`; `document.number "12A"`.
+- Entradas inválidas lanzan `ArcaInputError` (`ARCA_INPUT_INVALID_VALUE`, campo = nombre del campo): fecha `13/10/2020`, `2026-02-31`, `20261301`; CUIT `"123"`; `salesPoint 0`; `number 100000000`; `total 12.5` o `-1` (estos dos con `ARCA_INPUT_INVALID_AMOUNT` y mensaje `total must be a non-negative safe integer in currency minor units.`, de `assertArcaMinorUnits`); `currency "PESOS"`; `exchangeRate 0` o ausente (con moneda ≠ PES); `cae "1234"`; `document.number "12A"`.
 
 Ejemplo trabajado (el de la especificación ARCA, `services/qr.test.ts:4-22`):
 

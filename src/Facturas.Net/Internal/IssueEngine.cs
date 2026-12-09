@@ -18,7 +18,7 @@ internal sealed record KeyedCall(string Key, string AttemptKey, string SettledKe
 internal readonly record struct Submission(bool LookupFirst = false, bool StrangerAtNumber = false);
 
 /// <summary>Lo que necesita reconciliar un intento: el comprobante, sus coordenadas, las opciones de la llamada y, si se pide, la caché de consultas.</summary>
-internal sealed record IssueContext(DerivedInvoice Prepared, WsfeVoucher Voucher, VoucherCoordinates Attempted, IssueOptions Options, LookupCache? Lookups = null)
+internal sealed record IssueContext(DerivedInvoice Prepared, WsfeVoucher Voucher, VoucherCoordinates Attempted, IssueOptions Options, string IssuerTaxId, LookupCache? Lookups = null)
 {
     /// <summary>El comprobante WSFE enviado, si el llamador lo pidió y el servicio es WSFE.</summary>
     internal WsfeVoucher? Request => Options.IncludeRequest && Prepared.Service == IssuanceService.Wsfe ? Voucher : null;
@@ -26,8 +26,8 @@ internal sealed record IssueContext(DerivedInvoice Prepared, WsfeVoucher Voucher
     /// <summary>El <c>comprobanteCAERequest</c> enviado, si el llamador lo pidió y el servicio es WSMTXCA.</summary>
     internal WsmtxcaVoucher? WsmtxcaRequest => Options.IncludeRequest ? Prepared.ToWsmtxca(Attempted.Number) : null;
 
-    /// <summary>El comprobante emitido con el CAE informado.</summary>
-    internal IssuedVoucher Issued(string cae, DateOnly caeExpiry) => IssuedVoucher.From(Voucher, Prepared.VoucherClass, Prepared.Amounts, cae, caeExpiry);
+    /// <summary>El comprobante emitido con el CAE informado y su QR (el emisor es el representado, si lo hay).</summary>
+    internal IssuedVoucher Issued(string cae, DateOnly caeExpiry) => IssuedVoucher.From(Voucher, Prepared.VoucherClass, Prepared.Amounts, cae, caeExpiry).WithQr(Options.RepresentedTaxId ?? IssuerTaxId);
 }
 
 /// <summary>
@@ -238,7 +238,7 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, WsmtxcaClient wsmtxca
     private IssueContext ContextOf(DerivedInvoice prepared, IssueOptions options, long number, LookupCache? lookups = null)
     {
         var voucher = prepared.Voucher with { VoucherNumber = number };
-        return new IssueContext(prepared, voucher, new VoucherCoordinates(voucher.SalesPoint, (VoucherType)voucher.VoucherType, number), options, lookups);
+        return new IssueContext(prepared, voucher, new VoucherCoordinates(voucher.SalesPoint, (VoucherType)voucher.VoucherType, number), options, taxId, lookups);
     }
 
     private static IndeterminateAttempt ReplayEvidence() => new(IndeterminateReason.IncompleteResponse, _noEvidence);

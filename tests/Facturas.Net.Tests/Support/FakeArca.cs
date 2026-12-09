@@ -137,6 +137,9 @@ internal sealed class FakeArca : HttpMessageHandler
             throw new HttpRequestException("response lost", null, System.Net.HttpStatusCode.BadGateway);
         });
 
+    /// <summary>CAE que devuelven las próximas autorizaciones en lugar de <see cref="Cae"/>; sirve para probar un CAE que el QR no puede codificar.</summary>
+    public string? CaeOverride { get; set; }
+
     /// <summary>La próxima autorización responde un rechazo con el código indicado, sin autorizar nada.</summary>
     public void OnceReject(int code) => Once(Authorize, Reject(code));
 
@@ -148,9 +151,10 @@ internal sealed class FakeArca : HttpMessageHandler
     {
         var (salesPoint, voucherType, detail) = Parse(operation);
         var number = long.Parse(detail.Element(_ns + "CbteDesde")!.Value, CultureInfo.InvariantCulture);
+        var cae = CaeOverride ?? Cae;
         var result = new XElement(_ns + "ResultGet", detail.Elements());
         result.Add(new XElement(_ns + "PtoVta", salesPoint), new XElement(_ns + "CbteTipo", voucherType));
-        result.Add(new XElement(_ns + "Resultado", "A"), new XElement(_ns + "CodAutorizacion", Cae), new XElement(_ns + "FchVto", CaeExpiry));
+        result.Add(new XElement(_ns + "Resultado", "A"), new XElement(_ns + "CodAutorizacion", cae), new XElement(_ns + "FchVto", CaeExpiry));
         lock (_gate)
         {
             _vouchers[(salesPoint, voucherType, number)] = result;
@@ -168,7 +172,7 @@ internal sealed class FakeArca : HttpMessageHandler
                         new XElement(
                             _ns + "FECAEDetResponse",
                             new XElement(_ns + "Resultado", "A"),
-                            new XElement(_ns + "CAE", Cae),
+                            new XElement(_ns + "CAE", cae),
                             new XElement(_ns + "CAEFchVto", CaeExpiry),
                             new XElement(_ns + "CbteDesde", number),
                             new XElement(_ns + "CbteHasta", number))))));

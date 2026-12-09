@@ -113,8 +113,8 @@ Desde acá solo importan los **puntos de sincronización**:
 - [x] FCE: tipos 201/206/211 y familia, `Opcionales` (CBU 2101, alias 2102, transferencia 27), fecha de vencimiento de pago y validaciones.
 
 ## Fase 10 — QR
-- [ ] JSON del QR según la especificación de ARCA → Base64 → URL. Se devuelve en `Authorized.Voucher.Qr`.
-- [ ] (Opcional) Imagen PNG/SVG con QRCoder en un paquete aparte para no sumar dependencias al núcleo.
+- [x] JSON del QR según la especificación de ARCA → Base64 → URL. Se devuelve en `Authorized.Voucher.Qr`.
+- [ ] (Opcional) Imagen PNG/SVG con QRCoder en un paquete aparte para no sumar dependencias al núcleo. *(Diferido: sin pedido concreto; la URL alcanza para cualquier generador de QR.)*
 
 > Prompt fases 6–10 (una por sesión): *"Fase N de PLAN.md. Releé la sección correspondiente de SPEC.md y del código de referencia, escribí los tests primero y después implementá."*
 
