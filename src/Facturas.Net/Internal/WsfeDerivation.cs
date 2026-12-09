@@ -304,7 +304,7 @@ internal static class WsfeDerivation
     }
 
     // validateFiscalHeader del original, sin la parte de FCE (Fase 9).
-    private static void ValidateFiscalHeader(WsfeVoucher voucher, VoucherClass voucherClass)
+    internal static void ValidateFiscalHeader(WsfeVoucher voucher, VoucherClass voucherClass)
     {
         if (voucherClass == VoucherClass.C
             && (voucher.VatAmount != 0 || voucher.VatRates is { Count: > 0 } || voucher.ExemptAmount != 0 || voucher.NonTaxableAmount != 0))

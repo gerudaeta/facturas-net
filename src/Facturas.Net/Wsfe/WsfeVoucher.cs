@@ -20,7 +20,7 @@ public sealed record WsfeTax(int Id, string? Description, long BaseAmount, decim
 /// <param name="Number">Número del comprobante asociado.</param>
 /// <param name="TaxId">CUIT del emisor del comprobante asociado, si corresponde.</param>
 /// <param name="VoucherDate">Fecha del comprobante asociado, si corresponde.</param>
-public sealed record WsfeAssociatedVoucher(int Type, int SalesPoint, long Number, string? TaxId, DateOnly? VoucherDate);
+public sealed record WsfeAssociatedVoucher(int Type, int SalesPoint, long Number, string? TaxId = null, DateOnly? VoucherDate = null);
 
 /// <summary>Período asociado (<c>PeriodoAsoc</c>) de una nota por período.</summary>
 /// <param name="StartDate">Inicio del período.</param>

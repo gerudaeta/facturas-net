@@ -65,4 +65,11 @@ public sealed record WsfeVoucherInfo(
     bool? SameCurrencyForeignCancellation,
     IReadOnlyList<WsfeOptionalField>? OptionalFields,
     IReadOnlyList<WsfeBuyer>? Buyers,
-    IReadOnlyList<WsfeActivity>? Activities);
+    IReadOnlyList<WsfeActivity>? Activities)
+{
+    /// <summary>
+    /// Detalles que ARCA informó pero el SDK no pudo decodificar (alguna fila incompleta o mal formada), con los nombres de los detalles del SDK original.
+    /// Una nota sobre este comprobante se rechaza: omitirlos en silencio cambiaría lo que la nota hereda.
+    /// </summary>
+    internal IReadOnlyList<string>? Undecoded { get; init; }
+}

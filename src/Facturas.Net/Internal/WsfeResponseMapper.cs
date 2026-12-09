@@ -110,6 +110,21 @@ internal static class WsfeResponseMapper
         var periodStart = Date(Text(period, "FchDesde"));
         var periodEnd = Date(Text(period, "FchHasta"));
 
+        var taxes = Rows(resultGet, "Tributos", "Tributo", Tax);
+        var optionalFields = Rows(resultGet, "Opcionales", "Opcional", OptionalField);
+        var buyers = Rows(resultGet, "Compradores", "Comprador", Buyer);
+        var activities = Rows(resultGet, "Actividades", "Actividad", Activity);
+        var associatedPeriod = periodStart is { } s && periodEnd is { } e ? new WsfePeriod(s, e) : null;
+        List<string> undecoded = [];
+        MarkUndecoded(undecoded, OriginalExtensions.Taxes, resultGet, "Tributos", "Tributo", taxes is null);
+        MarkUndecoded(undecoded, OriginalExtensions.OptionalFields, resultGet, "Opcionales", "Opcional", optionalFields is null);
+        MarkUndecoded(undecoded, OriginalExtensions.Buyers, resultGet, "Compradores", "Comprador", buyers is null);
+        MarkUndecoded(undecoded, OriginalExtensions.Activities, resultGet, "Actividades", "Actividad", activities is null);
+        if (associatedPeriod is null && period is not null && period.Elements().Any(child => !string.IsNullOrWhiteSpace(child.Value)))
+        {
+            undecoded.Add(OriginalExtensions.AssociatedPeriod);
+        }
+
         return new WsfeVoucherInfo(
             number,
             Date(Text(resultGet, "CbteFch")),
@@ -134,13 +149,25 @@ internal static class WsfeResponseMapper
             Date(Text(resultGet, "FchServHasta")),
             Date(Text(resultGet, "FchVtoPago")),
             Rows(resultGet, "Iva", "AlicIva", VatRate),
-            Rows(resultGet, "Tributos", "Tributo", Tax),
+            taxes,
             Rows(resultGet, "CbtesAsoc", "CbteAsoc", AssociatedVoucher),
-            periodStart is { } s && periodEnd is { } e ? new WsfePeriod(s, e) : null,
+            associatedPeriod,
             !string.Equals(currency, PesosCurrencyId, StringComparison.Ordinal) ? ParseYesNo(foreignFlag) : null,
-            Rows(resultGet, "Opcionales", "Opcional", OptionalField),
-            Rows(resultGet, "Compradores", "Comprador", Buyer),
-            Rows(resultGet, "Actividades", "Actividad", Activity));
+            optionalFields,
+            buyers,
+            activities)
+        {
+            Undecoded = undecoded.Count == 0 ? null : undecoded,
+        };
+    }
+
+    // Un detalle que ARCA informó con filas pero que no se pudo decodificar: una nota que lo heredara cambiaría de contenido en silencio.
+    private static void MarkUndecoded(List<string> undecoded, string name, XElement resultGet, string containerName, string itemName, bool notDecoded)
+    {
+        if (notDecoded && Items(resultGet, containerName, itemName).Any())
+        {
+            undecoded.Add(name);
+        }
     }
 
     internal static WsfeAuthorizationResponse Authorization(XElement result)

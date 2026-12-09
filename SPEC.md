@@ -30,6 +30,7 @@ Cada parte cierra con su propia lista de `DUDA:`. Las que bloquean decisiones de
 7. **WSAA firma el CMS con SHA-1** y atributos firmados (`wsaa/index.ts:496-533`); el TRA usa ventana ±5 min.
 8. **Dos caminos de receptor (Fase 4).** El original distingue condición con nombre (CUIT obligatorio salvo consumidor final; clase por tabla) de condición numérica (documento explícito obligatorio; clase A si emisor RI e id ∈ {1, 6, 13, 16}). El port los conserva: `Receiver` general = camino numérico; `Receiver.FinalConsumer*()` y `Receiver.Registered(condition, cuit)` = camino con nombre. Ambas tablas de clase coinciden para las cinco condiciones con nombre.
 9. **Cancelación en `issue` (Fase 5).** Cancelar antes de despachar `FECAESolicitar` (incluida la espera del lock) lanza `OperationCanceledException` sin reservar nada; cancelar después da `Indeterminate` con lookup `Aborted`. `FECompConsultar` valida `CbteDesde` y `CbteHasta` cuando vienen, aunque use solo uno (como `parseWsfeLookupVoucherNumber`).
+10. **Notas (Fase 6).** El modo de nota es tipado (`NoteMode.All`, `NoteMode.FromItems`, `NoteMode.FromAmounts`; la nota de débito solo acepta `NoteLines`), así que N1, N3, N9, N11 y "Debit notes require explicit items" no pueden ocurrir. Los originales se consultan una vez y antes de numerar o reservar; replay y recover no los vuelven a leer.
 
 ## Decisiones pendientes
 

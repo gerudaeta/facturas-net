@@ -96,9 +96,9 @@ Desde acá solo importan los **puntos de sincronización**:
 ---
 
 ## Fase 6 — Notas de crédito y débito
-- [ ] `IssueCreditNote`: parcial (`Items`), por importe y total (`All = true`). La clase y el receptor salen del original (`FECompConsultar`).
-- [ ] `IssueDebitNote` con líneas explícitas.
-- [ ] Comprobantes asociados (`CbtesAsoc`) y modo por período (`PeriodoAsoc`).
+- [x] `IssueCreditNote`: parcial (`Items`), por importe y total (`All = true`). La clase y el receptor salen del original (`FECompConsultar`).
+- [x] `IssueDebitNote` con líneas explícitas.
+- [x] Comprobantes asociados (`CbtesAsoc`) y modo por período (`PeriodoAsoc`).
 
 ## Fase 7 — Padrón
 - [ ] Consulta por CUIT (el mismo servicio que usa el original) → la condición de IVA en el formato que acepta `Issue()`.

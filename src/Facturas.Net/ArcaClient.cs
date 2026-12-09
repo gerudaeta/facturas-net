@@ -120,4 +120,93 @@ public sealed class ArcaClient
     /// <exception cref="ArcaValidationException">Si el punto de venta, el tipo o las opciones son inválidos.</exception>
     public Task<long> LastAuthorizedAsync(int salesPoint, VoucherType voucherType, LookupOptions? options = null, CancellationToken cancellationToken = default) =>
         _engine.LastAuthorizedAsync(salesPoint, voucherType, options, cancellationToken);
+
+    /// <summary>
+    /// Emite una nota de crédito sobre uno o varios comprobantes autorizados. Lee cada original una sola vez, antes de numerar y de escribir en ARCA, y
+    /// deriva la nota de ellos: clase, receptor, moneda y asociaciones. Con <see cref="IssueOptions.IdempotencyKey"/> repetir la llamada reenvía lo reservado
+    /// sin volver a consultar los originales. El SDK no lleva la cuenta de las notas anteriores contra un original.
+    /// </summary>
+    /// <param name="request">La nota: originales y qué acredita.</param>
+    /// <param name="options">Opciones; por defecto, sin clave.</param>
+    /// <param name="cancellationToken">Cancelación; mismo contrato que <see cref="IssueAsync"/>.</param>
+    /// <returns>El resultado fiscal: autorizado, rechazado, indeterminado o conflicto.</returns>
+    /// <exception cref="ArcaValidationException">Si el pedido es inválido, un original no existe o no admite la nota, o la clave se reusó con otro pedido.</exception>
+    /// <exception cref="ArcaConfigurationException">Si hay clave pero no store, o el store falla.</exception>
+    public Task<IssueResult> IssueCreditNoteAsync(CreditNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
+        _engine.IssueCreditNoteAsync(request, options, cancellationToken);
+
+    /// <summary>Emite una nota de crédito asociada a un período: se deriva como una factura, sin consultar ningún original ni tope de importe.</summary>
+    /// <param name="request">La factura de la que se deriva y el período asociado.</param>
+    /// <param name="options">Opciones; por defecto, sin clave.</param>
+    /// <param name="cancellationToken">Cancelación; mismo contrato que <see cref="IssueAsync"/>.</param>
+    /// <returns>El resultado fiscal.</returns>
+    /// <exception cref="ArcaValidationException">Si el pedido es inválido.</exception>
+    public Task<IssueResult> IssueCreditNoteAsync(PeriodNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
+        _engine.IssuePeriodNoteAsync(StoreOperation.CreditNote, request, options, cancellationToken);
+
+    /// <summary>
+    /// Emite una nota de débito sobre uno o varios comprobantes autorizados (facturas, notas de débito o notas de crédito ordinarias). Igual que
+    /// <see cref="IssueCreditNoteAsync(CreditNoteRequest, IssueOptions?, CancellationToken)"/>, pero sin nota total ni tope de importe.
+    /// </summary>
+    /// <param name="request">La nota: originales y qué debita.</param>
+    /// <param name="options">Opciones; por defecto, sin clave.</param>
+    /// <param name="cancellationToken">Cancelación; mismo contrato que <see cref="IssueAsync"/>.</param>
+    /// <returns>El resultado fiscal.</returns>
+    /// <exception cref="ArcaValidationException">Si el pedido es inválido, un original no existe o no admite la nota, o la clave se reusó con otro pedido.</exception>
+    /// <exception cref="ArcaConfigurationException">Si hay clave pero no store, o el store falla.</exception>
+    public Task<IssueResult> IssueDebitNoteAsync(DebitNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
+        _engine.IssueDebitNoteAsync(request, options, cancellationToken);
+
+    /// <summary>Emite una nota de débito asociada a un período, sin consultar ningún original.</summary>
+    /// <param name="request">La factura de la que se deriva y el período asociado.</param>
+    /// <param name="options">Opciones; por defecto, sin clave.</param>
+    /// <param name="cancellationToken">Cancelación; mismo contrato que <see cref="IssueAsync"/>.</param>
+    /// <returns>El resultado fiscal.</returns>
+    /// <exception cref="ArcaValidationException">Si el pedido es inválido.</exception>
+    public Task<IssueResult> IssueDebitNoteAsync(PeriodNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
+        _engine.IssuePeriodNoteAsync(StoreOperation.DebitNote, request, options, cancellationToken);
+
+    /// <summary>
+    /// Calcula la nota de crédito que se enviaría. Lee cada original una vez (<c>FECompConsultar</c>) pero no numera ni escribe en ARCA; el número queda en 0.
+    /// </summary>
+    /// <param name="request">La nota.</param>
+    /// <param name="options">Opciones de consulta (CUIT representado, <see cref="LookupOptions.ForceRefresh"/>).</param>
+    /// <param name="cancellationToken">Cancelación del llamador.</param>
+    /// <returns>La vista previa, con los originales consultados.</returns>
+    /// <exception cref="ArcaValidationException">Si el pedido es inválido o un original no existe.</exception>
+    public Task<NotePreview> PreviewCreditNoteAsync(CreditNoteRequest request, LookupOptions? options = null, CancellationToken cancellationToken = default) =>
+        _engine.PreviewNoteAsync(NoteValidation.Validate(request), options, cancellationToken);
+
+    /// <summary>Calcula la nota de crédito por período que se enviaría, sin ninguna llamada de red.</summary>
+    /// <param name="request">La factura de la que se deriva y el período asociado.</param>
+    /// <param name="options">Opciones; solo se valida el CUIT representado.</param>
+    /// <param name="cancellationToken">Cancelación del llamador.</param>
+    /// <returns>La vista previa; <see cref="NotePreview.Originals"/> es <see langword="null"/>.</returns>
+    /// <exception cref="ArcaValidationException">Si el pedido es inválido.</exception>
+    public Task<NotePreview> PreviewCreditNoteAsync(PeriodNoteRequest request, LookupOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_engine.PreviewPeriodNote(StoreOperation.CreditNote, request, options));
+    }
+
+    /// <summary>Calcula la nota de débito que se enviaría. Igual que <see cref="PreviewCreditNoteAsync(CreditNoteRequest, LookupOptions?, CancellationToken)"/>.</summary>
+    /// <param name="request">La nota.</param>
+    /// <param name="options">Opciones de consulta (CUIT representado, <see cref="LookupOptions.ForceRefresh"/>).</param>
+    /// <param name="cancellationToken">Cancelación del llamador.</param>
+    /// <returns>La vista previa, con los originales consultados.</returns>
+    /// <exception cref="ArcaValidationException">Si el pedido es inválido o un original no existe.</exception>
+    public Task<NotePreview> PreviewDebitNoteAsync(DebitNoteRequest request, LookupOptions? options = null, CancellationToken cancellationToken = default) =>
+        _engine.PreviewNoteAsync(NoteValidation.Validate(request), options, cancellationToken);
+
+    /// <summary>Calcula la nota de débito por período que se enviaría, sin ninguna llamada de red.</summary>
+    /// <param name="request">La factura de la que se deriva y el período asociado.</param>
+    /// <param name="options">Opciones; solo se valida el CUIT representado.</param>
+    /// <param name="cancellationToken">Cancelación del llamador.</param>
+    /// <returns>La vista previa; <see cref="NotePreview.Originals"/> es <see langword="null"/>.</returns>
+    /// <exception cref="ArcaValidationException">Si el pedido es inválido.</exception>
+    public Task<NotePreview> PreviewDebitNoteAsync(PeriodNoteRequest request, LookupOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_engine.PreviewPeriodNote(StoreOperation.DebitNote, request, options));
+    }
 }

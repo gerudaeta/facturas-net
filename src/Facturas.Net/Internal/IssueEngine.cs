@@ -48,20 +48,39 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, IIdempotencyStore? st
     private static readonly AuthorizationEvidence _noEvidence = new(null, null, null, [], []);
 
     /// <summary>Emite un comprobante (<c>issue</c> del original).</summary>
-    internal async Task<IssueResult> IssueAsync(IssueRequest request, IssueOptions? options, CancellationToken cancellationToken)
+    internal Task<IssueResult> IssueAsync(IssueRequest request, IssueOptions? options, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        return RunAsync(
+            StoreOperation.Issue,
+            options,
+            represented => InputFingerprint.Compute(StoreOperation.Issue, request, represented, options?.Number),
+            _ => Task.FromResult(Prepare(request)),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Corre una emisión: valida las opciones, prepara (deriva y valida, posiblemente leyendo originales), lee o reserva el número y autoriza una sola vez.
+    /// Un replay con clave reenvía lo guardado sin preparar de nuevo: no deriva, no valida la ventana ni vuelve a consultar los originales.
+    /// </summary>
+    private async Task<IssueResult> RunAsync(
+        StoreOperation operation,
+        IssueOptions? options,
+        Func<string?, string> fingerprint,
+        Func<CancellationToken, Task<DerivedInvoice>> prepare,
+        CancellationToken cancellationToken)
+    {
         options ??= new IssueOptions();
         ValidateOptions(options);
         if (options.IdempotencyKey is not { } key)
         {
-            var fresh = Prepare(request);
+            var fresh = await prepare(cancellationToken).ConfigureAwait(false);
             var number = await NextNumberAsync(fresh.Voucher, options, cancellationToken).ConfigureAwait(false);
             return await RunAuthorizationAsync(fresh, options, number, default, cancellationToken).ConfigureAwait(false);
         }
 
         var keyStore = store ?? throw new ArcaConfigurationException(OwnerStoreMissing);
-        var call = NewCall(key, StoreOperation.Issue, InputFingerprint.Compute(StoreOperation.Issue, request, options.RepresentedTaxId, options.Number), options);
+        var call = NewCall(key, operation, fingerprint(options.RepresentedTaxId), options);
         var existing = await StoreCall.RunAsync(() => keyStore.GetAsync(call.AttemptKey, cancellationToken)).ConfigureAwait(false);
         if (existing is not null)
         {
@@ -69,7 +88,7 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, IIdempotencyStore? st
             return await ReplayAsync(keyStore, call, existing, locked: false, cancellationToken).ConfigureAwait(false);
         }
 
-        var prepared = Prepare(request);
+        var prepared = await prepare(cancellationToken).ConfigureAwait(false);
         var lockKey = StoreKeys.SequenceLock(environment, OwnerOf(options.RepresentedTaxId), prepared.Voucher.SalesPoint, prepared.Voucher.VoucherType);
 
         // El lock se sostiene durante todo el claim, incluida la llamada a FECAESolicitar.

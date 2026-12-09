@@ -41,10 +41,27 @@ public sealed record FiscalHeader(
 /// <param name="Header">Cabecera fiscal.</param>
 /// <param name="Amounts">Total calculado, enviado y ajuste de IVA, en centavos.</param>
 /// <param name="Request">Comprobante WSFE completo. Su <see cref="WsfeVoucher.VoucherNumber"/> es 0: el número se asigna al emitir.</param>
-public sealed record IssuePreview(
+public record IssuePreview(
     VoucherClass VoucherClass,
     VoucherType VoucherType,
     DateOnly Date,
     FiscalHeader Header,
     IssueAmounts Amounts,
     WsfeVoucher Request);
+
+/// <summary>Lo que <see cref="ArcaClient.PreviewCreditNoteAsync(CreditNoteRequest, LookupOptions?, CancellationToken)"/> enviaría a ARCA, más los originales que consultó.</summary>
+/// <param name="VoucherClass">Clase derivada (la del original).</param>
+/// <param name="VoucherType">Tipo de comprobante de la nota.</param>
+/// <param name="Date">Fecha de la nota.</param>
+/// <param name="Header">Cabecera fiscal.</param>
+/// <param name="Amounts">Total calculado, enviado y ajuste de IVA, en centavos.</param>
+/// <param name="Request">Comprobante WSFE completo; su <see cref="WsfeVoucher.VoucherNumber"/> es 0.</param>
+/// <param name="Originals">Los originales consultados, en el orden pedido; <see langword="null"/> en una nota por período.</param>
+public sealed record NotePreview(
+    VoucherClass VoucherClass,
+    VoucherType VoucherType,
+    DateOnly Date,
+    FiscalHeader Header,
+    IssueAmounts Amounts,
+    WsfeVoucher Request,
+    IReadOnlyList<VoucherSummary>? Originals) : IssuePreview(VoucherClass, VoucherType, Date, Header, Amounts, Request);
