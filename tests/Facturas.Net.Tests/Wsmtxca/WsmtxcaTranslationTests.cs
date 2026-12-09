@@ -171,16 +171,37 @@ public class WsmtxcaTranslationTests
         xml.Element("numeroDocumento").Should().BeNull();
     }
 
-    // La familia FCE se deriva en la Fase 9: aquí solo el mapeo genérico de los opcionales 2101, 2102 y 27.
-    [Fact]
-    public void FceAdditionalData_MatchesTheFixture_Generic()
+    private static IssueRequest FceInvoiceFromFixture() => FacturaA() with
     {
-        var request = FacturaA() with
-        {
-            OptionalFields = [new WsfeOptionalField("2101", "1234567890123456789012"), new WsfeOptionalField("2102", "EMISOR.ALIAS"), new WsfeOptionalField("27", "SCA")],
-        };
+        Family = InvoiceFamily.Fce,
+        DueDate = new DateOnly(2026, 9, 30),
+        Fce = new FceOptions { Cbu = "1234567890123456789012", Alias = "EMISOR.ALIAS", Transfer = FceTransfer.Sca },
+    };
 
-        AssertAgainstFixture("comprobante-fce-datos-adicionales", Serialize(request));
+    [Fact]
+    public void FceInvoice_MatchesTheFixture() => AssertAgainstFixture("comprobante-fce-datos-adicionales", Serialize(FceInvoiceFromFixture()));
+
+    [Fact]
+    public void FceCreditNote_MatchesTheFixtureCreditNoteBlock()
+    {
+        var invoice = FceInvoiceFromFixture();
+        var derived = WsfeDerivation.Derive(invoice, _today);
+        var prepared = WsmtxcaTranslation.Prepare(derived, invoice.Items);
+        var original = NoteOriginals.From(invoice, 9) with { Lines = prepared.Lines };
+        var note = NoteValidation.Validate(new CreditNoteRequest
+        {
+            For = [new VoucherCoordinates(1, VoucherType.FceInvoiceA, 9)],
+            Mode = NoteMode.All,
+            Date = new DateOnly(2026, 9, 6),
+            Fce = new FceOptions { Annulment = false },
+        });
+
+        var credit = NoteDerivation.DeriveFull(original, note, _today);
+        var request = WsmtxcaTranslation.ToRequest(credit.Voucher, prepared.Lines);
+
+        var asserted = JsonNode.Parse(Fixtures.Read("Wsmtxca/comprobante-fce-datos-adicionales.request.asserted.json"))!["creditNote"]!;
+        credit.Voucher.VoucherType.Should().Be(asserted["resultVoucherType"]!.GetValue<int>());
+        AssertSubset(asserted["arrayDatosAdicionales"], Tree(WsmtxcaRequestBuilder.Voucher(request))!.AsObject()["arrayDatosAdicionales"], "creditNote.arrayDatosAdicionales");
     }
 
     [Fact]

@@ -14,6 +14,7 @@ namespace Facturas.Net.Internal;
 /// <param name="Taxes">Tributos.</param>
 /// <param name="OptionalFields">Campos opcionales.</param>
 /// <param name="Lines">Ítems o importes revisados; <see langword="null"/> en una nota total.</param>
+/// <param name="Fce">Datos FCE de la nota.</param>
 internal sealed record NoteInput(
     StoreOperation Kind,
     IReadOnlyList<VoucherCoordinates> For,
@@ -22,7 +23,8 @@ internal sealed record NoteInput(
     ReceiverVatCondition? To,
     IReadOnlyList<Tribute>? Taxes,
     IReadOnlyList<WsfeOptionalField>? OptionalFields,
-    NoteLines? Lines)
+    NoteLines? Lines,
+    FceOptions? Fce = null)
 {
     /// <summary>Nota de crédito (si no, de débito).</summary>
     internal bool IsCredit => Kind == StoreOperation.CreditNote;
@@ -41,10 +43,6 @@ internal static class NoteValidation
     [
         VoucherType.InvoiceA, VoucherType.DebitNoteA, VoucherType.InvoiceB, VoucherType.DebitNoteB, VoucherType.InvoiceC, VoucherType.DebitNoteC,
         VoucherType.InvoiceARetentionLegend, VoucherType.DebitNoteARetentionLegend,
-    ];
-
-    private static readonly HashSet<VoucherType> _fceOriginals =
-    [
         VoucherType.FceInvoiceA, VoucherType.FceDebitNoteA, VoucherType.FceInvoiceB, VoucherType.FceDebitNoteB, VoucherType.FceInvoiceC, VoucherType.FceDebitNoteC,
     ];
 
@@ -59,7 +57,7 @@ internal static class NoteValidation
     internal static NoteInput Validate(CreditNoteRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return Build(StoreOperation.CreditNote, request.For, request.Mode, request.SalesPoint, request.Date, request.To, request.Taxes, request.OptionalFields);
+        return Build(StoreOperation.CreditNote, request.For, request.Mode, request.SalesPoint, request.Date, request.To, request.Taxes, request.OptionalFields, request.Fce);
     }
 
     /// <summary>Valida y copia una nota de débito.</summary>
@@ -67,7 +65,41 @@ internal static class NoteValidation
     internal static NoteInput Validate(DebitNoteRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return Build(StoreOperation.DebitNote, request.For, request.Mode, request.SalesPoint, request.Date, request.To, request.Taxes, request.OptionalFields);
+        return Build(StoreOperation.DebitNote, request.For, request.Mode, request.SalesPoint, request.Date, request.To, request.Taxes, request.OptionalFields, request.Fce);
+    }
+
+    /// <summary>
+    /// Reglas de asociación de las notas FCE (<c>validateFceAssociations</c>), antes de cualquier consulta: con WSMTXCA o sin anulación hay un único original, y sin
+    /// anulación ese original es la factura FCE. Varios originales FCE solo valen para anular por WSFE.
+    /// </summary>
+    /// <exception cref="ArcaValidationException">La nota no cumple las reglas; campo <c>input.for</c> o <c>input.for.voucherType</c>.</exception>
+    internal static void ValidateFceAssociations(NoteInput note, IssuanceService service)
+    {
+        if (!note.For.Any(target => VoucherFamilies.Of((int)target.VoucherType).IsFce))
+        {
+            return;
+        }
+
+        var nonAnnulment = FceFields.Annulment(note.Fce, note.OptionalFields) == false;
+        var wsmtxca = service == IssuanceService.Wsmtxca;
+        if ((wsmtxca || nonAnnulment) && note.For.Count != 1)
+        {
+            throw new ArcaValidationException(
+                ArcaValidationCodes.InvalidValue,
+                wsmtxca ? "WSMTXCA FCE notes require exactly one associated original." : "Non-annulment FCE notes require exactly one associated invoice.",
+                InputFor,
+                "one FCE original");
+        }
+
+        var target = note.For[0];
+        if (nonAnnulment && target.VoucherType != VoucherFamilies.Of((int)target.VoucherType).Invoice)
+        {
+            throw new ArcaValidationException(
+                ArcaValidationCodes.InvalidValue,
+                "Non-annulment FCE notes must be associated to an FCE invoice.",
+                $"{InputFor}.voucherType",
+                "an FCE invoice type");
+        }
     }
 
     private static NoteInput Build(
@@ -78,11 +110,13 @@ internal static class NoteValidation
         DateOnly? date,
         ReceiverVatCondition? to,
         IReadOnlyList<Tribute>? taxes,
-        IReadOnlyList<WsfeOptionalField>? optionalFields)
+        IReadOnlyList<WsfeOptionalField>? optionalFields,
+        FceOptions? fce)
     {
         ArgumentNullException.ThrowIfNull(mode);
         IssuanceValidation.ValidateTaxes(taxes);
         IssuanceValidation.ValidateOptionalFields(optionalFields);
+        FceFields.Validate(fce, optionalFields);
         var targets = Targets(originals, kind);
         if (salesPoint is { } own)
         {
@@ -99,7 +133,7 @@ internal static class NoteValidation
             NoteLines partial => CopyLines(partial),
             _ => AssertFull(targets, taxes),
         };
-        return new NoteInput(kind, targets, salesPoint, date, to, taxes is null ? null : [.. taxes], optionalFields is null ? null : [.. optionalFields], lines);
+        return new NoteInput(kind, targets, salesPoint, date, to, taxes is null ? null : [.. taxes], optionalFields is null ? null : [.. optionalFields], lines, fce);
     }
 
     // Una nota total no tiene tributos propios (espeja los del original) ni varios originales (no tiene un único total).
@@ -185,16 +219,6 @@ internal static class NoteValidation
         AssertBound(target.Number, MaxVoucherNumber, $"{path}.number");
         var type = target.VoucherType;
         var debit = kind == StoreOperation.DebitNote;
-        if (_fceOriginals.Contains(type))
-        {
-            // TODO(Fase 9): las notas FCE (anulación, opcional 22, CUIT en CbtesAsoc) llegan con la familia FCE.
-            throw new ArcaValidationException(
-                ArcaValidationCodes.InvalidValue,
-                $"{Wording} does not support FCE originals yet.",
-                $"input.{path}.voucherType",
-                "an ordinary or retention-legend invoice or debit note");
-        }
-
         if (!(_invoicesAndDebits.Contains(type) || (debit && _ordinaryCreditNotes.Contains(type))))
         {
             throw new ArcaValidationException(

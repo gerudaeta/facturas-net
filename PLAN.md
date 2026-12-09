@@ -109,8 +109,8 @@ Desde acá solo importan los **puntos de sincronización**:
 - [x] Selección del web service en `Issue()` según la configuración, igual que el original.
 
 ## Fase 9 — Tributos y FCE MiPyME
-- [ ] Tributos (`Tributos` en WSFE): percepciones e impuestos internos, con su efecto en `ImpTrib`.
-- [ ] FCE: tipos 201/206/211 y familia, `Opcionales` (CBU 2101, alias 2102, transferencia 27), fecha de vencimiento de pago y validaciones.
+- [x] Tributos (`Tributos` en WSFE): percepciones e impuestos internos, con su efecto en `ImpTrib`.
+- [x] FCE: tipos 201/206/211 y familia, `Opcionales` (CBU 2101, alias 2102, transferencia 27), fecha de vencimiento de pago y validaciones.
 
 ## Fase 10 — QR
 - [ ] JSON del QR según la especificación de ARCA → Base64 → URL. Se devuelve en `Authorized.Voucher.Qr`.

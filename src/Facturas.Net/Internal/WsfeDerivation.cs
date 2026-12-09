@@ -100,6 +100,8 @@ internal static class WsfeDerivation
             ValidateService(service, date);
         }
 
+        voucher = voucher with { OptionalFields = FceFields.Apply(voucher.VoucherType, request.Fce, voucher.OptionalFields)?.ToList() };
+
         AssertFinalConsumerIdentified(voucher, header.Amounts.SentTotal);
         ValidateFiscalHeader(voucher, voucherClass);
         try
@@ -129,6 +131,8 @@ internal static class WsfeDerivation
         {
             throw ValidationErrors.Bad("concept");
         }
+
+        FceFields.Validate(request.Fce, request.OptionalFields);
     }
 
     /// <summary>
@@ -164,9 +168,10 @@ internal static class WsfeDerivation
                 return VoucherType.InvoiceARetentionLegend;
             case InvoiceFamily.RetentionLegend:
                 throw new ArcaValidationException(ArcaValidationCodes.InvalidValue, "Invoice family does not support this class.", "family");
+            case InvoiceFamily.Fce:
+                return VoucherFamilies.OfFce(voucherClass).Invoice;
             default:
-                // TODO(Fase 9): familia FCE (tipos 201 a 213) y sus opcionales.
-                throw new ArcaValidationException(ArcaValidationCodes.InvalidValue, $"Invoice family {family} is not supported yet.", "family");
+                throw new ArcaValidationException(ArcaValidationCodes.InvalidValue, "Invoice family does not support this class.", "family");
         }
     }
 
@@ -318,9 +323,10 @@ internal static class WsfeDerivation
         }
     }
 
-    // validateFiscalHeader del original, sin la parte de FCE (Fase 9).
+    // validateFiscalHeader del original.
     internal static void ValidateFiscalHeader(WsfeVoucher voucher, VoucherClass voucherClass)
     {
+        FceFields.ValidateHeader(voucher);
         if (voucherClass == VoucherClass.C
             && (voucher.VatAmount != 0 || voucher.VatRates is { Count: > 0 } || voucher.ExemptAmount != 0 || voucher.NonTaxableAmount != 0))
         {
@@ -337,7 +343,8 @@ internal static class WsfeDerivation
         }
         else
         {
-            if (voucher.ServiceStartDate is not { } start || voucher.ServiceEndDate is not { } end || voucher.PaymentDueDate is null)
+            if (voucher.ServiceStartDate is not { } start || voucher.ServiceEndDate is not { } end
+                || (voucher.PaymentDueDate is null && !FceFields.IsNonAnnulmentNote(voucher.VoucherType, voucher.OptionalFields)))
             {
                 throw ValidationErrors.Bad("service");
             }

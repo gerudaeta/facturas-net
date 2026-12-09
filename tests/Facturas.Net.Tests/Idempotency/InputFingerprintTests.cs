@@ -94,6 +94,8 @@ public class InputFingerprintTests
         { "optional field value", r => r with { OptionalFields = [new WsfeOptionalField("2101", "other")] } },
         { "buyer percentage", r => r with { Buyers = [new WsfeBuyer(80, 30717329654, 49m)] } },
         { "activity", r => r with { Activities = [new WsfeActivity(620101)] } },
+        { "fce cbu", r => r with { Fce = new FceOptions { Cbu = "1234567890123456789012" } } },
+        { "fce transfer", r => r with { Fce = new FceOptions { Transfer = FceTransfer.Sca } } },
     };
 
     [Theory]

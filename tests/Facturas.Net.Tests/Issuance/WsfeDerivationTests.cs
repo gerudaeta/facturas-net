@@ -345,11 +345,9 @@ public class WsfeDerivationTests
             (ArcaValidationCodes.InvalidValue, "family", "Invoice family does not support this class."));
     }
 
-    [Theory]
-    [InlineData(InvoiceFamily.Fce)]
-    [InlineData((InvoiceFamily)9)]
-    public void FamiliesNotSupported_AreRejected(InvoiceFamily family) =>
-        FailsWith(Base() with { Family = family }, ArcaValidationCodes.InvalidValue, "family");
+    [Fact]
+    public void UndefinedFamily_IsRejected() =>
+        FailsWith(Base() with { Family = (InvoiceFamily)9 }, ArcaValidationCodes.InvalidValue, "family");
 
     [Fact]
     public void DueDate_OverridesAndIsCheckedAgainstTheVoucherDate()

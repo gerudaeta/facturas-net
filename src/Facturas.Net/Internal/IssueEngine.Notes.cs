@@ -33,9 +33,10 @@ internal sealed partial class IssueEngine
         options ??= new LookupOptions();
         ValidateRepresented(options.RepresentedTaxId);
         ValidateService(options.Service);
+        NoteValidation.ValidateFceAssociations(note, options.Service);
         ValidateNoteService(note.For, options.Service);
         var originals = await ReadOriginalsAsync(options.Service, note.For, options.RepresentedTaxId, options.ForceRefresh, cancellationToken).ConfigureAwait(false);
-        var derived = DeriveNote(note, originals, options.Service);
+        var derived = DeriveNote(note, originals, options.Service, options.RepresentedTaxId);
         return ToPreview(derived, originals.Select(WsfeIdentity.ToSummary).ToList());
     }
 
@@ -67,11 +68,12 @@ internal sealed partial class IssueEngine
             {
                 var service = options?.Service ?? IssuanceService.Wsfe;
                 ValidateService(service);
+                NoteValidation.ValidateFceAssociations(note, service);
                 ValidateNoteService(note.For, service);
 
                 // Los originales se leen antes de numerar y de reservar: un original inexistente o excedido no deja nada escrito.
                 var originals = await ReadOriginalsAsync(service, note.For, options?.RepresentedTaxId, options?.ForceRefresh ?? false, token).ConfigureAwait(false);
-                return DeriveNote(note, originals, service);
+                return DeriveNote(note, originals, service, options?.RepresentedTaxId);
             },
             cancellationToken);
 
@@ -85,7 +87,7 @@ internal sealed partial class IssueEngine
             derived = AttachLines(derived, request.Invoice.Items);
         }
 
-        VoucherDateWindow.Assert(derived.Voucher.VoucherDate, (Concept)derived.Voucher.Concept, today);
+        VoucherDateWindow.Assert(derived.Voucher.VoucherDate, (VoucherType)derived.Voucher.VoucherType, (Concept)derived.Voucher.Concept, service, today);
         return derived;
     }
 
@@ -108,10 +110,11 @@ internal sealed partial class IssueEngine
         }
     }
 
-    private DerivedInvoice DeriveNote(NoteInput note, IReadOnlyList<WsfeVoucherInfo> originals, IssuanceService service)
+    private DerivedInvoice DeriveNote(NoteInput note, IReadOnlyList<WsfeVoucherInfo> originals, IssuanceService service, string? representedTaxId)
     {
         var today = FiscalClock.Today(time);
         var derived = note.Lines is null ? NoteDerivation.DeriveFull(originals[0], note, today) : NoteDerivation.DerivePartial(originals, note, today);
+        derived = WithIssuerTaxId(derived, representedTaxId);
         if (service == IssuanceService.Wsmtxca)
         {
             derived = note.Lines switch
@@ -123,8 +126,20 @@ internal sealed partial class IssueEngine
             };
         }
 
-        VoucherDateWindow.Assert(derived.Voucher.VoucherDate, (Concept)derived.Voucher.Concept, today);
+        VoucherDateWindow.Assert(derived.Voucher.VoucherDate, (VoucherType)derived.Voucher.VoucherType, (Concept)derived.Voucher.Concept, service, today);
         return derived;
+    }
+
+    // El comprobante asociado de una nota FCE lleva el CUIT del emisor (el representado, o el del cliente: nunca falta, ArcaOptions lo exige).
+    private DerivedInvoice WithIssuerTaxId(DerivedInvoice derived, string? representedTaxId)
+    {
+        if (!VoucherFamilies.Of(derived.Voucher.VoucherType).IsFce)
+        {
+            return derived;
+        }
+
+        var issuer = OwnerOf(representedTaxId);
+        return derived with { Voucher = derived.Voucher with { AssociatedVouchers = derived.Voucher.AssociatedVouchers?.Select(a => a with { TaxId = issuer }).ToList() } };
     }
 
     private static DerivedInvoice MirrorLines(DerivedInvoice derived, WsfeVoucherInfo original)

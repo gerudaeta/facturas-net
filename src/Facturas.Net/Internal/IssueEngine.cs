@@ -197,7 +197,7 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, WsmtxcaClient wsmtxca
             derived = AttachLines(derived, request.Items);
         }
 
-        VoucherDateWindow.Assert(derived.Voucher.VoucherDate, (Concept)derived.Voucher.Concept, today);
+        VoucherDateWindow.Assert(derived.Voucher.VoucherDate, (VoucherType)derived.Voucher.VoucherType, (Concept)derived.Voucher.Concept, service, today);
         return derived;
     }
 

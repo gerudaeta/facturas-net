@@ -8,7 +8,7 @@ public class VoucherDateWindowTests
     private static readonly DateOnly _today = new(2026, 9, 26);
 
     private static void Check(string voucherDate, Concept concept) =>
-        VoucherDateWindow.Assert(DateOnly.Parse(voucherDate, System.Globalization.CultureInfo.InvariantCulture), concept, _today);
+        VoucherDateWindow.Assert(DateOnly.Parse(voucherDate, System.Globalization.CultureInfo.InvariantCulture), VoucherType.InvoiceB, concept, IssuanceService.Wsfe, _today);
 
     [Theory]
     [InlineData(Concept.Products, "2026-09-21", "2026-09-30", "2026-09-20", "2026-10-01")]
@@ -34,7 +34,7 @@ public class VoucherDateWindowTests
         error.Expected.Should().Be("a date from 2026-09-21 through 2026-09-30");
         error.Window.Should().Be((new DateOnly(2026, 9, 21), new DateOnly(2026, 9, 30)));
 
-        FluentActions.Invoking(() => VoucherDateWindow.Assert(new DateOnly(2026, 8, 27), Concept.Products, new DateOnly(2026, 9, 1)))
+        FluentActions.Invoking(() => VoucherDateWindow.Assert(new DateOnly(2026, 8, 27), VoucherType.InvoiceB, Concept.Products, IssuanceService.Wsfe, new DateOnly(2026, 9, 1)))
             .Should().NotThrow();
     }
 

@@ -77,6 +77,12 @@ public sealed record CreditNoteRequest
 
     /// <summary>Campos opcionales de ARCA. Solo los de la nota: no se copian los del original.</summary>
     public IReadOnlyList<WsfeOptionalField>? OptionalFields { get; init; }
+
+    /// <summary>
+    /// Datos FCE de una nota sobre una factura FCE: <see cref="FceOptions.Annulment"/> es obligatorio (aquí o como opcional 22) y no se infiere de <see cref="NoteMode.All"/>.
+    /// Una nota que no anula (<c>false</c>) lleva un único original, que debe ser la factura FCE, y no tiene vencimiento de pago.
+    /// </summary>
+    public FceOptions? Fce { get; init; }
 }
 
 /// <summary>
@@ -105,6 +111,9 @@ public sealed record DebitNoteRequest
 
     /// <summary>Campos opcionales de ARCA.</summary>
     public IReadOnlyList<WsfeOptionalField>? OptionalFields { get; init; }
+
+    /// <summary>Datos FCE de una nota sobre una factura o nota de débito FCE; mismas reglas que en <see cref="CreditNoteRequest.Fce"/>.</summary>
+    public FceOptions? Fce { get; init; }
 }
 
 /// <summary>Período al que se asocia una nota que no corrige un comprobante puntual.</summary>
@@ -118,7 +127,7 @@ public sealed record AssociatedPeriod(DateOnly From, DateOnly To);
 /// </summary>
 public sealed record PeriodNoteRequest
 {
-    /// <summary>La factura de la que se deriva la nota: emisor, receptor, ítems o importes, moneda, etc. La familia FCE no admite notas por período.</summary>
+    /// <summary>La factura de la que se deriva la nota: emisor, receptor, ítems o importes, moneda, etc. Con la familia FCE se rechaza: una nota FCE necesita una factura asociada.</summary>
     public required IssueRequest Invoice { get; init; }
 
     /// <summary>El período asociado.</summary>

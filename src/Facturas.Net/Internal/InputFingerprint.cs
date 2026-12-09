@@ -23,7 +23,8 @@ internal sealed record NoteFingerprintInput(
     IReadOnlyList<LineItem>? Items,
     VoucherAmounts? Amounts,
     long? Total,
-    IssuanceService? Service = null);
+    IssuanceService? Service = null,
+    FceOptions? Fce = null);
 
 /// <summary>Lo que entra en la huella de una nota por período.</summary>
 internal sealed record PeriodFingerprintInput(StoreOperation Operation, string? RepresentedTaxId, long? Number, PeriodNoteRequest Note, IssuanceService? Service = null);
@@ -90,7 +91,8 @@ internal static class InputFingerprint
                 NoteLines.ByAmounts amounts => amounts.Total,
                 _ => null,
             },
-            Marked(service));
+            Marked(service),
+            note.Fce);
         return Hash(JsonSerializer.SerializeToUtf8Bytes(input, FingerprintJsonContext.Default.NoteFingerprintInput));
     }
 

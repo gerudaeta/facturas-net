@@ -75,6 +75,14 @@ public sealed class ArcaClient
     public VoucherDateWindow GetDateWindow(Concept concept = Concept.Products) =>
         VoucherDateWindow.For(concept, FiscalClock.Today(_timeProvider));
 
+    /// <summary>Ventana de fechas que ARCA acepta hoy (en Argentina) para un tipo de comprobante concreto, que en WSFE se estrecha para las FCE.</summary>
+    /// <param name="voucherType">Tipo de comprobante.</param>
+    /// <param name="concept">Concepto; por defecto productos.</param>
+    /// <param name="service">Servicio por el que se autoriza; por defecto WSFE.</param>
+    /// <exception cref="ArcaValidationException">Si el tipo, el concepto o el servicio no son válidos.</exception>
+    public VoucherDateWindow GetDateWindow(VoucherType voucherType, Concept concept = Concept.Products, IssuanceService service = IssuanceService.Wsfe) =>
+        VoucherDateWindow.For(voucherType, concept, FiscalClock.Today(_timeProvider), service);
+
     /// <summary>
     /// Emite un comprobante por WSFE. Valida y deriva el comprobante antes de cualquier llamada que escriba en ARCA, lee el siguiente número,
     /// envía <c>FECAESolicitar</c> una sola vez (salvo un único reenvío tras un ticket rechazado) y, si la respuesta no es concluyente, la

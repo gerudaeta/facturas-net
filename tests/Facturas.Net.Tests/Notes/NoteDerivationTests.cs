@@ -545,14 +545,6 @@ public class NoteDerivationTests
         Fails(() => NoteDerivation.DerivePartial([NoteOriginals.ClassA() with { VoucherType = voucherType }], Raw(StoreOperation.DebitNote), _today))
             .Message.Should().Contain("original must be an invoice or debit note");
 
-    [Theory]
-    [InlineData(201)]
-    [InlineData(206)]
-    [InlineData(211)]
-    public void FceOriginals_AreRejectedUntilPhaseNine(int voucherType) =>
-        Fails(() => NoteDerivation.DerivePartial([NoteOriginals.ClassA() with { VoucherType = voucherType }], Raw(StoreOperation.CreditNote), _today))
-            .Message.Should().Contain("FCE");
-
     [Fact]
     public void Original_OfAnUnknownType_IsUnsupported() =>
         Fails(() => NoteDerivation.DerivePartial([NoteOriginals.ClassA() with { VoucherType = 19 }], Raw(StoreOperation.CreditNote), _today))
@@ -625,14 +617,10 @@ public class NoteDerivationTests
     }
 
     [Fact]
-    public void PeriodNote_RejectsAReversedPeriodAndFceInvoices()
+    public void PeriodNote_RejectsAReversedPeriod()
     {
         var reversed = Fails(() => NoteDerivation.DerivePeriod(StoreOperation.CreditNote, Period(from: new DateOnly(2026, 9, 30), to: new DateOnly(2026, 9, 1)), _today));
         (reversed.Code, reversed.Field, reversed.Message).Should().Be((ArcaValidationCodes.InvalidValue, "associatedPeriod", "Associated period starts after its end"));
-
-        var fce = Period() with { Invoice = Period().Invoice with { Family = InvoiceFamily.Fce } };
-        var error = Fails(() => NoteDerivation.DerivePeriod(StoreOperation.DebitNote, fce, _today));
-        (error.Field, error.Message).Should().Be(("associatedPeriod", "FCE notes require an associated invoice"));
     }
 
     [Fact]

@@ -135,7 +135,7 @@ public sealed class NoteIssueTests : IDisposable
 
     public static TheoryData<string> InvalidInputs => new()
     {
-        "number 0", "sales point 0", "credit note original", "no originals", "duplicate originals", "fce original", "full with tributes", "full of several", "unknown condition",
+        "number 0", "sales point 0", "credit note original", "no originals", "duplicate originals", "fce non-annulment of several", "full with tributes", "full of several", "unknown condition",
     };
 
     [Theory]
@@ -150,7 +150,12 @@ public sealed class NoteIssueTests : IDisposable
             "credit note original" => Full(target with { VoucherType = VoucherType.CreditNoteC }),
             "no originals" => Full(target) with { For = [] },
             "duplicate originals" => Full(target) with { For = [target, target] },
-            "fce original" => Full(target with { VoucherType = VoucherType.FceInvoiceC }),
+            "fce non-annulment of several" => new CreditNoteRequest
+            {
+                For = [target with { VoucherType = VoucherType.FceInvoiceA }, target with { VoucherType = VoucherType.FceInvoiceA, Number = 2 }],
+                Mode = NoteMode.FromItems([LineItem.Plain(1)]),
+                Fce = new FceOptions { Annulment = false },
+            },
             "full with tributes" => Full(target) with { Taxes = [new Tribute(2, 100, 3m, 3)] },
             "full of several" => Full(target) with { For = [target, target with { Number = 2 }] },
             _ => Full(target) with { To = (ReceiverVatCondition)999 },

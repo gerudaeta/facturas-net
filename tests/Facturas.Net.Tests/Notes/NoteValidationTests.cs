@@ -110,18 +110,6 @@ public class NoteValidationTests
         error.Expected.Should().Be("a supported invoice or debit note, or an ordinary credit note (3, 8, 13)");
     }
 
-    [Theory]
-    [InlineData(VoucherType.FceInvoiceA)]
-    [InlineData(VoucherType.FceDebitNoteB)]
-    [InlineData(VoucherType.FceInvoiceC)]
-    public void FceOriginals_AreRejectedBeforeAnyLookupUntilPhaseNine(VoucherType type)
-    {
-        var error = Fails(() => NoteValidation.Validate(Credit() with { For = [_target with { VoucherType = type }] }));
-
-        (error.Code, error.Field).Should().Be((ArcaValidationCodes.InvalidValue, "input.for.voucherType"));
-        error.Message.Should().Contain("FCE");
-    }
-
     [Fact]
     public void For_WithRepeatedOriginals_IsRejectedAtTheSecondOne()
     {

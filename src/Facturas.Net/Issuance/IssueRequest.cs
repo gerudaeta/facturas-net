@@ -132,4 +132,10 @@ public sealed record IssueRequest
 
     /// <summary>Actividades declaradas.</summary>
     public IReadOnlyList<WsfeActivity>? Activities { get; init; }
+
+    /// <summary>
+    /// Datos de la factura de crédito electrónica MiPyME. Solo con <see cref="InvoiceFamily.Fce"/>: en otra familia el pedido se rechaza (campo <c>fce</c>).
+    /// La factura FCE exige además el CBU (<see cref="FceOptions.Cbu"/>) y un vencimiento de pago (<see cref="DueDate"/> o <see cref="ServicePeriod.DueDate"/>), incluso con productos.
+    /// </summary>
+    public FceOptions? Fce { get; init; }
 }

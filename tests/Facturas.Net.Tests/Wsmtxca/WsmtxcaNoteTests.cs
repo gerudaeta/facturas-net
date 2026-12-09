@@ -151,4 +151,69 @@ public sealed class WsmtxcaNoteTests : IDisposable
 
         preview.WsmtxcaRequest!.VoucherType.Should().Be((int)VoucherType.DebitNoteA);
     }
+
+    private static IssueRequest FceInvoice(bool services = false) => MtxcaFixture.Invoice("Original line") with
+    {
+        Family = InvoiceFamily.Fce,
+        DueDate = services ? null : new DateOnly(2026, 3, 30),
+        Fce = new FceOptions { Cbu = "1234567890123456789012", Alias = "EMISOR.ALIAS", Transfer = FceTransfer.Sca },
+        Service = services ? new ServicePeriod(new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 4), new DateOnly(2026, 3, 30)) : null,
+    };
+
+    private async Task<VoucherCoordinates> IssueFceAsync(bool services = false)
+    {
+        _f.Arca.SetLast(MtxcaFixture.SalesPoint, (int)VoucherType.FceInvoiceA, 8);
+        var result = await _f.Client.IssueAsync(FceInvoice(services), MtxcaFixture.Mtxca, Ct);
+        return result.Should().BeOfType<IssueResult.Authorized>().Subject.Voucher.Coordinates;
+    }
+
+    [Fact]
+    public async Task FceInvoice_SendsTheCbuAndAliasAsOneAdditionalDatum()
+    {
+        _f.Arca.SetLast(MtxcaFixture.SalesPoint, (int)VoucherType.FceInvoiceA, 8);
+
+        var result = await _f.Client.IssueAsync(FceInvoice(), _mtxca, Ct);
+
+        Authorized(result);
+        result.WsmtxcaRequest!.AdditionalData.Should().Equal(new WsmtxcaAdditionalData(21, "1234567890123456789012", "EMISOR.ALIAS"), new WsmtxcaAdditionalData(27, "SCA"));
+    }
+
+    [Fact]
+    public async Task FceNote_WithoutAnnulment_SendsOnlyDatum22AndAssociatesWithTheTaxId()
+    {
+        var original = await IssueFceAsync();
+
+        var result = await _f.Client.IssueCreditNoteAsync(new CreditNoteRequest { For = [original], Mode = NoteMode.All, Fce = new FceOptions { Annulment = false } }, _mtxca, Ct);
+
+        Authorized(result).Voucher.Coordinates.VoucherType.Should().Be(VoucherType.FceCreditNoteA);
+        result.WsmtxcaRequest!.AdditionalData.Should().Equal(new WsmtxcaAdditionalData(22, "N"));
+        result.WsmtxcaRequest.PaymentDueDate.Should().BeNull();
+        result.WsmtxcaRequest.AssociatedVouchers.Should().ContainSingle().Which.TaxId.Should().Be(MtxcaFixture.TaxId);
+    }
+
+    [Fact]
+    public async Task FceServiceNote_WithoutAnnulment_InheritsTheServiceDatesButNotTheDueDate()
+    {
+        var original = await IssueFceAsync(services: true);
+
+        var result = await _f.Client.IssueDebitNoteAsync(new DebitNoteRequest { For = [original], Mode = Items(), Fce = new FceOptions { Annulment = false } }, _mtxca, Ct);
+
+        Authorized(result);
+        (result.WsmtxcaRequest!.ServiceStartDate, result.WsmtxcaRequest.ServiceEndDate, result.WsmtxcaRequest.PaymentDueDate).Should().Be(((DateOnly?)new DateOnly(2026, 3, 1), (DateOnly?)new DateOnly(2026, 3, 4), (DateOnly?)null));
+    }
+
+    [Fact]
+    public async Task FceNote_WithSeveralOriginals_IsRejectedBeforeAnyLookupEvenForAnAnnulment()
+    {
+        var first = await IssueFceAsync();
+        var queries = _f.Arca.CallCount(FakeMtxca.Query);
+
+        var error = await FluentActions.Awaiting(() => _f.Client.PreviewCreditNoteAsync(
+            new CreditNoteRequest { For = [first, first with { Number = 10 }], Mode = Items(), Fce = new FceOptions { Annulment = true } },
+            new LookupOptions { Service = IssuanceService.Wsmtxca },
+            Ct)).Should().ThrowAsync<ArcaValidationException>();
+
+        error.Which.Message.Should().Be("WSMTXCA FCE notes require exactly one associated original.");
+        _f.Arca.CallCount(FakeMtxca.Query).Should().Be(queries);
+    }
 }

@@ -10,24 +10,7 @@ internal static class NoteDerivation
 {
     private const string Associated = "associatedPeriod";
 
-    // Ternas de tipos de una familia: factura, nota de débito y nota de crédito (el índice 0, 1 y 2 del original).
-    private static readonly Triad[] _triads =
-    [
-        new(VoucherType.InvoiceA, VoucherType.DebitNoteA, VoucherType.CreditNoteA, VoucherClass.A, Fce: false),
-        new(VoucherType.InvoiceB, VoucherType.DebitNoteB, VoucherType.CreditNoteB, VoucherClass.B, Fce: false),
-        new(VoucherType.InvoiceC, VoucherType.DebitNoteC, VoucherType.CreditNoteC, VoucherClass.C, Fce: false),
-        new(VoucherType.InvoiceARetentionLegend, VoucherType.DebitNoteARetentionLegend, VoucherType.CreditNoteARetentionLegend, VoucherClass.A, Fce: false),
-        new(VoucherType.FceInvoiceA, VoucherType.FceDebitNoteA, VoucherType.FceCreditNoteA, VoucherClass.A, Fce: true),
-        new(VoucherType.FceInvoiceB, VoucherType.FceDebitNoteB, VoucherType.FceCreditNoteB, VoucherClass.B, Fce: true),
-        new(VoucherType.FceInvoiceC, VoucherType.FceDebitNoteC, VoucherType.FceCreditNoteC, VoucherClass.C, Fce: true),
-    ];
-
     private static readonly HashSet<int> _ordinaryCreditNotes = [(int)VoucherType.CreditNoteA, (int)VoucherType.CreditNoteB, (int)VoucherType.CreditNoteC];
-
-    private sealed record Triad(VoucherType Invoice, VoucherType Debit, VoucherType Credit, VoucherClass Class, bool Fce)
-    {
-        internal bool Contains(int type) => type == (int)Invoice || type == (int)Debit || type == (int)Credit;
-    }
 
     /// <summary>Lo que cada original aporta a la nota: todo lo heredado, y su propia asociación (que no se compara entre originales).</summary>
     private sealed record Header(
@@ -180,14 +163,14 @@ internal static class NoteDerivation
             throw new ArcaValidationException(ArcaValidationCodes.InvalidValue, "Associated period starts after its end", Associated);
         }
 
-        // TODO(Fase 9): el original deriva primero la factura (sus errores ganan) y recién después rechaza la familia FCE.
-        if (note.Invoice.Family == InvoiceFamily.Fce)
+        // Primero se deriva la factura (sus errores ganan) y recién después se rechaza la familia FCE, como en el original.
+        var invoice = WsfeDerivation.Derive(note.Invoice, today);
+        var triad = FamilyOf(invoice.Voucher.VoucherType);
+        if (triad.IsFce)
         {
             throw new ArcaValidationException(ArcaValidationCodes.InvalidValue, "FCE notes require an associated invoice", Associated);
         }
 
-        var invoice = WsfeDerivation.Derive(note.Invoice, today);
-        var triad = FamilyOf(invoice.Voucher.VoucherType);
         var voucher = invoice.Voucher with
         {
             VoucherType = (int)(kind == StoreOperation.CreditNote ? triad.Credit : triad.Debit),
@@ -241,7 +224,7 @@ internal static class NoteDerivation
             AssociatedVouchers = prepared.Associations,
             Taxes = taxes,
             VatRates = vatRates,
-            OptionalFields = note.OptionalFields?.ToList(),
+            OptionalFields = h.OptionalFields?.ToList(),
             Buyers = h.Buyers?.ToList(),
             Activities = h.Activities?.ToList(),
         };
@@ -281,12 +264,6 @@ internal static class NoteDerivation
             throw NoteValidation.Invalid("original must be an invoice or debit note");
         }
 
-        if (triad.Fce)
-        {
-            // TODO(Fase 9): la familia FCE (anulación, opcional 22, CUIT en CbtesAsoc) llega con sus notas.
-            throw ValidationErrors.InvalidValue("input.for.voucherType", "an ordinary or retention-legend invoice or debit note (FCE notes are not supported yet)");
-        }
-
         var noteType = (int)(note.IsCredit ? triad.Credit : triad.Debit);
         if (original.Result is not (WsfeResult.Approved or WsfeResult.ApprovedWithObservations) || string.IsNullOrWhiteSpace(original.Cae) || original.CaeExpiry is null)
         {
@@ -314,7 +291,7 @@ internal static class NoteDerivation
             original.SameCurrencyForeignCancellation,
             original.Buyers,
             original.Activities,
-            note.OptionalFields,
+            FceFields.Apply(noteType, note.Fce, note.OptionalFields),
             Required(original.ExchangeRate, nameof(WsfeVoucherInfo.ExchangeRate)),
             voucherDate,
             null,
@@ -333,10 +310,18 @@ internal static class NoteDerivation
 
         var start = Required(original.ServiceStartDate, nameof(WsfeVoucherInfo.ServiceStartDate));
         var end = Required(original.ServiceEndDate, nameof(WsfeVoucherInfo.ServiceEndDate));
+        var dated = header with { ServiceStartDate = start, ServiceEndDate = end };
+
+        // WSFE 10175: una nota FCE sin anulación no lleva vencimiento de pago.
+        if (FceFields.IsNonAnnulmentNote(header.VoucherType, header.OptionalFields))
+        {
+            return dated;
+        }
+
         var due = Required(original.PaymentDueDate, nameof(WsfeVoucherInfo.PaymentDueDate));
 
         // El vencimiento nunca puede ser anterior a la fecha de la nota.
-        return header with { ServiceStartDate = start, ServiceEndDate = end, PaymentDueDate = due < header.VoucherDate ? header.VoucherDate : due };
+        return dated with { PaymentDueDate = due < header.VoucherDate ? header.VoucherDate : due };
     }
 
     // WSMTXCA omite el documento de un receptor sin identificar, o repite parte del 99/0 de ARCA: un original sin ambos campos o con 99/0 es ese receptor.
@@ -390,9 +375,7 @@ internal static class NoteDerivation
         }
     }
 
-    private static Triad FamilyOf(int voucherType) =>
-        _triads.FirstOrDefault(triad => triad.Contains(voucherType))
-        ?? throw new ArcaValidationException(ArcaValidationCodes.InvalidValue, "Unsupported invoice or note type.", "voucherType", "an invoice or note type the SDK issues");
+    private static VoucherTriad FamilyOf(int voucherType) => VoucherFamilies.Of(voucherType);
 
     private static ArcaValidationException MissingOriginalField(string field) => NoteValidation.Invalid($"original is missing {char.ToLowerInvariant(field[0])}{field[1..]}");
 
