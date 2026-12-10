@@ -6,30 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-10
+
 ### Added
 
 - `ArcaEndpoints.TaxpayerLoginUrl`: the page where a taxpayer signs in to ARCA with the clave fiscal; the CLI steps now read it from there.
-
-### Fixed
-
-- A reservation whose voucher carries a tribute without `Description` can be read back from the idempotency store (`WsfeTax.Description` is written as an explicit `null`); before, replaying that key threw `ArcaConfigurationException`.
-- `WsaaClient` keeps the ticket in process before writing the `ITokenCache`, as the original does: if `SetAsync` fails the ticket is not lost (the next `GetTicketAsync` in the process reuses it without a second login) and the failure is reported as `ArcaConfigurationException` with the cause as inner exception.
-- The fiscal date no longer depends on the host time zone database: without `America/Argentina/Buenos_Aires` it falls back to a fixed UTC-3 offset (Argentina has no daylight saving time since 2009) instead of failing with `TypeInitializationException`.
-- `ArcaRedaction` also redacts the entity-escaped ticket (`&lt;token&gt;`, `&lt;sign&gt;`) that WSAA returns inside `loginCmsReturn`, complete or truncated, so it no longer reaches `ResponseBodyPreview`.
-- A failure of the idempotency store after ARCA answered no longer hides the fiscal result: a lock release failure, cancellation or lock timeout after the issue completed, and a failure or timeout writing the post-response bookkeeping, are logged and the `IssueResult` is returned (replaying the key reconciles by lookup). Store failures before the request is sent still throw `ArcaConfigurationException`. Deliberate deviation from the original, see `SPEC.md`.
-- `AddArcaClient()` no longer blanks `ArcaOptions` values set by an earlier `Configure<ArcaOptions>`: only the `ARCA_*` keys present in `IConfiguration` override them, and the `configure` callback still wins.
-- `facturas-net init --force` writes the private key to a temporary file created with mode 0600 and moves it over the old one, so it is never written under the previous permissions nor left truncated; the WSAA ticket cache shares the same helper.
-- A WSFE error, observation or event whose `Code` is missing or not numeric no longer discards the whole response (including a granted CAE): the issue is kept with `Code` 0, as WSMTXCA already did.
-- `ArcaOptions.Validate()` rejects a `Timeout` above 4294967294 ms (the limit of `CancellationTokenSource.CancelAfter`) with `ArcaConfigurationException`, instead of letting every request fail later with `ArgumentOutOfRangeException`.
-- `facturas-net`: options can come before the command (`facturas-net --env test check`), and `--help`/`--version` are only flags in option position, not after `--`. Deliberate deviation from the original, see `SPEC.md`.
-- `facturas-net cert` exits with code 1 and says that no certificate was saved when a non-interactive input (for example `< /dev/null`) ends before a certificate is pasted; cancelling from a terminal still exits with 0. Deliberate deviation from the original, see `SPEC.md`.
-- `facturas-net issue` no longer advises repeating the input "with its key" after an indeterminate result (the command uses no idempotency key): it says it is unknown whether ARCA issued the voucher and to verify it in ARCA before repeating.
-- The FCE example computes the voucher date in the fiscal time zone (`America/Argentina/Buenos_Aires`) instead of UTC, which is already the next day between 21:00 and 24:00 in Argentina.
-
-## [0.1.0] - 2026-12-09
-
-### Added
-
 - `Facturas.Net.Extensions.DependencyInjection`: `AddArcaClient(Action<ArcaOptions>?)` registers `ArcaClient` (singleton) from the `ARCA_*` keys of `IConfiguration`, validates the options on host start, uses `IHttpClientFactory` and returns its `IHttpClientBuilder`; `ITokenCache`, `TimeProvider` and `IIdempotencyStore` are replaceable.
 - `ArcaOptions.FromVariables(getVariable?)`: reads the `ARCA_*` variables without validating them; `FromEnvironment` reuses it.
 - Console examples in `examples/` (monotributo invoice C, RI invoices A/B, partial credit note, debit note, FCE MiPyME, recover after a timeout with dependency injection, padrón lookup) and gated homologación integration tests (`ARCA_INTEGRATION=1`).
@@ -87,3 +68,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - `WsfeClient.LookupVoucherAsync` now validates both `CbteDesde` and `CbteHasta` when present (an invalid `CbteHasta` throws `ArcaInvalidSoapResponseException`), as the original does.
 - The internal SOAP transport now speaks SOAP 1.1 (WSAA) and SOAP 1.2 (WSFE, `application/soap+xml` with `action` and no `SOAPAction` header) and reads 1.2 faults (`Code/Value`, `Reason/Text`).
+
+### Fixed
+
+- A reservation whose voucher carries a tribute without `Description` can be read back from the idempotency store (`WsfeTax.Description` is written as an explicit `null`); before, replaying that key threw `ArcaConfigurationException`.
+- `WsaaClient` keeps the ticket in process before writing the `ITokenCache`, as the original does: if `SetAsync` fails the ticket is not lost (the next `GetTicketAsync` in the process reuses it without a second login) and the failure is reported as `ArcaConfigurationException` with the cause as inner exception.
+- The fiscal date no longer depends on the host time zone database: without `America/Argentina/Buenos_Aires` it falls back to a fixed UTC-3 offset (Argentina has no daylight saving time since 2009) instead of failing with `TypeInitializationException`.
+- `ArcaRedaction` also redacts the entity-escaped ticket (`&lt;token&gt;`, `&lt;sign&gt;`) that WSAA returns inside `loginCmsReturn`, complete or truncated, so it no longer reaches `ResponseBodyPreview`.
+- A failure of the idempotency store after ARCA answered no longer hides the fiscal result: a lock release failure, cancellation or lock timeout after the issue completed, and a failure or timeout writing the post-response bookkeeping, are logged and the `IssueResult` is returned (replaying the key reconciles by lookup). Store failures before the request is sent still throw `ArcaConfigurationException`. Deliberate deviation from the original, see `SPEC.md`.
+- `AddArcaClient()` no longer blanks `ArcaOptions` values set by an earlier `Configure<ArcaOptions>`: only the `ARCA_*` keys present in `IConfiguration` override them, and the `configure` callback still wins.
+- `facturas-net init --force` writes the private key to a temporary file created with mode 0600 and moves it over the old one, so it is never written under the previous permissions nor left truncated; the WSAA ticket cache shares the same helper.
+- A WSFE error, observation or event whose `Code` is missing or not numeric no longer discards the whole response (including a granted CAE): the issue is kept with `Code` 0, as WSMTXCA already did.
+- `ArcaOptions.Validate()` rejects a `Timeout` above 4294967294 ms (the limit of `CancellationTokenSource.CancelAfter`) with `ArcaConfigurationException`, instead of letting every request fail later with `ArgumentOutOfRangeException`.
+- `facturas-net`: options can come before the command (`facturas-net --env test check`), and `--help`/`--version` are only flags in option position, not after `--`. Deliberate deviation from the original, see `SPEC.md`.
+- `facturas-net cert` exits with code 1 and says that no certificate was saved when a non-interactive input (for example `< /dev/null`) ends before a certificate is pasted; cancelling from a terminal still exits with 0. Deliberate deviation from the original, see `SPEC.md`.
+- `facturas-net issue` no longer advises repeating the input "with its key" after an indeterminate result (the command uses no idempotency key): it says it is unknown whether ARCA issued the voucher and to verify it in ARCA before repeating.
+- The FCE example computes the voucher date in the fiscal time zone (`America/Argentina/Buenos_Aires`) instead of UTC, which is already the next day between 21:00 and 24:00 in Argentina.
