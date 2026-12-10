@@ -55,6 +55,50 @@ public class ArcaOptionsTests
             .WithMessage("Missing or invalid ARCA client config fields: timeout");
     }
 
+    // Tope real de CancellationTokenSource.CancelAfter: uint.MaxValue - 1 milisegundos (unos 49,7 días).
+    private const long MaxTimeoutMilliseconds = 4_294_967_294;
+
+    [Fact]
+    public void Validate_TimeoutAboveCancelAfterLimit_ListsTimeout()
+    {
+        var options = Valid();
+        options.Timeout = TimeSpan.FromMilliseconds(MaxTimeoutMilliseconds + 1);
+
+        var act = () => options.Validate();
+
+        act.Should().Throw<ArcaConfigurationException>()
+            .WithMessage("Missing or invalid ARCA client config fields: timeout");
+    }
+
+    [Fact]
+    public void Validate_TimeoutAtCancelAfterLimit_IsAcceptedAndCancelAfterDoesNotThrow()
+    {
+        var limit = TimeSpan.FromMilliseconds(MaxTimeoutMilliseconds);
+        var options = Valid();
+        options.Timeout = limit;
+
+        var validate = () => options.Validate();
+        using var source = new CancellationTokenSource();
+        var cancelAfter = () => source.CancelAfter(limit);
+        var cancelAfterAboveLimit = () => source.CancelAfter(limit + TimeSpan.FromMilliseconds(1));
+
+        validate.Should().NotThrow();
+        cancelAfter.Should().NotThrow();
+        cancelAfterAboveLimit.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
+    public void Validate_InfiniteTimeout_ListsTimeout()
+    {
+        var options = Valid();
+        options.Timeout = Timeout.InfiniteTimeSpan;
+
+        var act = () => options.Validate();
+
+        act.Should().Throw<ArcaConfigurationException>()
+            .WithMessage("Missing or invalid ARCA client config fields: timeout");
+    }
+
     [Fact]
     public void Validate_InvalidTimeout_KeepsOriginalFieldOrder()
     {

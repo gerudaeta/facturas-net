@@ -11,7 +11,9 @@ var cbu = Environment.GetEnvironmentVariable("EXAMPLE_FCE_CBU") ?? throw new Inv
 using var http = new HttpClient();
 var client = new ArcaClient(http, ArcaOptions.FromEnvironment());
 
-var today = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime);
+// La fecha fiscal es la de Buenos Aires: entre las 21:00 y las 24:00 locales, en UTC ya es el día siguiente.
+var fiscalZone = TimeZoneInfo.FindSystemTimeZoneById("America/Argentina/Buenos_Aires");
+var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(TimeProvider.System.GetUtcNow(), fiscalZone).Date);
 
 Print(await client.IssueAsync(new IssueRequest
 {

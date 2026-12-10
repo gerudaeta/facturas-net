@@ -6,6 +6,9 @@ public static class ArcaEndpoints
     /// <summary>URL base a la que apunta el QR de todo comprobante impreso, según la especificación v1 de ARCA.</summary>
     public const string QrUrl = "https://www.arca.gob.ar/fe/qr/";
 
+    /// <summary>Página donde el contribuyente ingresa a ARCA con su clave fiscal.</summary>
+    public const string TaxpayerLoginUrl = "https://auth.afip.gob.ar/contribuyente_/login.xhtml";
+
     /// <summary>Devuelve la URL del servicio indicado para el entorno indicado.</summary>
     /// <param name="service">Servicio de ARCA.</param>
     /// <param name="environment">Entorno de ARCA.</param>

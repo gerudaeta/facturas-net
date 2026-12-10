@@ -307,7 +307,8 @@ public class IssueCommandTests
         rig.Stdout.Should().Be(
             "✗ indeterminado 00003-00000007\n"
             + "  transport_error, consulta not_found\n"
-            + "  Conservá el número y la evidencia; conciliá o repetí el mismo input con su clave.\n");
+            + "  No se sabe si ARCA emitió el comprobante. Conservá el número y la evidencia, y verificá en ARCA si ese comprobante existe antes de repetir: repetir el comando puede emitir un duplicado.\n");
+        rig.Stdout.Should().NotContainEquivalentOf("clave");
     }
 
     [Fact]

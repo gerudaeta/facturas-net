@@ -15,7 +15,7 @@ internal enum PasteOutcome
     /// <summary>Se guardó el certificado.</summary>
     Saved,
 
-    /// <summary>La persona se echó atrás (Ctrl-C o fin de la entrada).</summary>
+    /// <summary>La persona se echó atrás (Ctrl-C o fin de la entrada), o una entrada sin terminal se acabó sin certificado.</summary>
     Cancelled,
 
     /// <summary>Tres pegados que no eran un certificado.</summary>
@@ -184,6 +184,10 @@ internal static class CertCommand
                 writer.Blank();
                 writer.Command("facturas-net check");
                 return CliExit.Ok;
+            case PasteOutcome.Cancelled when !Prompt.IsInteractive(io):
+                // Sin terminal nadie pudo echarse atrás: la entrada se acabó sin certificado, y un `&&` no debe seguir de largo.
+                await io.Stderr.WriteAsync("La entrada terminó sin un certificado: no se guardó ninguno. Volvé a correr facturas-net cert con el certificado por stdin o en una terminal.\n".AsMemory(), cancellationToken);
+                return CliExit.Failed;
             case PasteOutcome.Cancelled:
                 writer.Blank();
                 writer.Line("Cuando lo tengas, volvé a correr facturas-net cert, o");
