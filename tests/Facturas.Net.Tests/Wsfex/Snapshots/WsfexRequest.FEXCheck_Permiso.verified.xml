@@ -1,0 +1,13 @@
+﻿<soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <FEXCheck_Permiso xmlns="http://ar.gov.afip.dif.fexv1/">
+      <Auth>
+        <Token>token</Token>
+        <Sign>sign</Sign>
+        <Cuit>20123456786</Cuit>
+      </Auth>
+      <ID_Permiso>09052EC01006154G</ID_Permiso>
+      <Dst_merc>203</Dst_merc>
+    </FEXCheck_Permiso>
+  </soap:Body>
+</soap:Envelope>

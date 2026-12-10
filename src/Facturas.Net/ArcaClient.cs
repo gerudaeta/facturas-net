@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Facturas.Net;
 
 /// <summary>
-/// Punto de entrada del SDK: expone el cliente crudo de WSFE (<see cref="Wsfe"/>) y el de WSMTXCA (<see cref="Wsmtxca"/>), el padrón (<see cref="Padron"/>), la vista previa de una emisión
+/// Punto de entrada del SDK: expone el cliente crudo de WSFE (<see cref="Wsfe"/>) y el de WSMTXCA (<see cref="Wsmtxca"/>), el de WSFEX (<see cref="Wsfex"/>), el padrón (<see cref="Padron"/>), la vista previa de una emisión
 /// (<see cref="Preview"/>), que no hace I/O, y la emisión (<see cref="IssueAsync"/>) con sus consultas.
 /// </summary>
 public sealed class ArcaClient
@@ -36,6 +36,7 @@ public sealed class ArcaClient
         var wsaa = new WsaaClient(httpClient, options, tokenCache ?? new InMemoryTokenCache(), _timeProvider, loggerFactory.CreateLogger<WsaaClient>());
         Wsfe = new WsfeClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsfeClient>());
         Wsmtxca = new WsmtxcaClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsmtxcaClient>());
+        Wsfex = new WsfexClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsfexClient>());
         Padron = new PadronClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<PadronClient>());
         _engine = new IssueEngine(Wsfe, Wsmtxca, store, options.Environment!.Value, options.TaxId, _timeProvider, loggerFactory.CreateLogger<IssueEngine>());
     }
@@ -45,6 +46,9 @@ public sealed class ArcaClient
 
     /// <summary>Cliente crudo de WSMTXCA (facturación con detalle de ítems); comparte los tickets de WSAA con el resto del cliente.</summary>
     public WsmtxcaClient Wsmtxca { get; }
+
+    /// <summary>Cliente crudo de WSFEXv1 (facturación de exportación); siempre disponible y comparte los tickets de WSAA con el resto del cliente.</summary>
+    public WsfexClient Wsfex { get; }
 
     /// <summary>Cliente del padrón de contribuyentes (A5 y A13); comparte los tickets de WSAA con el resto del cliente.</summary>
     public PadronClient Padron { get; }

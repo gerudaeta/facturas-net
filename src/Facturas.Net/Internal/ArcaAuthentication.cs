@@ -10,6 +10,10 @@ internal static partial class ArcaAuthentication
     private const int WsfeInvalidTokenCode = 600;
     private const int WsfeMissingRelationshipCode = 601;
 
+    // WSFEX contesta con 1000 el chequeo de token de toda operación y con 1001 un CUIT fuera de los representados del ticket.
+    private const int WsfexInvalidTokenCode = 1000;
+    private const int WsfexMissingRelationshipCode = 1001;
+
     // Frases ya normalizadas (sin tildes, minúsculas, espacios simples); se buscan completas, no como subcadena de una palabra.
     private static readonly (string Phrase, ArcaAuthenticationReason Reason)[] _phrases =
     [
@@ -108,15 +112,15 @@ internal static partial class ArcaAuthentication
 
     private static ArcaAuthenticationReason? StructuredReason(ArcaService service, string? code)
     {
-        if (service != ArcaService.Wsfe || !int.TryParse(code, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
+        if (!int.TryParse(code, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
         {
             return null;
         }
 
-        return number switch
+        return (service, number) switch
         {
-            WsfeInvalidTokenCode => ArcaAuthenticationReason.InvalidToken,
-            WsfeMissingRelationshipCode => ArcaAuthenticationReason.MissingRelationship,
+            (ArcaService.Wsfe, WsfeInvalidTokenCode) or (ArcaService.Wsfex, WsfexInvalidTokenCode) => ArcaAuthenticationReason.InvalidToken,
+            (ArcaService.Wsfe, WsfeMissingRelationshipCode) or (ArcaService.Wsfex, WsfexMissingRelationshipCode) => ArcaAuthenticationReason.MissingRelationship,
             _ => null,
         };
     }
