@@ -16,8 +16,6 @@ dotnet tool install --global Facturas.Net.Cli                    # opcional: com
 
 La configuración sale de las variables `ARCA_TAX_ID`, `ARCA_ENVIRONMENT` (`test` o `production`), `ARCA_CERTIFICATE_PEM` y `ARCA_PRIVATE_KEY_PEM`.
 
-### Sin inyección de dependencias
-
 ```csharp
 using Facturas.Net;
 
@@ -31,79 +29,72 @@ var result = await client.IssueAsync(new IssueRequest
     To = Receiver.FinalConsumer(),
     Items = [LineItem.Plain(150_000)], // ARS 1.500,00, en centavos
 });
-```
 
-### Con inyección de dependencias
-
-```csharp
-using Facturas.Net.Extensions.DependencyInjection;
-
-services.AddArcaClient();               // lee ARCA_* de IConfiguration y valida al iniciar el host
-services.AddArcaClient(o => o.Timeout = TimeSpan.FromSeconds(60)); // o ajusta las opciones en código
-```
-
-`ArcaClient` se registra como singleton y usa `IHttpClientFactory`. `AddArcaClient` devuelve el `IHttpClientBuilder` para ajustar el handler o el proxy. Un `ITokenCache`, `TimeProvider` o `IIdempotencyStore` registrado por vos tiene prioridad sobre los de por defecto.
-
-## Resultados
-
-Los resultados fiscales **se devuelven, no se lanzan**. `IssueAsync` y las notas devuelven un `IssueResult`:
-
-```csharp
 switch (result)
 {
-    case IssueResult.Authorized a:    // a.Voucher.Cae, a.Voucher.Qr
-    case IssueResult.Rejected r:      // ARCA rechazó el comprobante: r.Issues
-    case IssueResult.Indeterminate i: // no se sabe si ARCA lo autorizó: no reintentes a ciegas
-    case IssueResult.Conflict c:      // el número lo ocupa otro comprobante: c.Found
+    case IssueResult.Authorized a:
+        Console.WriteLine($"CAE {a.Voucher.Cae}, QR {a.Voucher.Qr}");
+        break;
+    case IssueResult.Rejected r:      // ARCA rechazó el comprobante: ver r.Issues
+        break;
+    case IssueResult.Indeterminate:   // no se sabe si ARCA lo autorizó: no reintentes a ciegas
+        break;
+    case IssueResult.Conflict c:      // el número lo ocupa otro comprobante: ver c.Found
         break;
 }
 ```
 
-Los errores de entrada o de configuración se lanzan (`ArcaValidationException`, `ArcaConfigurationException`) **antes** de cualquier llamada que escriba en ARCA.
+Con inyección de dependencias, `services.AddArcaClient();` lee las variables `ARCA_*` de `IConfiguration`, valida al iniciar el host y registra `ArcaClient` como singleton.
 
-## Idempotencia
+## Lo que tenés que saber
 
-El SDK define solo la interfaz `IIdempotencyStore`; incluye `InMemoryIdempotencyStore` para pruebas y ejemplos. No hay adaptadores para bases de datos, Redis ni archivos: implementá la interfaz sobre tu almacenamiento (el lock entre procesos es responsabilidad de tu implementación).
+- **El dinero va en centavos.** Todo importe de la API pública es un `long`: `150_000` es ARS 1.500,00.
+- **Los resultados fiscales se devuelven, no se lanzan.** Los errores de entrada o de configuración (`ArcaValidationException`, `ArcaConfigurationException`) se lanzan **antes** de cualquier llamada que escriba en ARCA.
+- **El entorno es obligatorio.** `ArcaEnvironment.Test` apunta a homologación y `ArcaEnvironment.Production` a producción; no hay valor por defecto.
+- **Idempotencia.** El SDK define solo la interfaz `IIdempotencyStore` y trae `InMemoryIdempotencyStore` para pruebas. Con una clave, un resultado `Indeterminate` se concilia sin reenviar:
 
-```csharp
-var client = new ArcaClient(http, options, store: new InMemoryIdempotencyStore());
+  ```csharp
+  var client = new ArcaClient(http, options, store: new InMemoryIdempotencyStore());
+  var result = await client.IssueAsync(request, new IssueOptions { IdempotencyKey = "pedido-1234" });
+  if (result is IssueResult.Indeterminate)
+  {
+      result = await client.RecoverAsync("pedido-1234");
+  }
+  ```
 
-var result = await client.IssueAsync(request, new IssueOptions { IdempotencyKey = "pedido-1234" });
-if (result is IssueResult.Indeterminate)
-{
-    result = await client.RecoverAsync("pedido-1234"); // consulta el número reservado, no reenvía la solicitud
-}
-```
+- **CLI.** `facturas-net init` genera la clave y el CSR, `facturas-net cert` guarda el certificado y `facturas-net check` prueba cada capa y nombra la que falla. `facturas-net issue` emite una factura de ARS 1 en homologación.
 
-## Dinero en centavos
+## Documentación
 
-Todo importe de la API pública es un `long` en **centavos** (`150_000` es ARS 1.500,00). Se convierte a decimal con dos dígitos recién en el borde SOAP; nunca se usa `double`.
-
-## Entornos
-
-`ArcaEnvironment.Test` apunta a homologación y `ArcaEnvironment.Production` a producción. El entorno es obligatorio: no hay valor por defecto. Las fechas de comprobante y del TRA usan la zona `America/Argentina/Buenos_Aires`.
-
-## CLI
-
-`facturas-net` acompaña la puesta en marcha:
-
-| Comando | Qué hace |
+| Guía | Contenido |
 | --- | --- |
-| `init` | genera la clave privada y el CSR, y muestra los pasos exactos en ARCA |
-| `cert` | guarda el certificado que entrega ARCA |
-| `check` | prueba cada capa (configuración, certificado, WSAA, WSFE, puntos de venta) y nombra la que falla; `--json` para salida de máquina |
-| `issue` | emite una factura de ARS 1 en homologación y muestra el código C# equivalente |
-
-```bash
-facturas-net init --cuit 20123456786 --env test
-facturas-net check
-facturas-net issue --sales-point 3 --issuer monotributo
-```
+| [Introducción](https://facturas-net-site.vercel.app/docs/) | Qué cubre el SDK y en qué estado está |
+| [Primeros pasos](https://facturas-net-site.vercel.app/docs/primeros-pasos/) | Certificado, variables y primera factura en homologación |
+| [Configuración](https://facturas-net-site.vercel.app/docs/configuracion/) | `ArcaOptions`, variables `ARCA_*`, inyección de dependencias y caché de tickets |
+| [Emitir comprobantes](https://facturas-net-site.vercel.app/docs/emitir-comprobantes/) | `IssueAsync`, receptores, ítems, IVA, tributos, servicios y fechas |
+| [Resultados y errores](https://facturas-net-site.vercel.app/docs/resultados-y-errores/) | Los cuatro `IssueResult` y las excepciones |
+| [Idempotencia](https://facturas-net-site.vercel.app/docs/idempotencia/) | Claves, `RecoverAsync` y el contrato de `IIdempotencyStore` |
+| [Notas de crédito y débito](https://facturas-net-site.vercel.app/docs/notas-de-credito-y-debito/) | Notas totales, parciales y por período |
+| [FCE MiPyME](https://facturas-net-site.vercel.app/docs/fce-mipyme/) | Facturas y notas de crédito electrónicas MiPyME |
+| [WSMTXCA](https://facturas-net-site.vercel.app/docs/wsmtxca/) | Emisión con detalle de ítems |
+| [Consultas](https://facturas-net-site.vercel.app/docs/consultas/) | Último número, comprobantes, puntos de venta y catálogos |
+| [Padrón](https://facturas-net-site.vercel.app/docs/padron/) | Consulta A5 y A13, y conversión a receptor |
+| [QR](https://facturas-net-site.vercel.app/docs/qr/) | El QR de cada comprobante y `ArcaQr.Build` |
+| [CLI](https://facturas-net-site.vercel.app/docs/cli/) | Comandos, opciones, códigos de salida y salida JSON |
 
 ## Ejemplos
 
 En [`examples/`](https://github.com/gerudaeta/facturas-net/tree/main/examples) hay aplicaciones de consola copiables: factura C, facturas A y B, nota de crédito parcial, nota de débito, FCE MiPyME, recuperación tras un timeout y consulta de padrón.
 
+## Compilar y probar desde el código fuente
+
+```bash
+dotnet build
+dotnet test
+```
+
+Los tests de integración contra homologación solo corren con `ARCA_INTEGRATION=1`.
+
 ## Licencia
 
-Apache-2.0. Ver `LICENSE` y `NOTICE`.
+Apache-2.0. Ver `LICENSE` y `NOTICE`. El historial de cambios está en el [CHANGELOG](https://github.com/gerudaeta/facturas-net/blob/main/CHANGELOG.md).
