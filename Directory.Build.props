@@ -10,9 +10,9 @@
     <Authors>German Udaeta</Authors>
     <Description>Unofficial .NET SDK for ARCA electronic invoicing. Not affiliated with or endorsed by ARCA.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <RepositoryUrl>https://github.com/gerudaeta/facturas-net</RepositoryUrl>
+    <RepositoryUrl>https://github.com/gerudaeta/facturas-net-sdk</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageProjectUrl>https://github.com/gerudaeta/facturas-net</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/gerudaeta/facturas-net-sdk</PackageProjectUrl>
     <PackageTags>arca;afip;facturacion-electronica;wsfe;wsaa;wsmtxca;argentina;factura;fce</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
