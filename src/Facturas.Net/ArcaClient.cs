@@ -6,7 +6,7 @@ namespace Facturas.Net;
 
 /// <summary>
 /// Punto de entrada del SDK: expone el cliente crudo de WSFE (<see cref="Wsfe"/>) y el de WSMTXCA (<see cref="Wsmtxca"/>), el de WSFEX (<see cref="Wsfex"/>), el padrón (<see cref="Padron"/>), la vista previa de una emisión
-/// (<see cref="Preview"/>), que no hace I/O, y la emisión (<see cref="IssueAsync"/>) con sus consultas.
+/// (<see cref="Preview(IssueRequest, IssuanceService)"/>), que no hace I/O, y la emisión (<see cref="IssueAsync"/>) con sus consultas.
 /// </summary>
 public sealed class ArcaClient
 {
@@ -71,6 +71,23 @@ public sealed class ArcaClient
             Service = service,
             WsmtxcaRequest = derived.ToWsmtxca(),
         };
+    }
+
+    /// <summary>
+    /// Calcula, sin ninguna llamada de red, la factura E que se enviaría a WSFEX para <paramref name="request"/>: tipo 19, importes y cabecera.
+    /// Valida igual que la emisión, incluida la ventana de fechas de exportación. No admite opciones: el servicio es siempre WSFEX y el número
+    /// se asigna al emitir.
+    /// </summary>
+    /// <param name="request">Pedido de factura E.</param>
+    /// <returns>La vista previa, con el comprobante que se enviaría (sin id de request ni número).</returns>
+    /// <exception cref="ArcaValidationException">Si el pedido es inválido o su fecha está fuera de la ventana.</exception>
+    public ExportPreview Preview(ExportIssueRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var today = FiscalClock.Today(_timeProvider);
+        var prepared = ExportDerivation.Derive(request, today);
+        ExportDerivation.AssertWindow(prepared.Voucher, today);
+        return ExportPreviews.From(prepared);
     }
 
     /// <summary>Ventana de fechas que ARCA acepta hoy (en Argentina) para un comprobante WSFE del <paramref name="concept"/> indicado.</summary>

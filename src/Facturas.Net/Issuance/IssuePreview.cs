@@ -34,7 +34,7 @@ public sealed record FiscalHeader(
         voucher.PaymentDueDate);
 }
 
-/// <summary>Lo que <see cref="ArcaClient.Preview"/> enviaría a ARCA, calculado sin hacer ninguna llamada.</summary>
+/// <summary>Lo que <see cref="ArcaClient.Preview(IssueRequest, IssuanceService)"/> enviaría a ARCA, calculado sin hacer ninguna llamada.</summary>
 /// <param name="VoucherClass">Clase derivada.</param>
 /// <param name="VoucherType">Tipo de comprobante derivado.</param>
 /// <param name="Date">Fecha del comprobante.</param>
