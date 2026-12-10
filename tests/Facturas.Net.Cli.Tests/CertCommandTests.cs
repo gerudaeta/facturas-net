@@ -115,6 +115,18 @@ public class CertCommandTests
         File.Exists(test.Path("arca-test.crt")).Should().BeFalse();
     }
 
+    // Desvío deliberado de la referencia: sin terminal, un fin de entrada sin certificado no es un éxito.
+    [Fact]
+    public async Task Exits_1_saying_nothing_was_saved_when_a_non_interactive_input_ends_without_a_certificate()
+    {
+        using var test = new TestIo(tty: false, stdin: "");
+        test.WriteMaterial("test");
+
+        (await Run(test)).Should().Be(1);
+        test.Stderr.Should().Be("La entrada terminó sin un certificado: no se guardó ninguno. Volvé a correr facturas-net cert con el certificado por stdin o en una terminal.\n");
+        File.Exists(test.Path("arca-test.crt")).Should().BeFalse();
+    }
+
     [Fact]
     public async Task Says_which_init_to_run_when_there_is_no_key()
     {

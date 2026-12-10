@@ -234,13 +234,56 @@ public class CliAppTests
         test.Stderr.Should().Contain("Argumentos inválidos.");
     }
 
+    // Desvío deliberado de la referencia: el comando es el primer posicional que no es el valor de una opción, así que
+    // `--cuit 123 init` corre init con ese CUIT (la referencia tomaba `123` como comando).
     [Fact]
-    public async Task Takes_the_first_token_without_a_dash_as_the_command()
+    public async Task Takes_the_first_positional_that_is_not_an_option_value_as_the_command()
     {
         using var test = new TestIo();
 
         (await Run(test, "--cuit", "123", "init")).Should().Be(2);
-        test.Stderr.Should().Contain("Comando desconocido: 123");
+        test.Stderr.Should().NotContain("Comando desconocido");
+        test.Stderr.Should().Contain("CUIT");
+    }
+
+    [Fact]
+    public async Task Runs_the_command_when_a_valued_option_comes_before_it()
+    {
+        using var test = new TestIo();
+
+        (await Run(test, "--env", "test", "check")).Should().Be(1);
+        test.Stderr.Should().NotContain("Comando desconocido");
+        test.Stdout.Should().Contain("Falta el CUIT.");
+    }
+
+    [Fact]
+    public async Task Applies_an_option_that_comes_before_the_command()
+    {
+        using var test = new TestIo();
+
+        (await Run(test, "--sales-point", "tres", "check")).Should().Be(2);
+        test.Stderr.Should().Contain("Punto de venta inválido: tres.");
+    }
+
+    [Fact]
+    public async Task Does_not_take_help_or_version_after_the_terminator_as_flags()
+    {
+        using var test = new TestIo();
+
+        (await Run(test, "check", "--", "--help", "-v")).Should().Be(1);
+        test.Stdout.Should().Contain("Falta el CUIT.");
+        test.Stdout.Should().NotContain("Comandos:");
+    }
+
+    [Theory]
+    [InlineData("--dir=--help")]
+    [InlineData("--dir=-v")]
+    public async Task Does_not_take_help_or_version_given_as_an_inline_option_value(string option)
+    {
+        using var test = new TestIo();
+
+        (await Run(test, "check", option)).Should().Be(1);
+        test.Stdout.Should().Contain("Falta el CUIT.");
     }
 
     [Fact]

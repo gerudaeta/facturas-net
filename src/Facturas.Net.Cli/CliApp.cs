@@ -2,7 +2,9 @@ namespace Facturas.Net.Cli;
 
 /// <summary>
 /// Una invocación de la CLI: parsea la línea, despacha al comando y devuelve el código de salida. Replica el orden de decisión de
-/// <c>main.ts</c>: versión, ayuda, comando ausente o desconocido, parseo, y recién entonces el comando.
+/// <c>main.ts</c>: versión, ayuda, comando ausente o desconocido, parseo, y recién entonces el comando. Se aparta de la referencia
+/// en un punto: el comando es el primer posicional que no es el valor de una opción, y <c>--help</c> y <c>--version</c> solo valen
+/// en posición de opción (no tras <c>--</c>).
 /// </summary>
 internal static class CliApp
 {
@@ -59,6 +61,9 @@ internal static class CliApp
 
     private static readonly OptionSpec[] _issueOptions = [.. _checkOptions, new("issuer", true)];
 
+    // Todas las opciones de todos los comandos: antes de saber el comando solo hace falta saber cuáles llevan valor.
+    private static readonly OptionSpec[] _allOptions = [.. _initOptions, .. _issueOptions];
+
     /// <summary>
     /// Punto de entrada: corre una invocación y devuelve su código de salida. No llama a <c>exit</c>. Nada llega al manejador de
     /// excepciones no controladas: lo que un comando no atrapó sale como el mensaje seguro del SDK, nunca una traza ni un PEM.
@@ -83,9 +88,10 @@ internal static class CliApp
 
     private static async Task<int> DispatchAsync(string[] args, CliIo io, CancellationToken cancellationToken)
     {
-        var command = args.FirstOrDefault(token => !token.StartsWith('-'));
-        var wantsHelp = args.Contains(Help) || args.Contains(HelpShort);
-        var wantsVersion = args.Contains(Version) || args.Contains(VersionShort);
+        var tokens = ArgParser.Classify(args, _allOptions).ToList();
+        var command = tokens.FirstOrDefault(t => t.Kind == TokenKind.Positional && !t.Token.StartsWith('-')).Token;
+        var wantsHelp = tokens.Any(t => t.Kind == TokenKind.Option && t.Token is Help or HelpShort);
+        var wantsVersion = tokens.Any(t => t.Kind == TokenKind.Option && t.Token is Version or VersionShort);
         var noColor = args.Contains(NoColorFlag);
 
         string HelpFor(bool isTerminal, HelpTopic topic) =>

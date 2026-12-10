@@ -110,6 +110,35 @@ public class WsfeAuthorizeTests
         response.Events.Should().Equal(new ArcaFiscalIssue(39, "Mantenimiento"));
     }
 
+    // Un código ausente o no numérico no descarta la respuesta: el CAE otorgado se conserva y el issue queda con código 0.
+    [Theory]
+    [InlineData("<Code>abc</Code><Msg>Observación sin código numérico</Msg>")]
+    [InlineData("<Msg>Observación sin código numérico</Msg>")]
+    [InlineData("<Code>-5</Code><Msg>Observación sin código numérico</Msg>")]
+    public async Task AuthorizeAsync_ObservationWithMissingOrNonNumericCode_KeepsCaeAndUsesCodeZero(string observation)
+    {
+        var result = $"<FeCabResp><Resultado>A</Resultado></FeCabResp><FeDetResp><FECAEDetResponse><Resultado>A</Resultado><CAE>123456789</CAE><CAEFchVto>20260501</CAEFchVto><Observaciones><Obs>{observation}</Obs></Observaciones></FECAEDetResponse></FeDetResp>";
+        var harness = new WsfeHarness().EnqueueXml($"<soap12:Envelope xmlns:soap12=\"http://www.w3.org/2003/05/soap-envelope\"><soap12:Body><FECAESolicitarResponse xmlns=\"{WsfeHarness.Namespace}\"><FECAESolicitarResult>{result}</FECAESolicitarResult></FECAESolicitarResponse></soap12:Body></soap12:Envelope>");
+
+        var response = await harness.Client.AuthorizeAsync(WsfeVouchers.FacturaB(), cancellationToken: Ct);
+
+        var detail = response.Details.Should().ContainSingle().Subject;
+        detail.Cae.Should().Be("123456789");
+        detail.Observations.Should().Equal(new ArcaFiscalIssue(0, "Observación sin código numérico"));
+    }
+
+    [Fact]
+    public async Task AuthorizeAsync_ErrorAndEventWithoutNumericCode_AreKeptWithCodeZero()
+    {
+        const string Result = "<FeCabResp><Resultado>A</Resultado></FeCabResp><Errors><Err><Code>x</Code><Msg>Error</Msg></Err></Errors><Events><Evt><Msg>Evento</Msg></Evt></Events>";
+        var harness = new WsfeHarness().EnqueueXml($"<soap12:Envelope xmlns:soap12=\"http://www.w3.org/2003/05/soap-envelope\"><soap12:Body><FECAESolicitarResponse xmlns=\"{WsfeHarness.Namespace}\"><FECAESolicitarResult>{Result}</FECAESolicitarResult></FECAESolicitarResponse></soap12:Body></soap12:Envelope>");
+
+        var response = await harness.Client.AuthorizeAsync(WsfeVouchers.FacturaB(), cancellationToken: Ct);
+
+        response.Errors.Should().Equal(new ArcaFiscalIssue(0, "Error"));
+        response.Events.Should().Equal(new ArcaFiscalIssue(0, "Evento"));
+    }
+
     [Fact]
     public async Task AuthorizeAsync_TransportFailure_IsNotRetried()
     {

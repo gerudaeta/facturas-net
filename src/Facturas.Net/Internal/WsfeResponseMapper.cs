@@ -266,9 +266,10 @@ internal static class WsfeResponseMapper
         return result;
     }
 
+    // El código es opcional y no se valida (como en el original): ausente o no numérico queda en 0 y no descarta la respuesta, que puede traer un CAE.
     private static IReadOnlyList<ArcaFiscalIssue> Issues(XElement parent, string containerName, string itemName) =>
         Items(parent, containerName, itemName)
-            .Select(e => new ArcaFiscalIssue((int)Strict(Find(e, "Code"), "Code", 0, int.MaxValue), Text(e, "Msg") ?? UnknownErrorMessage))
+            .Select(e => new ArcaFiscalIssue(Parse(Text(e, "Code") ?? string.Empty, 0, int.MaxValue) is { } code ? (int)code : 0, Text(e, "Msg") ?? UnknownErrorMessage))
             .ToList();
 
     private static IEnumerable<XElement> Items(XElement parent, string containerName, string itemName) =>

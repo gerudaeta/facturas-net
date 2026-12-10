@@ -6,6 +6,19 @@ internal sealed class ArgParseException(string message) : Exception(message);
 /// <summary>Una opción reconocida: su nombre largo, si lleva valor y su alias corto.</summary>
 internal sealed record OptionSpec(string Name, bool TakesValue, char? Short = null);
 
+/// <summary>Papel de un token de la línea de comandos.</summary>
+internal enum TokenKind
+{
+    /// <summary>Una opción (flag, alias corto o <c>--nombre</c> con su posible <c>=valor</c>).</summary>
+    Option,
+
+    /// <summary>El valor que sigue a una opción que lleva valor.</summary>
+    Value,
+
+    /// <summary>Un token posicional (o cualquiera que venga después de <c>--</c>).</summary>
+    Positional,
+}
+
 /// <summary>Valores y flags ya parseados de una línea de comandos.</summary>
 internal sealed class ParsedArgs
 {
@@ -56,6 +69,45 @@ internal static class ArgParser
         }
 
         return parsed;
+    }
+
+    /// <summary>
+    /// Clasifica cada token sin validar nada: cuáles están en posición de opción, cuáles son el valor de una opción que lleva valor
+    /// y cuáles son posicionales. Sigue las mismas reglas que <see cref="Parse"/> para decidir qué token consume una opción con valor.
+    /// </summary>
+    public static IEnumerable<(string Token, TokenKind Kind)> Classify(IReadOnlyList<string> args, IReadOnlyList<OptionSpec> options)
+    {
+        for (var i = 0; i < args.Count; i++)
+        {
+            var token = args[i];
+            if (token == Terminator)
+            {
+                for (var rest = i + 1; rest < args.Count; rest++)
+                {
+                    yield return (args[rest], TokenKind.Positional);
+                }
+
+                yield break;
+            }
+
+            var isOption = token.StartsWith(Dash);
+            if (!isOption || token.Length == 1)
+            {
+                yield return (token, TokenKind.Positional);
+                continue;
+            }
+
+            yield return (token, TokenKind.Option);
+            if (token.StartsWith(LongPrefix, StringComparison.Ordinal)
+                && !token.Contains('=', StringComparison.Ordinal)
+                && options.FirstOrDefault(option => option.Name == token[LongPrefix.Length..]) is { TakesValue: true }
+                && i + 1 < args.Count
+                && !(args[i + 1].Length > 1 && args[i + 1][0] == Dash))
+            {
+                i++;
+                yield return (args[i], TokenKind.Value);
+            }
+        }
     }
 
     private static int ParseLong(IReadOnlyList<string> args, int index, IReadOnlyList<OptionSpec> options, ParsedArgs parsed)

@@ -40,7 +40,7 @@ public enum ArcaFiscalResultLevel
 }
 
 /// <summary>Error, observación o evento informado por un servicio fiscal de ARCA.</summary>
-/// <param name="Code">Código numérico de ARCA.</param>
+/// <param name="Code">Código numérico de ARCA. Vale 0 cuando ARCA no envió un código numérico.</param>
 /// <param name="Message">Mensaje de ARCA (vacío si no vino).</param>
 public sealed record ArcaFiscalIssue(int Code, string Message)
 {

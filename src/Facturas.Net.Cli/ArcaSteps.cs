@@ -19,7 +19,7 @@ internal sealed record ArcaPlan(string Heading, IReadOnlyList<string> Lines);
 /// </summary>
 internal static class ArcaPages
 {
-    public const string Login = "https://auth.afip.gob.ar/contribuyente_/login.xhtml";
+    public const string Login = ArcaEndpoints.TaxpayerLoginUrl;
     public const string WsassService = "WSASS - Autogestión Certificados Homologación";
     public const string WsassNewCertificate = "Nuevo Certificado";
     public const string WsassNewCertificateButton = "Crear DN y Obtener Certificado";

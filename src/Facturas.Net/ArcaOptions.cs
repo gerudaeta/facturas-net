@@ -13,6 +13,9 @@ public sealed partial class ArcaOptions
     private const string RsaPrefix = "-----BEGIN RSA PRIVATE KEY-----";
     private const int TaxIdLength = 11;
 
+    // Tope de CancellationTokenSource.CancelAfter (uint.MaxValue - 1 ms, unos 49,7 días): un valor mayor rompería cada request.
+    private static readonly TimeSpan _maxTimeout = TimeSpan.FromMilliseconds(uint.MaxValue - 1d);
+
     /// <summary>CUIT del emisor (11 dígitos, sin guiones).</summary>
     public string TaxId { get; set; } = "";
 
@@ -25,7 +28,7 @@ public sealed partial class ArcaOptions
     /// <summary>Clave privada sin cifrar en formato PEM (PKCS#8 o RSA).</summary>
     public string PrivateKeyPem { get; set; } = "";
 
-    /// <summary>Tiempo máximo de espera de cada request HTTP a ARCA. Debe ser mayor que cero. Por defecto, 30 segundos.</summary>
+    /// <summary>Tiempo máximo de espera de cada request HTTP a ARCA. Debe ser mayor que cero y no superar los 4294967294 milisegundos (unos 49,7 días). Por defecto, 30 segundos.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>Valida la configuración y, si es válida, recorta los espacios de CUIT, certificado y clave.</summary>
@@ -134,7 +137,7 @@ public sealed partial class ArcaOptions
             invalid.Add(JsonName(nameof(Environment)));
         }
 
-        if (Timeout <= TimeSpan.Zero)
+        if (Timeout <= TimeSpan.Zero || Timeout > _maxTimeout)
         {
             invalid.Add(JsonName(nameof(Timeout)));
         }

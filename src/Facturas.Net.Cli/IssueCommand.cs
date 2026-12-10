@@ -161,7 +161,8 @@ internal static class IssueCommand
             case IssueResult.Indeterminate indeterminate:
                 writer.Fail($"indeterminado {DescribeCoordinates(indeterminate.Attempted)}");
                 writer.Note($"{ReasonName(indeterminate.Attempt.Reason)}, consulta {LookupName(indeterminate.Lookup)}");
-                writer.Note("Conservá el número y la evidencia; conciliá o repetí el mismo input con su clave.");
+                // `issue` no usa clave ni almacén de idempotencia: repetir el comando puede emitir otro comprobante.
+                writer.Note("No se sabe si ARCA emitió el comprobante. Conservá el número y la evidencia, y verificá en ARCA si ese comprobante existe antes de repetir: repetir el comando puede emitir un duplicado.");
                 return CliExit.Failed;
             default:
                 throw new ArgumentOutOfRangeException(nameof(result));
