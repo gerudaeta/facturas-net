@@ -32,7 +32,7 @@
 - [x] **T6 (hallazgo 10)** CLI: el mensaje de `issue` ante `Indeterminate` deja de aconsejar una clave de idempotencia que el comando no usa y dice qué verificar antes de repetir.
 - [x] **T7 (hallazgo 11)** El ejemplo `FceInvoice` calcula la fecha en la zona fiscal `America/Argentina/Buenos_Aires` y no en UTC.
 - [x] **T8** Documentación: `CHANGELOG.md` (`Fixed`, `Added` por la constante pública nueva) y `SPEC.md` (hallazgo 18 con los desvíos de T4 y T5).
-- [ ] **T9 (padre)** Evaluación de riesgo, verificación, commit, push de `fix/review-nits` y pull request.
+- [x] **T9 (padre)** Evaluación de riesgo, verificación, commit, push de `fix/review-nits` y pull request.
 - [ ] **T10 (hallazgo 8, pendiente de decisión)** El historial que nombra al proyecto original ya es público. Ver abajo.
 
 ## Criterios de aceptación
@@ -74,7 +74,8 @@ Ya no alcanza con squashear antes del primer push. Quitarlo del historial exige 
   - Confirmado en `InitCommand`: `paste = !flags.NoPaste && Prompt.IsInteractive(io)`. La mitad de `init` del hallazgo 13 no necesita cambio.
   - Repetición de los checks por el padre: `dotnet test -c Release` 1793 total, 1786 correctos, 7 omitidos, 0 errores, sin warnings; `dotnet format --verify-no-changes` salida 0.
   - Búsqueda del nombre del proyecto original en el diff y en este documento: sin coincidencias.
+- 2026-12-10, padre (T9, cierre). Commit `1a7c304`, push de `fix/review-nits` y pull request #3 contra `main`: https://github.com/gerudaeta/facturas-net/pull/3
 
 ## Próximo paso
 
-T9 (padre): evaluación de riesgo, verificación, commit, push de `fix/review-nits` y pull request. T10 queda a decisión del usuario.
+Mergear el PR #2 y después el PR #3 (el #3 contiene los commits del #2, así que también puede entrar solo). T10 sigue a decisión del usuario.
