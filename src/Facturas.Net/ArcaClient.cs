@@ -243,6 +243,20 @@ public sealed class ArcaClient
     public Task<IssueResult> IssueCreditNoteAsync(CreditNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
         _engine.IssueCreditNoteAsync(request, options, cancellationToken);
 
+    /// <summary>
+    /// Emite una nota de crédito E sobre una factura o nota de débito de exportación autorizada. Lee el original una sola vez, antes de numerar y de
+    /// escribir en ARCA, y deriva la nota de él (ver <see cref="ExportCreditNoteRequest"/>). Se emite por WSFEX con el mismo lock, reserva, repetición y
+    /// recuperación que <see cref="IssueAsync(ExportIssueRequest, IssueOptions?, CancellationToken)"/>; una reserva con clave se resuelve con <see cref="RecoverExportAsync"/>.
+    /// </summary>
+    /// <param name="request">La nota: el original y qué acredita.</param>
+    /// <param name="options">Opciones; <see cref="IssueOptions.Service"/> y <see cref="IssueOptions.Number"/> no se admiten en exportación.</param>
+    /// <param name="cancellationToken">Cancelación; mismo contrato que <see cref="IssueAsync(ExportIssueRequest, IssueOptions?, CancellationToken)"/>.</param>
+    /// <returns>El resultado fiscal: autorizado, rechazado, indeterminado o conflicto.</returns>
+    /// <exception cref="ArcaValidationException">Si el pedido es inválido, el original no existe o no admite la nota, o la clave se reusó con otro pedido.</exception>
+    /// <exception cref="ArcaConfigurationException">Si hay clave pero no store, el store falla, o el original no informa su tipo de exportación.</exception>
+    public Task<ExportIssueResult> IssueCreditNoteAsync(ExportCreditNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
+        _export.IssueNoteAsync(ExportNoteInput.From(request), options, cancellationToken);
+
     /// <summary>Emite una nota de crédito asociada a un período: se deriva como una factura, sin consultar ningún original ni tope de importe.</summary>
     /// <param name="request">La factura de la que se deriva y el período asociado.</param>
     /// <param name="options">Opciones; por defecto, sin clave.</param>
@@ -265,6 +279,19 @@ public sealed class ArcaClient
     public Task<IssueResult> IssueDebitNoteAsync(DebitNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
         _engine.IssueDebitNoteAsync(request, options, cancellationToken);
 
+    /// <summary>
+    /// Emite una nota de débito E sobre una factura de exportación autorizada. Igual que
+    /// <see cref="IssueCreditNoteAsync(ExportCreditNoteRequest, IssueOptions?, CancellationToken)"/>, pero siempre lista lo que agrega.
+    /// </summary>
+    /// <param name="request">La nota: el original y qué debita.</param>
+    /// <param name="options">Opciones; <see cref="IssueOptions.Service"/> y <see cref="IssueOptions.Number"/> no se admiten en exportación.</param>
+    /// <param name="cancellationToken">Cancelación; mismo contrato que <see cref="IssueAsync(ExportIssueRequest, IssueOptions?, CancellationToken)"/>.</param>
+    /// <returns>El resultado fiscal.</returns>
+    /// <exception cref="ArcaValidationException">Si el pedido es inválido, el original no existe o no admite la nota, o la clave se reusó con otro pedido.</exception>
+    /// <exception cref="ArcaConfigurationException">Si hay clave pero no store, el store falla, o el original no informa su tipo de exportación.</exception>
+    public Task<ExportIssueResult> IssueDebitNoteAsync(ExportDebitNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
+        _export.IssueNoteAsync(ExportNoteInput.From(request), options, cancellationToken);
+
     /// <summary>Emite una nota de débito asociada a un período, sin consultar ningún original.</summary>
     /// <param name="request">La factura de la que se deriva y el período asociado.</param>
     /// <param name="options">Opciones; por defecto, sin clave.</param>
@@ -284,6 +311,18 @@ public sealed class ArcaClient
     /// <exception cref="ArcaValidationException">Si el pedido es inválido o un original no existe.</exception>
     public Task<NotePreview> PreviewCreditNoteAsync(CreditNoteRequest request, LookupOptions? options = null, CancellationToken cancellationToken = default) =>
         _engine.PreviewNoteAsync(NoteValidation.Validate(request), options, cancellationToken);
+
+    /// <summary>
+    /// Calcula la nota de crédito E que se enviaría. Lee el original una vez (<c>FEXGetCMP</c>) pero no numera ni escribe en ARCA; valida también la ventana
+    /// de fechas. <see cref="LookupOptions.Service"/> debe quedar en su valor por defecto: el servicio es siempre WSFEX.
+    /// </summary>
+    /// <param name="request">La nota.</param>
+    /// <param name="options">Opciones de consulta (CUIT representado, <see cref="LookupOptions.ForceRefresh"/>).</param>
+    /// <param name="cancellationToken">Cancelación del llamador.</param>
+    /// <returns>La vista previa, con el original consultado en <see cref="ExportPreview.Originals"/>.</returns>
+    /// <exception cref="ArcaValidationException">Si el pedido o las opciones son inválidos, el original no existe o no admite la nota.</exception>
+    public Task<ExportPreview> PreviewCreditNoteAsync(ExportCreditNoteRequest request, LookupOptions? options = null, CancellationToken cancellationToken = default) =>
+        _export.PreviewNoteAsync(ExportNoteInput.From(request), options, cancellationToken);
 
     /// <summary>Calcula la nota de crédito por período que se enviaría, sin ninguna llamada de red.</summary>
     /// <param name="request">La factura de la que se deriva y el período asociado.</param>
@@ -305,6 +344,15 @@ public sealed class ArcaClient
     /// <exception cref="ArcaValidationException">Si el pedido es inválido o un original no existe.</exception>
     public Task<NotePreview> PreviewDebitNoteAsync(DebitNoteRequest request, LookupOptions? options = null, CancellationToken cancellationToken = default) =>
         _engine.PreviewNoteAsync(NoteValidation.Validate(request), options, cancellationToken);
+
+    /// <summary>Calcula la nota de débito E que se enviaría. Igual que <see cref="PreviewCreditNoteAsync(ExportCreditNoteRequest, LookupOptions?, CancellationToken)"/>.</summary>
+    /// <param name="request">La nota.</param>
+    /// <param name="options">Opciones de consulta (CUIT representado, <see cref="LookupOptions.ForceRefresh"/>).</param>
+    /// <param name="cancellationToken">Cancelación del llamador.</param>
+    /// <returns>La vista previa, con el original consultado en <see cref="ExportPreview.Originals"/>.</returns>
+    /// <exception cref="ArcaValidationException">Si el pedido o las opciones son inválidos, el original no existe o no admite la nota.</exception>
+    public Task<ExportPreview> PreviewDebitNoteAsync(ExportDebitNoteRequest request, LookupOptions? options = null, CancellationToken cancellationToken = default) =>
+        _export.PreviewNoteAsync(ExportNoteInput.From(request), options, cancellationToken);
 
     /// <summary>Calcula la nota de débito por período que se enviaría, sin ninguna llamada de red.</summary>
     /// <param name="request">La factura de la que se deriva y el período asociado.</param>

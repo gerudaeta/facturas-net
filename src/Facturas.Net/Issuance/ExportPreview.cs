@@ -56,6 +56,9 @@ public sealed record ExportPreview(
     IssueAmounts Amounts,
     WsfexVoucher Request)
 {
+    /// <summary>El original que ajusta una nota, tal como lo consultó ARCA; <see langword="null"/> en una factura.</summary>
+    public IReadOnlyList<ExportVoucherSummary>? Originals { get; init; }
+
     /// <summary>Clase del comprobante: siempre <c>E</c>.</summary>
     public string VoucherClass => "E";
 

@@ -52,6 +52,9 @@ internal sealed record ExportFingerprintInput(
     string? Observations,
     string? CommercialObservations);
 
+/// <summary>Lo que entra en la huella de una nota E: la operación, el servicio, el CUIT representado y la nota tal como se llamó.</summary>
+internal sealed record ExportNoteFingerprintInput(StoreOperation Operation, string Service, string? RepresentedTaxId, ExportNoteInput Note);
+
 /// <summary>Escribe los decimales sin ceros de relleno: <c>1</c> y <c>1.000000</c> son el mismo valor y dan la misma huella.</summary>
 internal sealed class NormalizedDecimalConverter : JsonConverter<decimal>
 {
@@ -71,6 +74,7 @@ internal sealed class NormalizedDecimalConverter : JsonConverter<decimal>
 [JsonSerializable(typeof(NoteFingerprintInput))]
 [JsonSerializable(typeof(PeriodFingerprintInput))]
 [JsonSerializable(typeof(ExportFingerprintInput))]
+[JsonSerializable(typeof(ExportNoteFingerprintInput))]
 internal sealed partial class FingerprintJsonContext : JsonSerializerContext;
 
 /// <summary>
@@ -161,6 +165,13 @@ internal static class InputFingerprint
             request.Observations,
             request.CommercialObservations);
         return Hash(JsonSerializer.SerializeToUtf8Bytes(input, FingerprintJsonContext.Default.ExportFingerprintInput));
+    }
+
+    /// <summary>Huella de una nota E; incluye el servicio, así que nunca coincide con la de una nota doméstica ni con la de una factura E.</summary>
+    internal static string Compute(ExportNoteInput note, string? representedTaxId)
+    {
+        ArgumentNullException.ThrowIfNull(note);
+        return Hash(JsonSerializer.SerializeToUtf8Bytes(new ExportNoteFingerprintInput(note.Kind, StoreRecords.ExportService, representedTaxId, note), FingerprintJsonContext.Default.ExportNoteFingerprintInput));
     }
 
     private static IssuanceService? Marked(IssuanceService service) => service == IssuanceService.Wsfe ? null : service;
