@@ -131,7 +131,7 @@ Desde acá solo importan los **puntos de sincronización**:
 - [x] `examples/`: factura C de monotributo, factura A/B de RI, NC parcial, ND, FCE, recover tras un timeout y padrón.
 - [x] Tests de integración contra homologación (gated con `ARCA_INTEGRATION=1` y credenciales de testing; pendiente correrlos con tu certificado).
 - [ ] Publicar el release que dispara la actualización del sitio (ver `facturas-net-landing/PLAN.md`): requiere push/tag, a tu cargo.
-- [x] README en castellano, XML docs, `CHANGELOG` y paquetes NuGet (`Facturas.Net`, `Facturas.Net.Extensions.DependencyInjection` y `Facturas.Net.Cli`), versión 0.1.0.
+- [x] README en castellano, XML docs, `CHANGELOG` y paquetes NuGet (`Facturas.Net`, `Facturas.Net.Extensions.DependencyInjection` y `Facturas.Net.Cli`), versión 0.0.1.
 
 ## Fase 13 — WSFEX (exportación)
 - [x] Servicio `Wsfex` (`ArcaClient.Wsfex`, `WsfexClient`): SOAP 1.1, ticket WSAA propio (`wsfex`), códigos de autenticación 1000/1001 y las lecturas (último id, último número, consulta, catálogos `FEXGetPARAM_*`, cotización y permiso).

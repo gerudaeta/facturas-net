@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - `RecoverAsync` with the key of an export reservation, and `IssueAsync` with a key already used for an export voucher, throw `ArcaValidationException` (`ARCA_INPUT_IDEMPOTENCY_MISMATCH`) naming `RecoverExportAsync`; `LookupAsync` with voucher type 19, 20 or 21 throws `ArcaValidationException` (`ARCA_INPUT_INVALID_VALUE`, field `voucher.voucherType`) naming `LookupExportAsync`. The export methods reject domestic data in the same way, naming `RecoverAsync` and `LookupAsync`.
 
-## [0.1.0] - 2026-12-10
+## [0.0.1] - 2026-12-10
 
 ### Added
 
