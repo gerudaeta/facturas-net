@@ -149,6 +149,22 @@ public class ExportNoteTests
     }
 
     [Fact]
+    public async Task ADomesticOriginalType_FaultsTheTask_AfterTheOptionsAreValidated()
+    {
+        using var fixture = new WsfexFixture();
+        var note = Credit(new VoucherCoordinates(5, VoucherType.InvoiceA, 1));
+
+        // El error llega por la Task, como en la vista previa: la llamada en sí no lanza.
+        var task = fixture.Client.IssueCreditNoteAsync(note, cancellationToken: Ct);
+        var refused = await RefusedAsync(() => task);
+        var options = await RefusedAsync(() => fixture.Client.IssueCreditNoteAsync(note, new IssueOptions { Number = 7 }, Ct));
+
+        refused.Field.Should().Be("for.voucherType");
+        options.Field.Should().Be("options.number");
+        fixture.Arca.Operations.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task FailsClearly_WhenArcaHasNoSuchOriginal()
     {
         using var fixture = new WsfexFixture();
