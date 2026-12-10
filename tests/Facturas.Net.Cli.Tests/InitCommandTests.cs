@@ -107,6 +107,38 @@ public partial class InitCommandTests
     }
 
     [Fact]
+    public async Task Replaces_an_existing_key_atomically_without_writing_into_the_old_file()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using var test = new TestIo();
+        var key = test.Path("arca-test.key");
+        var alias = test.Path("alias.key");
+        File.WriteAllText(key, "old-key");
+        File.SetUnixFileMode(key, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        using (var link = System.Diagnostics.Process.Start("ln", [key, alias]))
+        {
+            await link!.WaitForExitAsync(TestContext.Current.CancellationToken);
+            link.ExitCode.Should().Be(0);
+        }
+
+        await Run(test, Flags(test, force: true));
+
+        // El alias comparte el inodo viejo: si la clave se hubiera escrito sobre él, tendría la clave nueva y los permisos viejos.
+        File.ReadAllText(alias).Should().Be("old-key");
+        File.GetUnixFileMode(alias).Should().HaveFlag(UnixFileMode.OtherRead);
+        File.ReadAllText(key).Should().Contain("-----BEGIN PRIVATE KEY-----");
+        File.GetUnixFileMode(key).Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        Directory.GetFiles(test.Path("."))
+            .Select(Path.GetFileName)
+            .Order(StringComparer.Ordinal)
+            .Should().Equal("alias.key", "arca-test.csr", "arca-test.key");
+    }
+
+    [Fact]
     public async Task Names_the_files_after_the_environment_and_prints_the_production_steps()
     {
         using var test = new TestIo();

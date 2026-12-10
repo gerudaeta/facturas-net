@@ -182,7 +182,15 @@ internal sealed partial class IssueEngine
                 var outcome = await ConsultReservationAsync(current, call.Options, strangerAtNumber: current.RejectedAt is not null, token).ConfigureAwait(false);
                 if (outcome is IssueResult.Conflict conflict)
                 {
-                    await RecordConflictAsync(keyStore, call.SettledKey, conflict).ConfigureAwait(false);
+                    try
+                    {
+                        await RecordConflictAsync(keyStore, call.SettledKey, conflict).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (ex is ArcaConfigurationException or OperationCanceledException)
+                    {
+                        // La consulta ya respondió: un nuevo recover repite el conflicto desde ARCA.
+                        LogSettleFailed(logger, ex);
+                    }
                 }
 
                 return outcome;

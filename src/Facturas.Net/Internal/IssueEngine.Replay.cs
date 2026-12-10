@@ -100,6 +100,7 @@ internal sealed partial class IssueEngine
                 var json = await StoreCall.RunAsync(() => keyStore.GetAsync(call.AttemptKey, token)).ConfigureAwait(false);
                 return await ConsultAsync(json is null ? stored : StoreRecords.ReadAttempt(json), token).ConfigureAwait(false);
             },
+            logger,
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -180,6 +181,23 @@ internal sealed partial class IssueEngine
     /// </summary>
     private async Task<IssueResult> SettleAsync(IIdempotencyStore keyStore, KeyedCall call, AttemptRecord record, IssueResult outcome, SequenceRecord? written, bool everyRejected)
     {
+        // ARCA ya respondió: si el store falla, el resultado fiscal se devuelve igual y se abandona el resto del registro. Lo que queda en el store
+        // es un prefijo de estas escrituras, el mismo estado que deja un proceso que muere tras la respuesta: el replay reconcilia por consulta y la
+        // barrera consulta el número. Desvío deliberado del original, cuyo settle lanza.
+        try
+        {
+            return await SettleCoreAsync(keyStore, call, record, outcome, written, everyRejected).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is ArcaConfigurationException or OperationCanceledException)
+        {
+            // Estas escrituras corren con CancellationToken.None: una cancelación acá es un timeout del store, nunca del llamador.
+            LogSettleFailed(logger, ex);
+            return outcome;
+        }
+    }
+
+    private async Task<IssueResult> SettleCoreAsync(IIdempotencyStore keyStore, KeyedCall call, AttemptRecord record, IssueResult outcome, SequenceRecord? written, bool everyRejected)
+    {
         var token = CancellationToken.None;
         if (outcome is IssueResult.Conflict conflict)
         {
@@ -215,4 +233,7 @@ internal sealed partial class IssueEngine
 
         return outcome;
     }
+
+    [LoggerMessage(EventId = 32, Level = LogLevel.Warning, Message = "ARCA store failed after ARCA responded; the fiscal result is returned and the bookkeeping is left for the replay to reconcile")]
+    private static partial void LogSettleFailed(ILogger logger, Exception exception);
 }

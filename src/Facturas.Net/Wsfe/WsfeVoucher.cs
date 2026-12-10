@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Facturas.Net;
 
 /// <summary>Alícuota de IVA de un comprobante (<c>AlicIva</c>).</summary>
@@ -8,11 +10,11 @@ public sealed record WsfeVatRate(int Id, long BaseAmount, long Amount);
 
 /// <summary>Tributo de un comprobante (<c>Tributo</c>).</summary>
 /// <param name="Id">Id de tributo de ARCA.</param>
-/// <param name="Description">Descripción opcional.</param>
+/// <param name="Description">Descripción opcional; el store la escribe como <c>null</c> explícito para poder releer el registro.</param>
 /// <param name="BaseAmount">Base imponible en centavos.</param>
 /// <param name="Rate">Alícuota en porcentaje (no es dinero).</param>
 /// <param name="Amount">Importe del tributo en centavos.</param>
-public sealed record WsfeTax(int Id, string? Description, long BaseAmount, decimal Rate, long Amount);
+public sealed record WsfeTax(int Id, [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? Description, long BaseAmount, decimal Rate, long Amount);
 
 /// <summary>Comprobante asociado (<c>CbteAsoc</c>).</summary>
 /// <param name="Type">Tipo de comprobante asociado.</param>

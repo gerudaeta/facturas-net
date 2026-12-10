@@ -81,11 +81,27 @@ public static class ServiceCollectionExtensions
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = _pooledConnectionLifetime });
     }
 
+    // Solo pisa lo que la configuración define: un valor vacío no debe borrar lo que ya configuró otro Configure<ArcaOptions>.
     private static void Apply(ArcaOptions source, ArcaOptions target)
     {
-        target.TaxId = source.TaxId;
-        target.Environment = source.Environment;
-        target.CertificatePem = source.CertificatePem;
-        target.PrivateKeyPem = source.PrivateKeyPem;
+        if (!string.IsNullOrEmpty(source.TaxId))
+        {
+            target.TaxId = source.TaxId;
+        }
+
+        if (source.Environment is { } environment)
+        {
+            target.Environment = environment;
+        }
+
+        if (!string.IsNullOrEmpty(source.CertificatePem))
+        {
+            target.CertificatePem = source.CertificatePem;
+        }
+
+        if (!string.IsNullOrEmpty(source.PrivateKeyPem))
+        {
+            target.PrivateKeyPem = source.PrivateKeyPem;
+        }
     }
 }

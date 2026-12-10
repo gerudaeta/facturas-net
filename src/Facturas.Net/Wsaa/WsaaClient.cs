@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using System.Xml.Linq;
@@ -29,6 +30,7 @@ public sealed partial class WsaaClient
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Task<WsaaTicket>> _ordinaryInFlight = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Task<WsaaTicket>> _forcedInFlight = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, WsaaTicket> _local = new(StringComparer.Ordinal);
 
     /// <summary>Crea el cliente. Valida <paramref name="options"/> (y recorta sus espacios).</summary>
     /// <param name="httpClient">Cliente HTTP con el que se llama a WSAA.</param>
@@ -63,7 +65,10 @@ public sealed partial class WsaaClient
     /// <returns>El ticket.</returns>
     /// <exception cref="ArcaTransportException">Si falla el transporte o la respuesta de WSAA no tiene la estructura esperada.</exception>
     /// <exception cref="ArcaSoapFaultException">Si WSAA responde con un fault.</exception>
-    /// <exception cref="ArcaConfigurationException">Si WSAA indica que otro proceso posee un ticket vigente y no hay un caché durable.</exception>
+    /// <exception cref="ArcaConfigurationException">
+    /// Si WSAA indica que otro proceso posee un ticket vigente y no hay un caché durable, o si falló la escritura en el <see cref="ITokenCache"/>
+    /// (la causa es la excepción interna; el ticket queda disponible en el proceso y la siguiente llamada lo reutiliza sin otro login).
+    /// </exception>
     public async Task<WsaaTicket> GetTicketAsync(ArcaService service, bool forceRefresh = false, CancellationToken cancellationToken = default)
     {
         var serviceId = LoginTicketRequest.ServiceId(service);
@@ -145,8 +150,8 @@ public sealed partial class WsaaClient
         try
         {
             var ticket = await RequestTicketAsync(service).ConfigureAwait(false);
-            await _cache.SetAsync(key, ticket, CancellationToken.None).ConfigureAwait(false);
             LogSucceeded(_logger, serviceId, ticket.ExpiresAt);
+            await StoreAsync(key, ticket).ConfigureAwait(false);
             return ticket;
         }
         catch (ArcaSoapFaultException ex) when (ex.FaultCode == AlreadyAuthenticatedFaultCode)
@@ -172,10 +177,37 @@ public sealed partial class WsaaClient
         }
     }
 
+    // Como el original: la copia del proceso se escribe primero, así un ticket recién emitido no se pierde si falla el caché durable.
+    private async Task StoreAsync(string key, WsaaTicket ticket)
+    {
+        _local[key] = ticket;
+        try
+        {
+            await _cache.SetAsync(key, ticket, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            throw new ArcaConfigurationException("WSAA token cache write failed.", ex);
+        }
+    }
+
+    private bool IsUsable(WsaaTicket? ticket) => ticket is not null && ticket.ExpiresAt - _timeProvider.GetUtcNow() > _refreshMargin;
+
     private async Task<WsaaTicket?> ReadUsableAsync(string key)
     {
+        if (_local.TryGetValue(key, out var local) && IsUsable(local))
+        {
+            return local;
+        }
+
         var ticket = await _cache.GetAsync(key, CancellationToken.None).ConfigureAwait(false);
-        return ticket is not null && ticket.ExpiresAt - _timeProvider.GetUtcNow() > _refreshMargin ? ticket : null;
+        if (!IsUsable(ticket))
+        {
+            return null;
+        }
+
+        _local[key] = ticket!;
+        return ticket;
     }
 
     private async Task<WsaaTicket> RequestTicketAsync(ArcaService service)

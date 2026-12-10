@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A reservation whose voucher carries a tribute without `Description` can be read back from the idempotency store (`WsfeTax.Description` is written as an explicit `null`); before, replaying that key threw `ArcaConfigurationException`.
+- `WsaaClient` keeps the ticket in process before writing the `ITokenCache`, as the original does: if `SetAsync` fails the ticket is not lost (the next `GetTicketAsync` in the process reuses it without a second login) and the failure is reported as `ArcaConfigurationException` with the cause as inner exception.
+- The fiscal date no longer depends on the host time zone database: without `America/Argentina/Buenos_Aires` it falls back to a fixed UTC-3 offset (Argentina has no daylight saving time since 2009) instead of failing with `TypeInitializationException`.
+- `ArcaRedaction` also redacts the entity-escaped ticket (`&lt;token&gt;`, `&lt;sign&gt;`) that WSAA returns inside `loginCmsReturn`, complete or truncated, so it no longer reaches `ResponseBodyPreview`.
+- A failure of the idempotency store after ARCA answered no longer hides the fiscal result: a lock release failure, cancellation or lock timeout after the issue completed, and a failure or timeout writing the post-response bookkeeping, are logged and the `IssueResult` is returned (replaying the key reconciles by lookup). Store failures before the request is sent still throw `ArcaConfigurationException`. Deliberate deviation from the original, see `SPEC.md`.
+- `AddArcaClient()` no longer blanks `ArcaOptions` values set by an earlier `Configure<ArcaOptions>`: only the `ARCA_*` keys present in `IConfiguration` override them, and the `configure` callback still wins.
+- `facturas-net init --force` writes the private key to a temporary file created with mode 0600 and moves it over the old one, so it is never written under the previous permissions nor left truncated; the WSAA ticket cache shares the same helper.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added

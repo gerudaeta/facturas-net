@@ -202,6 +202,27 @@ public sealed class IssueRecoverTests : IDisposable
         StoreRecords.ReadSettled((await Store.GetAsync(IssueFixture.SettledKey("sale"), Ct))!).Kind.Should().Be(SettledKind.Conflict);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Recover_WhenRecordingTheConflictFails_StillReturnsTheConflict(bool timeout)
+    {
+        var scripted = new ScriptedStore(new InMemoryIdempotencyStore());
+        using var f = new IssueFixture(store: scripted);
+        f.Arca.OnceLoseResponse();
+        f.Arca.OnceFail(FakeArca.Query);
+        (await f.Client.IssueAsync(IssueFixture.Request(), _sale, Ct)).Should().BeOfType<IssueResult.Indeterminate>();
+        var other = new XElement(f.Arca.Voucher(1, IssueFixture.InvoiceC, 77)!);
+        other.Element(_ns + "ImpTotal")!.Value = "999.00";
+        f.Arca.Once(FakeArca.Query, FakeArca.Found(other));
+        scripted.FailOnce(StoreOp.Add, k => k == IssueFixture.SettledKey("sale"), failure: timeout ? new TaskCanceledException("store timeout") : null);
+
+        var recovered = await f.Client.RecoverAsync("sale", cancellationToken: Ct);
+
+        recovered.Should().BeOfType<IssueResult.Conflict>();
+        (await scripted.GetAsync(IssueFixture.SettledKey("sale"), Ct)).Should().BeNull();
+    }
+
     [Fact]
     public async Task Recover_WhenTheLookupFails_IsIndeterminateFailedAndLeavesTheReservation()
     {

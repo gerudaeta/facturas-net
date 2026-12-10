@@ -117,7 +117,7 @@ public sealed class SealedTokenCacheTests : IDisposable
         var directory = Path.Combine(_root, CacheDirectoryName);
         File.GetUnixFileMode(directory).Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         File.GetUnixFileMode(Directory.GetFiles(directory).Single()).Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite);
-        Directory.GetFiles(directory, "*.tmp").Should().BeEmpty();
+        Directory.GetFiles(directory).Select(Path.GetFileName).Should().ContainSingle().Which.Should().NotContain(".tmp");
     }
 
     private static string CacheDirectoryName => SealedTokenCache.DirectoryName;
