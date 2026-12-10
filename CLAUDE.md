@@ -1,7 +1,7 @@
 # Facturas.Net — Instrucciones para Claude Code
 
 ## Qué estamos construyendo
-Facturas.Net (repo `facturas-net`) es un SDK .NET 10 de facturación electrónica para ARCA (ex AFIP). Es un **port funcional** de un SDK de TypeScript (Apache-2.0).
+Facturas.Net (repo `facturas-net-sdk`) es un SDK .NET 10 de facturación electrónica para ARCA (ex AFIP). Es un **port funcional** de un SDK de TypeScript (Apache-2.0).
 No nombres el proyecto original ni su documentación en ningún archivo, commit ni PR.
 
 La referencia es el **comportamiento** del SDK original, no su código: API idiomática de C#, la misma semántica.

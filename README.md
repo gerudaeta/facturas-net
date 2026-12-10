@@ -84,7 +84,7 @@ Con inyección de dependencias, `services.AddArcaClient();` lee las variables `A
 
 ## Ejemplos
 
-En [`examples/`](https://github.com/gerudaeta/facturas-net/tree/main/examples) hay aplicaciones de consola copiables: factura C, facturas A y B, nota de crédito parcial, nota de débito, FCE MiPyME, recuperación tras un timeout y consulta de padrón.
+En [`examples/`](https://github.com/gerudaeta/facturas-net-sdk/tree/main/examples) hay aplicaciones de consola copiables: factura C, facturas A y B, nota de crédito parcial, nota de débito, FCE MiPyME, recuperación tras un timeout y consulta de padrón.
 
 ## Compilar y probar desde el código fuente
 
@@ -97,4 +97,4 @@ Los tests de integración contra homologación solo corren con `ARCA_INTEGRATION
 
 ## Licencia
 
-Apache-2.0. Ver `LICENSE` y `NOTICE`. El historial de cambios está en el [CHANGELOG](https://github.com/gerudaeta/facturas-net/blob/main/CHANGELOG.md).
+Apache-2.0. Ver `LICENSE` y `NOTICE`. El historial de cambios está en el [CHANGELOG](https://github.com/gerudaeta/facturas-net-sdk/blob/main/CHANGELOG.md).
