@@ -24,6 +24,7 @@ Para generar la clave, el CSR y verificar la configuración usá la CLI (`factur
 | `DebitNote` | Nota de débito por ítems sobre una factura B | argumento: número de la factura original |
 | `FceInvoice` | Factura de crédito electrónica MiPyME (FCE) A | `EXAMPLE_RECEIVER_TAX_ID`, `EXAMPLE_FCE_CBU` |
 | `RecoverAfterTimeout` | Clave de idempotencia con store en memoria y `RecoverAsync`, con inyección de dependencias | - |
+| `ExportInvoice` | Factura E de exportación de servicios por WSFEX: vista previa, clave de idempotencia y `RecoverExportAsync` | `EXAMPLE_RECEIVER_TAX_ID` (identificación del receptor en su país); `ARCA_SALES_POINT` debe ser un punto de venta de exportación |
 | `PadronLookup` | Consulta de un contribuyente en el padrón A5 | argumento: CUIT a consultar |
 
 ## Cómo correrlos
@@ -37,7 +38,7 @@ dotnet run --project examples/CreditNotePartial -- 42
 dotnet run --project examples/PadronLookup -- 20000000001   # CUIT de ejemplo, reemplazalo
 ```
 
-Cada ejemplo maneja el resultado con un `switch` sobre `IssueResult.Authorized`, `Rejected`, `Indeterminate` y `Conflict`. Ver `Print` al final de cada `Program.cs`.
+Cada ejemplo maneja el resultado con un `switch` sobre `IssueResult.Authorized`, `Rejected`, `Indeterminate` y `Conflict` (`ExportIssueResult` en `ExportInvoice`). Ver `Print` al final de cada `Program.cs`.
 
 ## Copiarlos a tu proyecto
 

@@ -133,6 +133,15 @@ Desde acá solo importan los **puntos de sincronización**:
 - [ ] Publicar el release que dispara la actualización del sitio (ver `facturas-net-landing/PLAN.md`): requiere push/tag, a tu cargo.
 - [x] README en castellano, XML docs, `CHANGELOG` y paquetes NuGet (`Facturas.Net`, `Facturas.Net.Extensions.DependencyInjection` y `Facturas.Net.Cli`), versión 0.1.0.
 
+## Fase 13 — WSFEX (exportación)
+- [x] Servicio `Wsfex` (`ArcaClient.Wsfex`, `WsfexClient`): SOAP 1.1, ticket WSAA propio (`wsfex`), códigos de autenticación 1000/1001 y las lecturas (último id, último número, consulta, catálogos `FEXGetPARAM_*`, cotización y permiso).
+- [x] `FEXAuthorize` crudo (`WsfexClient.AuthorizeAsync`): validación estructural, armado del request y clasificación de la respuesta (autorizado, rechazado, indeterminado).
+- [x] Dominio y vista previa: `ExportIssueRequest`, receptor, ítems, `ExportScope` (bienes, servicios, otros), moneda y cotización, tolerancia de línea, ventana de fechas de exportación y `Preview(ExportIssueRequest)`.
+- [x] Emisión con idempotencia: `IssueAsync(ExportIssueRequest)` con lock por emisor, id de request, reserva, repetición y colisión de id; `RecoverExportAsync`, `LookupExportAsync` y el enrutado de `LastAuthorizedAsync` para 19/20/21.
+- [x] Notas E: `IssueCreditNoteAsync` e `IssueDebitNoteAsync` de exportación y sus vistas previas.
+- [x] Ejemplo `examples/ExportInvoice`, tests de homologación gated (`WsfexHomologationTests`, con `ARCA_EXPORT_SALES_POINT`), README, CHANGELOG y SPEC.
+- [ ] Correr los tests de homologación de WSFEX con credenciales reales y resolver los puntos de "Pendiente de confirmar en homologación" de `SPEC.md`.
+
 ---
 
 ## Orden sugerido
@@ -143,4 +152,5 @@ WSMTXCA y FCE van al final porque son los que menos se usan; el QR y la CLI suma
 - **Idempotencia**: ARCA no recibe una clave de idempotencia. La única defensa es reservar el número antes de enviar y conciliar con `FECompConsultar`. Es la parte que más hay que testear.
 - **TA de WSAA**: dura unas 12 h y ARCA rechaza pedir otro si hay uno vigente. En multi-instancia vas a querer un `ITokenCache` persistente (tu implementación).
 - **Redondeo**: replicar exactamente el del original. Una diferencia de 1 centavo en `ImpTotal` da un rechazo.
+- **WSFEX sin confirmar en homologación**: la ruta `wsfexv1` y el handshake TLS, cómo informa ARCA `Permiso_existente` en servicios, el eco de `Cmps_asoc` y `Permiso_existente` de una nota y el código de unidad de las líneas de ejemplo. Una diferencia en esos campos daría `Conflict` al recuperar. Detalle en `SPEC.md`.
 - **Pre-1.0 del original**: fijá el commit de referencia en SPEC.md; si el original cambia la API, decidís si seguirlo.

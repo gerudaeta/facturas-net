@@ -27,8 +27,8 @@
 - [x] **T3 Dominio y vista previa.** `ExportIssueRequest`, receptor, ítems, bienes y servicios, permisos, moneda y cotización; todas las validaciones con su código; importes en centavos; tolerancia de línea (regla 1815); ventana de fechas de exportación; `Preview(ExportIssueRequest)` y `ExportPreview`. Tests: derivación, validación de opciones y tolerancia de línea de `issuance-wsfex.test.ts`.
 - [x] **T4 Emisión, idempotencia y recuperación.** Lock por CUIT, marcador de request id, registro de intento de exportación (v2, `service: "wsfex"`) en el store y en `StoreJsonContext`, rechazo de registros `wsfex` por los lectores de WSFE, `IssueAsync(ExportIssueRequest)`, repetición, colisión de id, identidad fiscal, `RecoverExportAsync`, `LookupExportAsync` y el enrutado de `LastAuthorizedAsync`. Tests: emisión con clave, locks, propiedad del request id, evidencia de recuperación, identidad fiscal, repetición desde el registro y recuperación a través del adaptador SOAP.
 - [x] **T5 Notas E.** `IssueCreditNoteAsync` y `IssueDebitNoteAsync` de exportación y sus vistas previas: el original debe estar autorizado, la nota de crédito apunta a 19 o 20 y la de débito a 19, las notas de servicios no fijan cotización ni pueden ser anteriores al original, y se exige exactamente uno entre ítems y `All`. Tests: bloque de notas de `issuance-wsfex.test.ts`.
-- [ ] **T6 Ejemplo, homologación y documentación.** `examples/ExportInvoice`, test de homologación gated, `README.md`, `CHANGELOG.md` (Unreleased), `SPEC.md` (WSFEX deja de estar fuera de alcance; decisiones y desvíos) y `PLAN.md` (Fase 13).
-- [ ] **T7 Verificación final.** Checks completos, evaluación de riesgo y repaso de pendientes.
+- [x] **T6 Ejemplo, homologación y documentación.** `examples/ExportInvoice`, test de homologación gated, `README.md`, `CHANGELOG.md` (Unreleased), `SPEC.md` (WSFEX deja de estar fuera de alcance; decisiones y desvíos) y `PLAN.md` (Fase 13).
+- [x] **T7 Verificación final.** Checks completos, evaluación de riesgo y repaso de pendientes.
 
 ## Criterios de aceptación
 - Cada caso de los dos archivos de test del original está portado, o figura en "Progreso" como omitido con su motivo.
@@ -94,5 +94,17 @@
 - Desvíos: `Items?` más `bool All` con el chequeo de "exactamente uno" en ejecución (sin ninguno da error, nunca acredita todo); un `For.VoucherType` que no es de exportación se rechaza de entrada con `for.voucherType` (en el original ese input va al camino local); `LookupOptions.Service` distinto del valor por defecto se rechaza en las vistas previas.
 - Sin confirmar (homologación): el eco de `Cmps_asoc` y `Permiso_existente` de una nota, de los que depende el `Conflict` en la recuperación.
 
+## Progreso de T6 y T7
+- **Revisión independiente (solo lectura) de las notas E contra el original:** sin diferencias en el contenido fiscal de la nota (originales admitidos, campos enviados, cotización, líneas con `All`, fechas, lock y repetición, huella, vistas previas). Un punto de robustez, corregido por el padre con el test en rojo primero: `IssueNoteAsync` validaba el tipo del original de forma sincrónica y antes de las opciones; ahora el chequeo corre en la preparación, así que el error llega por la `Task`, después de validar las opciones, y una repetición con clave no lo vuelve a correr. RED observado: `ArcaValidationException` lanzada en la llamada (`ExportNoteTests.cs:158`). El revisor también dijo que el campo del error de "ni ítems ni `All`" difería del original; el padre lo verificó contra `noteLines` y coincide (`items`).
+- **T6** (writer 7): `examples/ExportInvoice` (vista previa, emisión con clave, los cuatro resultados y `RecoverExportAsync`), sumado a `FacturasNet.slnx` y a `examples/README.md`; `WsfexHomologationTests` con tres tests gated (`GetLastRequestIdAsync`, `GetSalesPointsAsync`, y emisión de servicios + recuperación + consulta, que necesita `ARCA_EXPORT_SALES_POINT`); `README.md`, `CHANGELOG.md` (Unreleased: Added y Changed), `SPEC.md` (alcance, D8, perfil, errores, clase E y la sección "WSFEX en el port (Fase 13)") y `PLAN.md` (Fase 13 y riesgos). No tocó `src/`.
+- Los códigos del ejemplo (unidad 7, país 203, moneda `DOL`) son los que usa la guía del original; siguen sin confirmar contra los catálogos del entorno.
+- **T7** checks finales sobre el árbol completo: `dotnet build -c Release` 0 advertencias y 0 errores; `dotnet test -c Release` 2145 total, 2135 ok, 10 omitidos (7 previos + 3 de WSFEX gated), 0 fallas; `dotnet format --verify-no-changes` salida 0. Riesgo nativo medio en cada tarea. Ningún archivo nombra al proyecto original y ningún test existente de la línea base cambió.
+
+## Pendiente
+- **Homologación (necesita el certificado del usuario):** correr `WsfexHomologationTests` con `ARCA_INTEGRATION=1` y `ARCA_EXPORT_SALES_POINT`. Confirma la ruta `wsfexv1` y el TLS, cómo informa ARCA `Permiso_existente` y `Cmps_asoc` al consultar, los códigos de unidad y país, y el reenvío idempotente. Nada de WSFEX se corrió contra ARCA.
+- RED de la T4 no observado como corrida aparte (ver "Progreso de T4").
+- Sin push ni PR: la rama `feat/wsfex` es local.
+- Fuera de alcance: la guía de exportación del sitio (otro repo) y la CLI.
+
 ## Próximo paso
-T6.
+Decisión del usuario: push y PR de `feat/wsfex`, y la corrida de homologación.

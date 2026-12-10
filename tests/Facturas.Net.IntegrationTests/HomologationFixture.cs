@@ -12,6 +12,8 @@ internal static class HomologationFixture
 {
     // Solo de los tests: el punto de venta de homologación no es parte de la configuración del SDK.
     internal const string SalesPointVariable = "ARCA_SALES_POINT";
+    // Solo de los tests: el punto de venta de exportación (WSFEX) es distinto del de WSFE.
+    internal const string ExportSalesPointVariable = "ARCA_EXPORT_SALES_POINT";
     private const string IntegrationVariable = "ARCA_INTEGRATION";
     private const string Enabled = "1";
     private const string TestEnvironment = "test";
@@ -43,6 +45,12 @@ internal static class HomologationFixture
     {
         Assert.SkipUnless(int.TryParse(Get(SalesPointVariable), out _), $"Set {SalesPointVariable} (a homologacion sales point) to run.");
         return int.Parse(Get(SalesPointVariable)!, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    internal static int RequireExportSalesPoint()
+    {
+        Assert.SkipUnless(int.TryParse(Get(ExportSalesPointVariable), out _), $"Set {ExportSalesPointVariable} (a homologacion export sales point) to run.");
+        return int.Parse(Get(ExportSalesPointVariable)!, System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private static string? Get(string name) => Environment.GetEnvironmentVariable(name);

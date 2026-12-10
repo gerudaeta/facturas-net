@@ -4,7 +4,7 @@ Especificación funcional del port. Describe el **comportamiento** del SDK de re
 
 - **Referencia fijada:** commit `78c20830dd9bd00e25ee90fab000ab75136f5226` (2026-11-30), clonado en `reference/upstream` (no se commitea).
 - **Rutas citadas:** salvo indicación contraria, `ruta:línea` es relativo a `reference/upstream/packages/arca/src/`. Los números de línea marcados con `~` son aproximados.
-- **Fuera de alcance:** WSFEX (solo inventario en la Parte 5), `packages/pdf`, stores de archivo, Postgres y Redis (solo se usan para entender el contrato).
+- **Fuera de alcance:** `packages/pdf`, stores de archivo, Postgres y Redis (solo se usan para entender el contrato).
 - **Convención:** prosa en castellano; identificadores, operaciones y campos XML tal cual el original.
 
 ## Índice
@@ -15,7 +15,7 @@ Especificación funcional del port. Describe el **comportamiento** del SDK de re
 | 2 | Matriz de derivación, cálculo de importes y redondeo, fechas, NC/ND, tributos, FCE, casos de test portables | 4, 6, 9 |
 | 3 | Máquina de estados de `issue`/`recover`, locks, contrato del store, WSAA, transporte SOAP, redacción, tests de caos | 2, 3, 5 |
 | 4 | Operaciones crudas WSFEv1, WSMTXCA, Padrón, QR e índice de fixtures golden | 3, 7, 8, 10 |
-| 5 | CLI e inventario de WSFEX | 11 |
+| 5 | CLI y WSFEX (inventario del original y decisiones del port) | 11, 13 |
 
 Cada parte cierra con su propia lista de `DUDA:`. Las que bloquean decisiones de diseño están consolidadas abajo.
 
@@ -52,7 +52,7 @@ Cada parte cierra con su propia lista de `DUDA:`. Las que bloquean decisiones de
 | D5 | Unidades del servicio crudo `arca.Wsfe.*` | Fase 3 | `number` en unidades mayores | **Decidido (Fase 3, regla de CLAUDE.md):** centavos `long` también en la API cruda |
 | D6 | Orden de elementos de `FECAEDetRequest` | Fase 3 | Orden propio (`services/wsfe.ts:785-898`), incluye `PtoVta`/`CbteTipo` dentro del detalle | **Decidido (Fase 3):** orden del WSDL oficial (`Fixtures/Wsfe/wsfev1.wsdl`, `FECAEDetRequest` sin `PtoVta`/`CbteTipo`); los tests validan el request contra el XSD del WSDL |
 | D7 | Alcance de la CLI `issue` y comando `cert` | Fase 11 | `issue` = smoke test ARS 1; existe `cert` | Portar tal cual + `cert`; emisión desde JSON como extensión posterior |
-| D8 | WSFEX | — | ~3.700 líneas, reutiliza SOAP/WSAA/store | Fuera de alcance hasta decidir |
+| D8 | WSFEX | Fase 13 | ~3.700 líneas, reutiliza SOAP/WSAA/store | **Decidido (2026-12-10, Fase 13):** entra al port. Servicio crudo `Wsfex` y emisión de alto nivel (facturas y notas E, vista previa, idempotencia, recuperación y consulta). Ver "WSFEX en el port (Fase 13)" en la Parte 5 |
 | D9 | Umbral RG 5866 (ARS 10.000.000) con vigencia 2026-07-01 | Fase 4 | Se aplica siempre | Replicar (la fecha ya pasó) |
 | D10 | `WithLock` obligatorio en `IIdempotencyStore` y compatibilidad de formato de registros | Fase 5 | `withLock?` opcional (modo no coordinado con ramas `presumed`/`racing`); claves `arca:v1:*` | **Decidido (Fase 5):** `WithLockAsync` obligatorio; sin modo no coordinado; registros JSON propios (source generator), sin compatibilidad binaria |
 | D11 | Entorno por defecto | Fase 1 | `createArcaClientConfigFromEnv` usa `"test"`; `createArcaClient` lo exige | **Decidido (2026-12-08):** se exige siempre, también al leer `ARCA_*`. Sin default. |
@@ -252,7 +252,7 @@ Solo clases A y B (regla 100: clase C se rechaza localmente, `issuance-wsmtxca.t
 
 `ArcaStore {get(key): Promise<string|null>, set(key, value): Promise<void>, add(key, value): Promise<boolean> (atómico, crea solo si ausente), delete?(key), withLock?<T>(key, fn, options?: {signal?}) }` (`store/types.ts:15-25`). Claves: `arca:v1:attempt:{env}:{taxId}:{key}`, `arca:v1:sequence:{env}:{taxId}:{salesPoint}:{voucherType}`, `arca:v1:lock:sequence:...`, `arca:v1:settled:{env}:{taxId}:{key}` (`store/types.ts:93-148`). Registros: `ArcaAttemptRecord {v:1|2, operation: "issue"|"creditNote"|"debitNote", service?, representedTaxId?, salesPoint, voucherType, number, inputHash, sent, createdAt, rejectedAt?}`, `ArcaSettledRecord` (`conflict` / `superseded`), `ArcaSequenceRecord {v:1,key,issuerTaxId?,number,claimedAt,resolvedAt?}`. `inputHash` = SHA-256 hex del JSON canónico (claves ordenadas, `undefined` descartado, `Date`→`toJSON`) (`:150-171`). Cualquier fallo del store ⇒ `ArcaConfigurationError("ARCA store operation failed.", {cause})` (`:177`). Lease: 60 000 ms, renovación 20 000, poll 50, espera máx 120 000 (`store/lock.ts:9-16`). `ArcaWsaaSessionStore {get(key), set(key, creds), delete?(key), withLock?(key, fn)}`; `ArcaWsaaSessionKey {environment, service: ArcaWsaaServiceId, certificateFingerprint}`; `ArcaAuthCredentials {token, sign, expiresAt: string}` (`internal/types.ts:41-73`).
 
-### WSFEX (fuera de alcance; solo nombres)
+### WSFEX (nombres del original; el port está en la Parte 5)
 
 `createWsfexService(options)`; `WsfexService` métodos: `issue(WsfexIssueInput)`, `getLastRequestId`, `getLastVoucherNumber`, `lookupVoucher`, `getSalesPoints`, `getCountries`, `getCountryTaxIds`, `getCurrencies`, `getIncoterms`, `getUnits`, `getLanguages`, `getVoucherTypes`, `getExportTypes`, `getActivities`, `getExchangeRate`, `checkPermit` (`wsfex.ts:171-220`). Tipos: `WsfexVoucherType = 19|20|21`, `WsfexExportType = 1|2|4`, `WsfexLanguage = 1|2|3`, `Wsfex{Item,Permit,AssociatedVoucher,VoucherInput,IssueInput,AuthorizationOutcome,VoucherInfo,VoucherLookupResult,CatalogEntry,CountryTaxId,SalesPoint,ExchangeRate}`, `CreateWsfexServiceOptions`; alto nivel: `ExportVoucherType (19|20|21), ExportReceiver, ExportItem, ExportOfGoods, ExportOfServices, ExportIssueInput, ExportCreditNoteInput, ExportDebitNoteInput, ExportHeader, ExportIssuedVoucher, ExportVoucherSummary, ExportPreview, ExportIssueRequest, ExportIssueOutcome`. `issue()` despacha a export cuando el input trae `export` (`issuance-wsfex.ts:100`).
 
@@ -312,7 +312,7 @@ Notas: (a) `assertArcaClientConfig` llamado directo con `environment` ausente **
 | padron-a5 | `http://a5.soap.ws.server.puc.sr/` | 1.1 | vacío | `https://aws.afip.gov.ar/sr-padron/webservices/personaServiceA5` | `https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA5` |
 | padron-a13 | `http://a13.soap.ws.server.puc.sr/` | 1.1 | vacío | `https://aws.afip.gov.ar/sr-padron/webservices/personaServiceA13` | `https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA13` |
 
-`useLegacyTlsSecurityLevel0: true` en wsfe y wsfex (servidores con DH débil; en .NET revisar `SslClientAuthenticationOptions`/CipherSuites — ver DUDA). `ArcaServiceName = wsaa|wsfe|wsfex|wsmtxca|padron-a5|padron-a13`; `ArcaWsaaServiceId` (valor del `service` en el LoginTicketRequest) = `wsfe|wsfex|wsmtxca|ws_sr_constancia_inscripcion|ws_sr_padron_a13` (`internal/types.ts:24-29`). El mapeo servicio→WSAA id vive en `wsaa/` (otro tracker).
+En el port, `wsfex` usa el mismo perfil (SOAP 1.1, namespace y base de SOAPAction de la tabla, id de WSAA `wsfex` con ticket propio) y la TLS por defecto de .NET (D3); la ruta `wsfexv1` y el handshake quedan por confirmar en homologación. `useLegacyTlsSecurityLevel0: true` en wsfe y wsfex (servidores con DH débil; en .NET revisar `SslClientAuthenticationOptions`/CipherSuites — ver DUDA). `ArcaServiceName = wsaa|wsfe|wsfex|wsmtxca|padron-a5|padron-a13`; `ArcaWsaaServiceId` (valor del `service` en el LoginTicketRequest) = `wsfe|wsfex|wsmtxca|ws_sr_constancia_inscripcion|ws_sr_padron_a13` (`internal/types.ts:24-29`). El mapeo servicio→WSAA id vive en `wsaa/` (otro tracker).
 
 Otras constantes de configuración: `ARCA_ENVIRONMENTS = ["production","test"]`; `ARCA_QR_URL` (arriba); `MAX_WAIT_MS` lock 120 000.
 
@@ -489,7 +489,7 @@ Todas extienden `ArcaError extends Error {code: string, name}`. `code` por defec
 | Origen | Código/Patrón | Resultado SDK | Ref |
 |---|---|---|---|
 | WSFE (estructurado) | `600` ⇒ `invalid_token`; `601` ⇒ `missing_relationship` | `ArcaAuthenticationError` (o `indeterminate` `reason:"authentication_rejected"` en `issue`) | `internal/authentication.ts:30-33` |
-| WSFEX | `1000` ⇒ `invalid_token`; `1001` ⇒ `missing_relationship` | idem | `:38-41` |
+| WSFEX | `1000` ⇒ `invalid_token`; `1001` ⇒ `missing_relationship` | idem (en el port: `Indeterminate` con `AuthenticationRejected` en `FEXAuthorize`; las lecturas reintentan una vez con ticket nuevo) | `:38-41` |
 | Texto (cualquier servicio; normalizado sin tildes, minúsculas, frase completa) | "no aparecio cuit en lista de relaciones" / "cuit representada no incluida en token" ⇒ `missing_relationship`; "computador no autorizado" ⇒ `unauthorized_computer`; "validaciondetoken" / "token vencido" / "no se corresponden token y firma" ⇒ `invalid_token`; "no autorizado a acceder al servicio(s)" ⇒ `authentication_rejected` | `ArcaAuthenticationError` | `:~188-218` |
 | Recuperación | ante `ArcaAuthenticationError` en operaciones de consulta se reintenta **una vez** con `forceRefresh=true` (si no estaba ya forzado) | | `executeWithAuthenticationRecovery`, `:~170` |
 | WSFE `FECompConsultar` | error `602` (todos los errores) | `lookupVoucher` → `not_found`; `getSalesPoints` etc. lista vacía | `wsfe.ts:632, 686` |
@@ -513,7 +513,7 @@ Clasificación de `FECAESolicitar` (`wsfe.ts:~1650-1860`): `authorized` solo si 
 | `ArcaServiceError` | `ARCA returned an invalid next voucher number.` (`vouchers.ts:1584`); `ARCA returned a voucher with other coordinates than the one requested` (`:2391`) | |
 | `ArcaConfigurationError` (store) | `ARCA store operation failed.`; `Invalid ARCA reservation record; preserve it for reconciliation.`; `Invalid ARCA settled record; preserve it for reconciliation.`; `Invalid ARCA sequence record; delete the sequence key to resume.`; `ARCA reservation disappeared after atomic creation lost.` | `store/types.ts:177`, `vouchers.ts:898,1223,1539,2936` |
 
-(WSFEX-específicos, solo listados: `WSFEX answered a reused id twice.`, `WSFEX request ids are exhausted.`, `Invalid WSFEX request id marker; preserve it for reconciliation.`, `The original voucher reports no export type.`, `Invalid WSFEX exchange rate`, `Invalid WSFEX permit status`, `WSFEX did not return the consulted voucher`, `WSFEX returned a service error`.)
+(WSFEX-específicos, solo listados: `WSFEX answered a reused id twice.`, `WSFEX request ids are exhausted.`, `Invalid WSFEX request id marker; preserve it for reconciliation.`, `The original voucher reports no export type.`, `Invalid WSFEX exchange rate`, `Invalid WSFEX permit status`, `WSFEX did not return the consulted voucher`, `WSFEX returned a service error`.) En el port los mensajes equivalentes están en `ExportEngine` (en inglés, como el resto de los mensajes de excepción) y los errores de input son `ArcaValidationException` con el mismo código y campo.
 
 ### Reglas de errores vs resultados (semántica para el port)
 
@@ -564,7 +564,7 @@ Convenciones de este documento:
 | Leyendas de esas condiciones (documento impreso) | 1 IVA RESPONSABLE INSCRIPTO; 4 IVA EXENTO; 5 A CONSUMIDOR FINAL; 6 RESPONSABLE MONOTRIBUTO; 7 SUJETO NO CATEGORIZADO; 8 PROVEEDOR DEL EXTERIOR; 9 CLIENTE DEL EXTERIOR; 10 IVA LIBERADO - LEY Nº 19.640; 13 MONOTRIBUTISTA SOCIAL; 15 NO RESPONSABLE IVA; 16 MONOTRIBUTO TRABAJADOR INDEPENDIENTE PROMOVIDO | `S/voucher-document.ts:216-229` |
 | Tipos de comprobante nominales | FA=1, NDA=2, NCA=3, FB=6, NDB=7, NCB=8, FC=11, NDC=12, NCC=13, FE=19, NDE=20, NCE=21 | `C:2-15` |
 | Familias de tipos que `issue()` emite | ordinary: A[1,2,3] B[6,7,8] C[11,12,13]; retention_legend: **solo A** [51,52,53]; fce: A[201,202,203] B[206,207,208] C[211,212,213]. Orden de cada terna = [factura, ND, NC] | `S/issuance-fields.ts:45-49` |
-| Exportación (clase `E`) | tipos 19, 20, 21; **no** es input de `issue()` de esta matriz (se elige con `export`; ver spec WSFEX) | `S/issuance-fields.ts:86-103`, `S/wsfe-derive.ts:533-542` |
+| Exportación (clase `E`) | tipos 19, 20, 21; **no** es input de `issue()` de esta matriz (se elige con `export`; en el port es la sobrecarga `IssueAsync(ExportIssueRequest)`, ver "WSFEX en el port (Fase 13)") | `S/issuance-fields.ts:86-103`, `S/wsfe-derive.ts:533-542` |
 | Clase `M` | **No existe** como clase derivable. Los tipos 51/52/53 fueron clase M antes de la RG 5762; hoy se llaman "A con leyenda" (`retention_legend`). El documento impreso rechaza 51-53 con fecha < `2025-12-01` | `S/voucher-document.ts:268`, `S/voucher-document.ts:296-306` |
 | DocTipo | CUIT=80, DNI=96, CONSUMIDOR_FINAL=99 (otros tipos 0..99 solo con `document` explícito y condición numérica) | `C:18-22`, `S/wsfe-derive.ts:718-760` |
 | Alícuotas IVA (Id AlicIva ← porcentaje) | 0 %→3, 10.5 %→4, 21 %→5, 27 %→6, 5 %→8, 2.5 %→9 | `C:67-74`, `S/wsfe-amounts.ts:67-74` |
@@ -1258,7 +1258,7 @@ Convenciones del resumen: "outcome" es el `kind` del resultado de `issue`/`recov
 
 ### 0. Superficie y rutas
 
-`issue`, `issueCreditNote` e `issueDebitNote` comparten el mismo motor `runOperation` (`services/vouchers.ts:758-1094`). Cambia solo `operation` (`"issue" | "creditNote" | "debitNote"`) y el `prepare` que deriva el voucher (`vouchers.ts:721-743`, `2124-2156`). Export (WSFEX) tiene un motor propio en `issuance-wsfex.ts`, fuera del alcance de este documento; solo comparte el espacio de claves del store (`vouchers.ts:1546-1553`).
+`issue`, `issueCreditNote` e `issueDebitNote` comparten el mismo motor `runOperation` (`services/vouchers.ts:758-1094`). Cambia solo `operation` (`"issue" | "creditNote" | "debitNote"`) y el `prepare` que deriva el voucher (`vouchers.ts:721-743`, `2124-2156`). Export (WSFEX) tiene un motor propio en `issuance-wsfex.ts`, descrito en la Parte 5; solo comparte el espacio de claves del store (`vouchers.ts:1546-1553`).
 
 Hay tres modos según haya `idempotencyKey` y `store`:
 
@@ -1830,7 +1830,7 @@ Clasificación de errores de autenticación (`internal/authentication.ts`):
 
 - Mecanismo: `postXmlWithMetadata` reintenta SOLO `ArcaTransportError` hasta `retries` veces adicionales con retardo FIJO `retryDelay` (500 ms por defecto, sin backoff ni jitter), salvo que el signal esté abortado (`http.ts:52-113`; test `http.test.ts:189-274`). No reintenta fallas SOAP (`ArcaSoapFaultError`, `ArcaInvalidSoapResponseError`) ni respuestas XML con HTTP de error (`http.test.ts:275-298`). Defaults: `timeout 30_000`, `retries 0`, `retryDelay 500` (`config.ts:41-43`). Validación: `retries` entero >= 0, `retryDelay` >= 0, `timeout` > 0 (`config.ts:93-107`).
 - Nunca se reintenta (override `retries: 0`): `FECAESolicitar` (`wsfe.ts:524-559`, test `wsfe.test.ts:365`), WSMTXCA `autorizarComprobante` (`wsmtxca.test.ts:305`). El resto de la escritura la protege el flujo de reserva/lookup.
-- WSFEX `FEXAuthorize`: sin override, hereda `config.retries`, porque ARCA responde un `Cmp.Id` repetido desde sus registros (`wsfex.ts:330-345`). Fuera de alcance.
+- WSFEX `FEXAuthorize`: sin override, hereda `config.retries`, porque ARCA responde un `Cmp.Id` repetido desde sus registros (`wsfex.ts:330-345`). El port no tiene reintentos de transporte (ningún servicio los tiene): `FEXAuthorize` se envía una sola vez y solo se reenvía tras un rechazo de autenticación.
 - Se reintentan con `config.retries`: lecturas (`FECompUltimoAutorizado`, `FECompConsultar`, catálogos), y el login `loginCms` de WSAA (aunque un reintento tras un TA ya emitido provoca `coe.alreadyAuthenticated`, que se maneja arriba).
 - Recuperación por autenticación en lecturas: `executeWithAuthenticationRecovery` reintenta UNA vez con `forceRefresh:true` si falla con `ArcaAuthenticationError`, salvo que el llamador ya hubiera forzado (`internal/authentication.ts:154-181`; usado en `getNextVoucherNumber`, `lookupVoucher`, catálogos: `wsfe.ts:470`, `587-600`).
 - Escritura (`FECAESolicitar`): el único reenvío permitido es el de `authentication_rejected` descrito arriba, y los reenvíos de un replay tras `not_found` (mismo número y payload guardado).
@@ -2658,9 +2658,9 @@ Dependencias de `issue` con el resto del port: usa `client.issue` (tipos `IssueI
 - El original no tiene subcomando `diagnose`; es la tabla de diagnósticos interna.
 - Dependencia nueva en .NET: generación RSA/CSR con `System.Security.Cryptography` (`CertificateRequest`, `RSA.Create(2048)`, `ExportPkcs8PrivateKeyPem`); el orden de campos del subject (C, O, CN, serialNumber) hay que forzarlo porque el DN lo construye el llamador.
 
-## WSFEX (fuera de alcance)
+## WSFEX
 
-Facturación de exportación (Factura E 19, ND E 20, NC E 21) por el WS `wsfexv1`. Hoy no entra al port. Tamaño: `src/services/wsfex.ts` 1672 líneas + `src/services/issuance-wsfex.ts` 2020 líneas = ~3700 líneas de código, más ~1400 de tests de `wsfex.test.ts` y `issuance-wsfex.test.ts` aparte, y la guía `docs/guides/export.mdx` (158 líneas). Es la mayor parte de lo que no está en el flujo WSFE/WSMTXCA.
+Facturación de exportación (Factura E 19, ND E 20, NC E 21) por el WS `wsfexv1`. Entra al port en la Fase 13 (D8). Esta sección tiene dos partes: el inventario del original y, al final, "WSFEX en el port (Fase 13)". Tamaño del original: `src/services/wsfex.ts` 1672 líneas + `src/services/issuance-wsfex.ts` 2020 líneas = ~3700 líneas de código, más ~1400 de tests de `wsfex.test.ts` y `issuance-wsfex.test.ts` aparte, y la guía `docs/guides/export.mdx` (158 líneas). Es la mayor parte de lo que no está en el flujo WSFE/WSMTXCA.
 
 Configuración del servicio (`src/config.ts:193-202`): namespace `http://ar.gov.afip.dif.fexv1/`; endpoint producción `https://servicios1.afip.gov.ar/wsfexv1/service.asmx`, homologación `https://wswhomo.afip.gov.ar/wsfexv1/service.asmx`; SOAP 1.1; `soapActionBase = http://ar.gov.afip.dif.fexv1/`; `useLegacyTlsSecurityLevel0: true` (igual que WSFE, ver riesgo TLS en la T de transporte).
 
@@ -2707,7 +2707,64 @@ Dependencias compartidas de `issuance-wsfex.ts`: `constants` (`ARCA_CURRENCY_IDS
 
 Puntos de conexión con el resto del SDK fuera de esos dos archivos (si se quiere incluir WSFEX más adelante, hay que tocar también): `src/client.ts`, `src/services/vouchers.ts` (despacho de `issue`/notas/`recover`/lookup según `isExportInput` etc.), `src/services/wsfe-derive.ts`, `src/services/fiscal-evidence.ts` (parámetro de servicio `"wsfex"`), `src/internal/types.ts`, `src/internal/authentication.ts`, `src/config.ts`, `src/index.ts`. La guía de usuario es `docs/guides/export.mdx`.
 
-Costo estimado de incluirlo más tarde: depende de que existan antes el motor de idempotencia/reserva (Fase 7), el cliente SOAP y WSAA y la derivación de importes; sobre eso es un servicio SOAP más (~1700 líneas TS) más una capa de emisión propia (~2000 líneas TS) con su propia lógica de reservas/recuperación. No aporta nada al CLI (el CLI no emite exportaciones).
+Costo del original: sobre el motor de idempotencia/reserva, el cliente SOAP y WSAA y la derivación de importes, es un servicio SOAP más (~1700 líneas TS) más una capa de emisión propia (~2000 líneas TS) con su propia lógica de reservas/recuperación. No aporta nada al CLI (el CLI no emite exportaciones).
+
+### WSFEX en el port (Fase 13)
+
+Los números de línea son del original, con la convención del resto del documento (`wsfex.ts`, `issuance-wsfex.ts`, `vouchers.ts` bajo `services/`). Los tests del original no traen XML: los requests se fijan con snapshots Verify revisados a mano contra los objetos de esos tests, y la mayúscula de cada elemento se copia literal del código (`Cbte_tipo` en `FEXGetCMP`).
+
+**Perfil del servicio.** `ArcaService.Wsfex`; SOAP 1.1; namespace `http://ar.gov.afip.dif.fexv1/`; SOAPAction = esa base + operación; `Auth{Token, Sign, Cuit}` como primer hijo del cuerpo; id de WSAA `wsfex` con ticket propio; autenticación rechazada por `1000` (token inválido) y `1001` (sin relación) (`internal/authentication.ts:38-52`). WSFEX siempre está activo (`ArcaClient.Wsfex`), como en el original (`config.ts:193-202`). TLS por defecto de .NET (D3). Sin reintentos de transporte; se conserva el único reintento con ticket nuevo tras un error de autenticación.
+
+**Mapeo de la API pública** (mismos nombres que el original, por sobrecarga del tipo de request; resultados propios):
+
+| Original | Port |
+|---|---|
+| `issue(input con export)` (`issuance-wsfex.ts:100`) | `IssueAsync(ExportIssueRequest, IssueOptions?, ct)` → `ExportIssueResult` |
+| `issueCreditNote` / `issueDebitNote` con `for` de exportación | `IssueCreditNoteAsync(ExportCreditNoteRequest)` / `IssueDebitNoteAsync(ExportDebitNoteRequest)` → `ExportIssueResult` |
+| `preview` y vistas previas de notas | `Preview(ExportIssueRequest)` (síncrono, sin I/O) y `PreviewCreditNoteAsync` / `PreviewDebitNoteAsync` (leen el original) → `ExportPreview` |
+| `recover` con una reserva `wsfex` (`vouchers.ts:522-526`) | `RecoverExportAsync(key, RecoverOptions?, ct)` (nuevo nombre) |
+| `lookup` con tipo 19/20/21 | `LookupExportAsync(coordinates, LookupOptions?, ct)` → `ExportVoucherSummary?` (nuevo nombre) |
+| `lastAuthorized` con tipo 19/20/21 | `LastAuthorizedAsync` enruta solo por tipo de comprobante a `FEXGetLast_CMP` |
+| `wsfex.*` (`WsfexService`) | `ArcaClient.Wsfex` (`WsfexClient`): `AuthorizeAsync`, `GetLastRequestIdAsync`, `GetLastVoucherNumberAsync`, `LookupVoucherAsync`, `GetSalesPointsAsync`, `Get{Countries,CountryTaxIds,Currencies,Incoterms,Units,Languages,VoucherTypes,ExportTypes,Activities}Async`, `GetExchangeRateAsync`, `CheckPermitAsync` |
+
+El resultado de `RecoverAsync` y `LookupAsync` del original es una unión; aquí `RecoverAsync` con la clave de una exportación y `LookupAsync` con un tipo 19/20/21 lanzan `ArcaValidationException` y el mensaje nombra el método de exportación; los cruzados al revés también (`IdempotencyMismatch` para claves, `voucher.voucherType` para tipos).
+
+**Claves y registros del store.** La reserva usa la misma clave que la emisión local, `arca:v1:attempt:{env}:{taxId}:{key}`, con un registro `v: 2` y `service: "wsfex"`: `operation`, `representedTaxId?`, `salesPoint`, `voucherType`, `number`, `requestId`, `inputHash`, `sent` (con la forma de `WsfexVoucher`) y `createdAt`; está en `StoreJsonContext` (AOT, sin reflexión). El marcador de id es `arca:v1:wsfex:request-id:{env}:{issuer}` con `{"v":1,"id":N}` y el lock `arca:v1:lock:wsfex:{env}:{issuer}`. Los lectores de WSFE rechazan un registro `wsfex` con `ARCA_INPUT_IDEMPOTENCY_MISMATCH` (`vouchers.ts:1497-1506`); las huellas locales no cambian y la de exportación se calcula sobre el `ExportIssueRequest` antes de derivar, en una forma canónica propia. Sin store, el lock y el marcador son de todo el proceso (clave por entorno y emisor), así que dos clientes del mismo CUIT en un proceso se serializan.
+
+**Máquina de estados (resumen).**
+
+1. Se validan las opciones (`Service` y `Number` no se admiten) y se deriva y valida el comprobante, incluida la ventana de fechas, antes de cualquier I/O de escritura. Una repetición con clave no deriva ni valida la ventana: reenvía lo guardado.
+2. Lock por emisor (`RepresentedTaxId` o el CUIT del cliente). Adentro: número = último de `FEXGetLast_CMP` + 1 (tope 99.999.999); id de request = max(último id de `FEXGetLast_ID`, marcador) + 1, que se persiste en el marcador antes de reservar (`issuance-wsfex.ts:670-674`: el id es del CUIT, no del punto de venta). Un marcador ilegible se conserva y detiene la emisión.
+3. Con clave: reserva atómica (`AddAsync`) de número e id con la huella del input; si perdió la carrera, repite lo que guardó el ganador. Misma clave con otra operación, otra huella u otro representado: `IdempotencyMismatch`.
+4. Se envía `FEXAuthorize` una sola vez (reproceso = ARCA contesta un id ya usado con la respuesta guardada). Un rechazo de autenticación se reenvía una vez con ticket nuevo.
+5. Cuándo se confía en una autorización directa: solo si no es un reproceso, el número es el reservado y el eco (id, punto de venta, tipo, número y fecha, los que vengan) coincide. Un rechazo se devuelve como `Rejected`, salvo el error 1535 (número fuera de secuencia), que se consulta.
+6. En cualquier otro caso se consulta el número con `FEXGetCMP` (falla o cancelación: `Indeterminate`). El comprobante hallado es el enviado solo si trae el mismo id, la misma identidad fiscal (canónica: texto recortado y con LF, decimales sin ceros finales, `Incoterms_Ds` "0" como vacío, comprobantes asociados por tipo, punto de venta y número) y `Resultado` `A` con CAE y vencimiento: `Authorized` con `Recovery`. Otro id o otros campos: `Conflict`. Sin comprobante: `Rejected` si hubo rechazo, si no `Indeterminate` con `NotFound`.
+7. Colisión de id (solo en un envío nuevo): si ARCA contesta un reproceso y el número consultado no existe, el id ya era de otro comprobante; se toma un id nuevo, se actualiza la reserva y se reenvía una sola vez; una segunda colisión es `ArcaConfigurationException`.
+8. `RecoverExportAsync` toma el mismo lock, relee la reserva adentro y solo consulta el número (con un intento vacío); nunca envía ni toma número o id, y nunca devuelve `Rejected`.
+
+**Qué hereda una nota de su original** (`deriveExportNote`, `issuance-wsfex.ts:432`): el original debe estar autorizado; la nota de crédito apunta a 19 o 20 y la de débito a 19, y el comprobante asociado es siempre el original. Hereda receptor, tipo de exportación, moneda y cotización (se puede fijar otra, salvo en servicios), idioma (inglés o portugués se conservan; cualquier otro pasa a español) e incoterms. Toma del pedido las líneas, el punto de venta (por defecto el del original), la fecha, la cotización y las observaciones. No lleva forma de pago, permisos, fecha de pago ni detalle de incoterms. Las notas de servicios no fijan cotización ni pueden ser anteriores al original, y se exige exactamente uno entre ítems y `All`. El original se lee dentro de la preparación y una repetición con clave no lo vuelve a leer.
+
+**Desvíos respecto del original.**
+
+- Entradas tipadas: fechas `DateOnly`, banderas `bool`, cotización, cantidad, precio unitario y descuento `decimal`, importes en centavos `long`; un importe de ARCA que no cae en centavos enteros lanza `ArcaInvalidSoapResponseException`; un `ErrCode` no numérico queda con código 0. Los casos que solo fallaban por un string o número mal formado no pueden ocurrir.
+- `Motivos_Obs` va en `WsfexVoucherInfo.ObservationReasons`; no hay respuesta cruda (`raw`/`rawResponse`), así que la evidencia de un resultado es el propio `WsfexAuthorizationOutcome`. `LookupVoucherAsync` devuelve `null` si no existe.
+- `Rejected.Result` es el resultado informado (el original fuerza "R"). El `id` del original se llama `requestId` en los errores de validación.
+- La cancelación del llamador se propaga en `AuthorizeAsync` crudo. En la emisión, cancelar antes del primer envío lanza `OperationCanceledException` (el original devuelve indeterminado abortado) y después del envío da `Indeterminate` con consulta `Aborted`.
+- `CaeExpiry` es `DateOnly` y un vencimiento ilegible cuenta como ausente (aprobación incompleta). `EchoMatches` también compara la fecha del eco; una diferencia solo deriva a la consulta.
+- Ventana de fechas: `GetDateWindow` y `VoucherDateWindow.For` aceptan 19/20/21 (hoy ±5 días; con servicios el tope es fin de mes). Con tipo de exportación y `service = Wsmtxca` la ventana lanza por `service`, pero un `Wsfe` explícito se acepta en silencio. La vista previa también valida la ventana, como el original.
+- Los enums del registro siguen la convención de C#; `sent` tiene la forma de `WsfexVoucher`.
+- Notas: `Items?` más `bool All` con el chequeo de "exactamente uno" en ejecución (sin ninguno da error, nunca acredita todo); un `For.VoucherType` que no es de exportación se rechaza de entrada con `for.voucherType` (en el original ese input va al camino local); `LookupOptions.Service` distinto del valor por defecto se rechaza en las vistas previas.
+- `ExportPreview.VoucherClass` es el string `"E"` (el enum `VoucherClass` es A/B/C); `Preview(ExportIssueRequest)` no recibe opciones.
+- `GetLastVoucherNumberAsync` conserva el nombre del original.
+- Omitidos por no tener equivalente con tipos: normalización de fechas ISO y fechas inválidas, `permitExists` "X", punto de venta o importes fraccionarios, claves desconocidas (`issuer`), `all: false` o `all` de otro tipo, el rechazo de `service: "wsfe"` en la ventana, `describeVoucherType(19/20/21)` (`VoucherTypeInfo` usa el enum A/B/C) y todo lo atado a `rawResponse`.
+
+**Pendiente de confirmar en homologación.** Nada de WSFEX se corrió contra ARCA todavía (`WsfexHomologationTests` está listo y solo corre con `ARCA_INTEGRATION=1` y `ARCA_EXPORT_SALES_POINT`):
+
+- La ruta `wsfexv1` y el handshake TLS con la configuración por defecto de .NET (la lectura `GetSalesPointsAsync` del test lo prueba).
+- Cómo informa ARCA `Permiso_existente` en servicios al consultar el comprobante: una diferencia con lo enviado daría `Conflict` al recuperar.
+- El eco de `Cmps_asoc` y `Permiso_existente` de una nota, de los que depende el `Conflict` en la recuperación de una nota.
+- El código de unidad (`Unit`) y el país de las líneas de ejemplo y de los tests (7 y 203): hay que confirmarlos con `GetUnitsAsync` y `GetCountriesAsync` del entorno.
+- La cotización de homologación: el test de emisión toma la de `GetExchangeRateAsync("DOL")` porque ARCA compara la enviada con la suya.
 
 ## Dudas (Parte 5)
 
@@ -2720,6 +2777,6 @@ Costo estimado de incluirlo más tarde: depende de que existan antes el motor de
 - DUDA: `check` usa un `toEnvironment` local (solo `test`/`production`) pero `chosenEnvironment` puede ser otro string (p.ej. `prod`); en ese caso el discovery busca ambos pares y luego `assertArcaClientConfig` falla con un mensaje que contiene "environment", mapeado a "Falta el entorno." (no a "entorno inválido"). No se verificó con un test; podría ser un mensaje mejorable en el port.
 - DUDA: `discoverArcaClientConfig` (usado por `check`) lee `process.env` además de `io.env`; en el port conviene unificar. No está claro si algún test depende del fallback a `process.env`.
 - DUDA: la emisión `issue` del CLI imprime un snippet TypeScript (`arca.issue({...})`); no se definió qué snippet equivalente mostrar en C# (el brief pide no escribir C# acá).
-- DUDA: no se midió el alcance exacto de `WsfexVoucherInput`/`ExportIssueInput` (campos `:66-114` y `:100-138`); el inventario de WSFEX es de firmas y propósito, no de campos. Falta decidir si WSFEX entra en alguna fase futura y, de ser así, hacer entonces el mapeo campo a campo.
+- DUDA: no se midió el alcance exacto de `WsfexVoucherInput`/`ExportIssueInput` (campos `:66-114` y `:100-138`); el inventario de WSFEX es de firmas y propósito, no de campos. Resuelta en la Fase 13: WSFEX entró al port (D8) y el mapeo campo a campo está en el código y en los tests (`WsfexVoucher`, `ExportIssueRequest`).
 
 
