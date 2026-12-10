@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
 using AwesomeAssertions;
 using Facturas.Net.Internal;
 
@@ -70,16 +73,41 @@ public class RedactionTests
         result.Should().NotBeEmpty();
     }
 
-    [Fact]
-    public void Redact_LargeBodyWithUnclosedLiteralElements_IsBoundedBeforeScanning()
+    [Theory]
+    [InlineData("<Token>a<b>c</b>d</Token>tail", "<Token>[REDACTED]</Token>tail")]
+    [InlineData("<Token><![CDATA[secret]]></Token>", "<Token>[REDACTED]</Token>")]
+    [InlineData("<a:Token>x</b:Token>y<z/></a:Token>", "<a:Token>[REDACTED]</a:Token>")]
+    [InlineData("<Sign>a<Token>b</Token>c</Sign>d", "<Sign>[REDACTED]</Sign>d")]
+    [InlineData("<Token>a<x/><Sign>b<y/></Sign>", "<Token>[REDACTED]<x/><Sign>[REDACTED]</Sign>")]
+    [InlineData("<Token:Sign>a<b/>c</Token>", "<Token>[REDACTED]</Token>")]
+    public void Redact_ElementWithMarkupInItsValue_IsRedactedUpToItsOwnClosingTag(string input, string expected)
     {
-        var input = string.Concat(Enumerable.Repeat("<token>", 131_072 / "<token>".Length));
+        ArcaRedaction.Redact(input).Should().Be(expected);
+    }
 
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        var result = ArcaRedaction.Redact(input);
-        watch.Stop();
+    [Fact]
+    public void Redact_ValueCutByTheScanBound_IsStillRedacted()
+    {
+        var input = $"<Token>{new string('x', 131_072)}</Token>tail";
 
-        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1));
+        ArcaRedaction.Redact(input).Should().Be("<Token>[REDACTED]");
+    }
+
+    // Costo relativo y no un tope de reloj: los dos cuerpos se miden en la misma máquina y en el mismo momento, así que el resultado no depende de
+    // la velocidad del runner. Emparejar cada apertura recorriendo el resto del texto cuesta unas 200 veces más que el cuerpo con elementos cerrados.
+    [Theory]
+    [InlineData("<token>", "")]
+    [InlineData("<a:token>", "</b:token>")]
+    [InlineData("<p#:sign>", "")]
+    public void Redact_LargeBodyWithUnclosedLiteralElements_CostsLikeOneWithClosedElements(string element, string ending)
+    {
+        const int Length = 16_000;
+        var unclosed = Repeat(element, Length - ending.Length) + ending;
+        var closed = Repeat("<token>x</token>", Length);
+
+        var result = ArcaRedaction.Redact(unclosed);
+
+        BestTicks(unclosed).Should().BeLessThan(20 * BestTicks(closed));
         result.Should().HaveLength(ArcaRedaction.MaxPreviewLength);
     }
 
@@ -119,5 +147,31 @@ public class RedactionTests
         fault.Code.Should().Be("ARCA_SOAP_FAULT");
         invalid.ResponseBodyPreview.Should().Be("<Sign>[REDACTED]</Sign>");
         invalid.Code.Should().Be("ARCA_INVALID_SOAP_RESPONSE");
+    }
+
+    /// <summary>Repite <paramref name="element"/> hasta <paramref name="length"/> caracteres; cada <c>#</c> se reemplaza por el número de repetición.</summary>
+    private static string Repeat(string element, int length)
+    {
+        var body = new StringBuilder(length);
+        for (var i = 0; body.Length + element.Length <= length; i++)
+        {
+            body.Append(element.Replace("#", i.ToString("x4", CultureInfo.InvariantCulture), StringComparison.Ordinal));
+        }
+
+        return body.ToString();
+    }
+
+    /// <summary>La corrida más rápida de varias, para descartar el JIT, el recolector y el ruido de otros procesos.</summary>
+    private static long BestTicks(string input)
+    {
+        var best = long.MaxValue;
+        for (var run = 0; run < 7; run++)
+        {
+            var start = Stopwatch.GetTimestamp();
+            ArcaRedaction.Redact(input);
+            best = Math.Min(best, Stopwatch.GetTimestamp() - start);
+        }
+
+        return best;
     }
 }
