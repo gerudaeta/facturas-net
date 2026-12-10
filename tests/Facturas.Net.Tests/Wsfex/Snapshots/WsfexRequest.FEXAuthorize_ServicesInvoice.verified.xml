@@ -1,0 +1,35 @@
+﻿<soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <FEXAuthorize xmlns="http://ar.gov.afip.dif.fexv1/">
+      <Auth>
+        <Token>token</Token>
+        <Sign>sign</Sign>
+        <Cuit>20123456786</Cuit>
+      </Auth>
+      <Cmp>
+        <Id>42</Id>
+        <Cbte_Tipo>19</Cbte_Tipo>
+        <Punto_vta>3</Punto_vta>
+        <Cbte_nro>1</Cbte_nro>
+        <Tipo_expo>2</Tipo_expo>
+        <Permiso_existente></Permiso_existente>
+        <Dst_cmp>203</Dst_cmp>
+        <Cliente>Cliente</Cliente>
+        <Domicilio_cliente>Domicilio</Domicilio_cliente>
+        <Id_impositivo>X-1</Id_impositivo>
+        <Moneda_Id>DOL</Moneda_Id>
+        <CanMisMonExt>S</CanMisMonExt>
+        <Imp_total>100.00</Imp_total>
+        <Idioma_cbte>2</Idioma_cbte>
+        <Items>
+          <Item>
+            <Pro_ds>Servicio</Pro_ds>
+            <Pro_umed>99</Pro_umed>
+            <Pro_total_item>100.00</Pro_total_item>
+          </Item>
+        </Items>
+        <Fecha_pago>20261015</Fecha_pago>
+      </Cmp>
+    </FEXAuthorize>
+  </soap:Body>
+</soap:Envelope>

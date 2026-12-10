@@ -7,7 +7,7 @@ namespace Facturas.Net;
 
 /// <summary>
 /// Cliente crudo de WSFEXv1 (facturación electrónica de exportación, SOAP 1.1). Cada método corresponde a una operación del servicio y devuelve lo que
-/// informa ARCA. Las lecturas se recuperan una vez de un rechazo de autenticación (reintento con un ticket nuevo); los fallos de transporte nunca se reintentan.
+/// informa ARCA. Las lecturas se recuperan una vez de un rechazo de autenticación (reintento con un ticket nuevo); los fallos de transporte nunca se reintentan, y <see cref="AuthorizeAsync"/> tampoco.
 /// </summary>
 public sealed partial class WsfexClient
 {
@@ -35,6 +35,35 @@ public sealed partial class WsfexClient
         _transport = new SoapTransport(httpClient, options.Timeout, logger);
         _url = ArcaEndpoints.GetUrl(ArcaService.Wsfex, options.Environment!.Value);
         _taxId = long.Parse(options.TaxId, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Solicita el CAE de un comprobante (<c>FEXAuthorize</c>). Nunca se reintenta y no se recupera de errores de autenticación: reenviar el mismo
+    /// <paramref name="requestId"/> es seguro porque ARCA responde un id repetido con su registro (<see cref="WsfexAuthorizationOutcome.Reprocessed"/>).
+    /// Una respuesta de ARCA nunca se lanza: devuelve <see cref="WsfexAuthorizationOutcome.Authorized"/>, <see cref="WsfexAuthorizationOutcome.Rejected"/>
+    /// o <see cref="WsfexAuthorizationOutcome.Indeterminate"/>, con los fallos de transporte, de SOAP y de lectura como indeterminados.
+    /// </summary>
+    /// <param name="voucher">Contenido del comprobante; los importes van en centavos.</param>
+    /// <param name="requestId">Id del request (<c>Cmp.Id</c>), de 0 a 999.999.999.999.999.</param>
+    /// <param name="number">Número de comprobante, de 1 a 99.999.999.</param>
+    /// <param name="representedTaxId">CUIT representado para <c>Auth</c>; por defecto, el de la configuración.</param>
+    /// <param name="forceRefresh">Si es <see langword="true"/>, pide un ticket nuevo.</param>
+    /// <param name="cancellationToken">Cancelación del llamador; es lo único que se lanza después de validar.</param>
+    /// <returns>El resultado clasificado, con el eco de lo que ARCA dice haber autorizado.</returns>
+    /// <exception cref="ArcaValidationException">Si el comprobante no se puede serializar (no se llama a ARCA).</exception>
+    public async Task<WsfexAuthorizationOutcome> AuthorizeAsync(WsfexVoucher voucher, long requestId, long number, long? representedTaxId = null, bool forceRefresh = false, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(voucher);
+        var cmp = WsfexCmpBuilder.Build(voucher, requestId, number);
+        try
+        {
+            var result = await CallAsync(WsfexCmpBuilder.AuthorizeOperation, forceRefresh, [], [cmp], cancellationToken, representedTaxId).ConfigureAwait(false);
+            return WsfexAuthorizationClassifier.Classify(result);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            return WsfexAuthorizationClassifier.FromException(error);
+        }
     }
 
     /// <summary>Devuelve el id de request más alto que ARCA recibió para el CUIT (<c>FEXGetLast_ID</c>).</summary>

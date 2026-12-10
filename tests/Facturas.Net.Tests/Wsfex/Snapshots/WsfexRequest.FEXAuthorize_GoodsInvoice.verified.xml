@@ -1,0 +1,50 @@
+﻿<soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <FEXAuthorize xmlns="http://ar.gov.afip.dif.fexv1/">
+      <Auth>
+        <Token>token</Token>
+        <Sign>sign</Sign>
+        <Cuit>20123456786</Cuit>
+      </Auth>
+      <Cmp>
+        <Id>41</Id>
+        <Fecha_cbte>20261001</Fecha_cbte>
+        <Cbte_Tipo>19</Cbte_Tipo>
+        <Punto_vta>3</Punto_vta>
+        <Cbte_nro>7</Cbte_nro>
+        <Tipo_expo>1</Tipo_expo>
+        <Permiso_existente>S</Permiso_existente>
+        <Permisos>
+          <Permiso>
+            <Id_permiso>09052EC01006154G</Id_permiso>
+            <Dst_merc>203</Dst_merc>
+          </Permiso>
+        </Permisos>
+        <Dst_cmp>203</Dst_cmp>
+        <Cliente>Joao Da Silva</Cliente>
+        <Cuit_pais_cliente>50000000016</Cuit_pais_cliente>
+        <Domicilio_cliente>Rua 76 km 34.5 Alagoas</Domicilio_cliente>
+        <Moneda_Id>DOL</Moneda_Id>
+        <Moneda_ctz>1450.25</Moneda_ctz>
+        <Imp_total>500.00</Imp_total>
+        <Forma_pago>Contado</Forma_pago>
+        <Incoterms>FOB</Incoterms>
+        <Idioma_cbte>1</Idioma_cbte>
+        <Items>
+          <Item>
+            <Pro_ds>Producto</Pro_ds>
+            <Pro_qty>2</Pro_qty>
+            <Pro_umed>7</Pro_umed>
+            <Pro_precio_uni>250</Pro_precio_uni>
+            <Pro_total_item>500.00</Pro_total_item>
+          </Item>
+        </Items>
+        <Actividades>
+          <Actividad>
+            <Id>11211</Id>
+          </Actividad>
+        </Actividades>
+      </Cmp>
+    </FEXAuthorize>
+  </soap:Body>
+</soap:Envelope>

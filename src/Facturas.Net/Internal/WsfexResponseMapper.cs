@@ -211,7 +211,7 @@ internal static partial class WsfexResponseMapper
     }
 
     /// <summary><c>Motivos_Obs</c> es un C40 sin documentar: una lista de códigos numéricos son N observaciones; cualquier otro texto, una sola.</summary>
-    private static IReadOnlyList<ArcaFiscalIssue> Reasons(string? text)
+    internal static IReadOnlyList<ArcaFiscalIssue> Reasons(string? text, ArcaIssueCategory category = ArcaIssueCategory.Observation)
     {
         if (text is null)
         {
@@ -220,18 +220,18 @@ internal static partial class WsfexResponseMapper
 
         if (!CodeList().IsMatch(text))
         {
-            return [Observation(0, text)];
+            return [Observation(0, text, category)];
         }
 
         return [.. NonDigits().Split(text).Where(token => token.Length > 0).Select(token =>
         {
             var code = Parse(token, 0, int.MaxValue) is { } parsed ? (int)parsed : 0;
-            return Observation(code, code.ToString(CultureInfo.InvariantCulture));
+            return Observation(code, code.ToString(CultureInfo.InvariantCulture), category);
         })];
     }
 
-    private static ArcaFiscalIssue Observation(int code, string message) =>
-        new(code, message) { Source = ArcaIssueSource.Observation, Category = ArcaIssueCategory.Observation, ResultLevel = ArcaFiscalResultLevel.Header };
+    private static ArcaFiscalIssue Observation(int code, string message, ArcaIssueCategory category) =>
+        new(code, message) { Source = ArcaIssueSource.Observation, Category = category, ResultLevel = ArcaFiscalResultLevel.Header };
 
     // ARCA responde el código NAES como número, que pierde su cero inicial.
     private static string? ActivityId(string? text) =>
@@ -240,7 +240,7 @@ internal static partial class WsfexResponseMapper
     // Cuit_pais_cliente y Cbte_cuit son long obligatorios en el servicio: ARCA rellena 0.
     private static string? TaxId(string? text) => text is not null && text.All(char.IsAsciiDigit) && !text.All(c => c == '0') ? text : null;
 
-    private static bool? Flag(string? text) => text?.ToUpperInvariant() switch
+    internal static bool? Flag(string? text) => text?.ToUpperInvariant() switch
     {
         Yes => true,
         No => false,
@@ -259,18 +259,18 @@ internal static partial class WsfexResponseMapper
         container?.Elements().Where(e => e.Name.LocalName == rowName && e.HasElements) ?? [];
 
     // Un elemento sin hijos (por ejemplo xsi:nil) está ausente.
-    private static XElement? Record(XElement? element) => element is { HasElements: true } ? element : null;
+    internal static XElement? Record(XElement? element) => element is { HasElements: true } ? element : null;
 
-    private static XElement? Find(XElement? parent, string name) => parent is null ? null : SoapTransport.Child(parent, name);
+    internal static XElement? Find(XElement? parent, string name) => parent is null ? null : SoapTransport.Child(parent, name);
 
-    private static string? Text(XElement? parent, string name)
+    internal static string? Text(XElement? parent, string name)
     {
         var value = Find(parent, name)?.Value.Trim();
         return string.IsNullOrEmpty(value) ? null : value;
     }
 
     // Entero explícito: solo dígitos. Vacío, signos, fracciones y exponentes se rechazan.
-    private static long? Parse(string? text, long min, long max) =>
+    internal static long? Parse(string? text, long min, long max) =>
         long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value >= min && value <= max ? value : null;
 
     private static long Strict(XElement? element, string field, long min, long max) =>
@@ -300,7 +300,7 @@ internal static partial class WsfexResponseMapper
         throw new ArcaInvalidSoapResponseException($"Invalid WSFEX {field}");
     }
 
-    private static DateOnly? Date(string? text) =>
+    internal static DateOnly? Date(string? text) =>
         DateOnly.TryParseExact(text, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var value) ? value : null;
 
     [GeneratedRegex("^[0-9]+(\\.[0-9]+)?$")]
