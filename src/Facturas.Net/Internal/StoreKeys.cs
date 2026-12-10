@@ -23,5 +23,13 @@ internal static class StoreKeys
     internal static string SequenceLock(ArcaEnvironment environment, string ownerTaxId, int salesPoint, int voucherType) =>
         string.Create(CultureInfo.InvariantCulture, $"{Prefix}lock:sequence:{Name(environment)}:{ownerTaxId}:{salesPoint}:{voucherType}");
 
+    /// <summary>Marcador del último id de request que se reservó para WSFEX (<c>arca:v1:wsfex:request-id</c>).</summary>
+    internal static string WsfexRequestId(ArcaEnvironment environment, string ownerTaxId) =>
+        $"{Prefix}wsfex:request-id:{Name(environment)}:{ownerTaxId}";
+
+    /// <summary>Lock de WSFEX de un emisor: serializa la lectura de número e id, la reserva y el envío.</summary>
+    internal static string WsfexLock(ArcaEnvironment environment, string ownerTaxId) =>
+        $"{Prefix}lock:wsfex:{Name(environment)}:{ownerTaxId}";
+
     private static string Name(ArcaEnvironment environment) => environment.ToString().ToLowerInvariant();
 }

@@ -6,12 +6,13 @@ namespace Facturas.Net;
 
 /// <summary>
 /// Punto de entrada del SDK: expone el cliente crudo de WSFE (<see cref="Wsfe"/>) y el de WSMTXCA (<see cref="Wsmtxca"/>), el de WSFEX (<see cref="Wsfex"/>), el padrón (<see cref="Padron"/>), la vista previa de una emisión
-/// (<see cref="Preview(IssueRequest, IssuanceService)"/>), que no hace I/O, y la emisión (<see cref="IssueAsync"/>) con sus consultas.
+/// (<see cref="Preview(IssueRequest, IssuanceService)"/>), que no hace I/O, y la emisión (<see cref="IssueAsync(IssueRequest, IssueOptions?, CancellationToken)"/>) con sus consultas.
 /// </summary>
 public sealed class ArcaClient
 {
     private readonly TimeProvider _timeProvider;
     private readonly IssueEngine _engine;
+    private readonly ExportEngine _export;
 
     /// <summary>Crea el cliente. Valida <paramref name="options"/> (y recorta sus espacios).</summary>
     /// <param name="httpClient">Cliente HTTP con el que se llama a ARCA.</param>
@@ -28,6 +29,19 @@ public sealed class ArcaClient
         ILoggerFactory? loggerFactory = null,
         ITokenCache? tokenCache = null,
         IIdempotencyStore? store = null)
+        : this(httpClient, options, timeProvider, loggerFactory, tokenCache, store, localState: null)
+    {
+    }
+
+    // Costura interna: el estado en proceso del emisor sin store (lock y marcador de ids de WSFEX). Por defecto es compartido por todo el proceso; los tests pasan uno propio.
+    internal ArcaClient(
+        HttpClient httpClient,
+        ArcaOptions options,
+        TimeProvider? timeProvider,
+        ILoggerFactory? loggerFactory,
+        ITokenCache? tokenCache,
+        IIdempotencyStore? store,
+        IIdempotencyStore? localState)
     {
         ArgumentNullException.ThrowIfNull(httpClient);
         ArgumentNullException.ThrowIfNull(options);
@@ -39,6 +53,7 @@ public sealed class ArcaClient
         Wsfex = new WsfexClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsfexClient>());
         Padron = new PadronClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<PadronClient>());
         _engine = new IssueEngine(Wsfe, Wsmtxca, store, options.Environment!.Value, options.TaxId, _timeProvider, loggerFactory.CreateLogger<IssueEngine>());
+        _export = new ExportEngine(Wsfex, store, options.Environment!.Value, options.TaxId, _timeProvider, loggerFactory.CreateLogger<ExportEngine>(), localState);
     }
 
     /// <summary>Cliente crudo de WSFEv1.</summary>
@@ -125,7 +140,7 @@ public sealed class ArcaClient
 
     /// <summary>
     /// Resuelve una reserva durable consultando ARCA. <b>Nunca</b> emite: no envía <c>FECAESolicitar</c> ni asigna un número, solo lee el número reservado
-    /// con <c>FECompConsultar</c>. Toma el mismo lock de numeración que <see cref="IssueAsync"/> para no leer una reserva que otra llamada está reescribiendo.
+    /// con <c>FECompConsultar</c>. Toma el mismo lock de numeración que <see cref="IssueAsync(IssueRequest, IssueOptions?, CancellationToken)"/> para no leer una reserva que otra llamada está reescribiendo.
     /// </summary>
     /// <param name="idempotencyKey">Clave de idempotencia de la emisión (1 a 255 caracteres).</param>
     /// <param name="options">Opciones; por defecto, las del cliente.</param>
@@ -151,7 +166,10 @@ public sealed class ArcaClient
     public Task<VoucherSummary?> LookupAsync(VoucherCoordinates coordinates, LookupOptions? options = null, CancellationToken cancellationToken = default) =>
         _engine.LookupAsync(coordinates, options, cancellationToken);
 
-    /// <summary>Devuelve el número del último comprobante que ARCA autorizó para un punto de venta y un tipo.</summary>
+    /// <summary>
+    /// Devuelve el número del último comprobante que ARCA autorizó para un punto de venta y un tipo. Los tipos 19, 20 y 21 (exportación) se consultan
+    /// por WSFEX; el resto, por WSFE o WSMTXCA según <see cref="LookupOptions.Service"/>.
+    /// </summary>
     /// <param name="salesPoint">Punto de venta.</param>
     /// <param name="voucherType">Tipo de comprobante.</param>
     /// <param name="options">Opciones; por defecto, el CUIT del cliente.</param>
@@ -159,7 +177,57 @@ public sealed class ArcaClient
     /// <returns>El número, o 0 si nunca se autorizó uno.</returns>
     /// <exception cref="ArcaValidationException">Si el punto de venta, el tipo o las opciones son inválidos.</exception>
     public Task<long> LastAuthorizedAsync(int salesPoint, VoucherType voucherType, LookupOptions? options = null, CancellationToken cancellationToken = default) =>
-        _engine.LastAuthorizedAsync(salesPoint, voucherType, options, cancellationToken);
+        ExportEngine.IsExportType((int)voucherType)
+            ? _export.LastAuthorizedAsync(salesPoint, voucherType, options, cancellationToken)
+            : _engine.LastAuthorizedAsync(salesPoint, voucherType, options, cancellationToken);
+
+    /// <summary>
+    /// Emite una factura de exportación (tipo 19) por WSFEX. Valida y deriva el comprobante antes de cualquier llamada que escriba en ARCA, lee el
+    /// siguiente número y el siguiente id de request bajo un lock por emisor, envía <c>FEXAuthorize</c> una sola vez (salvo un único reenvío tras un
+    /// ticket rechazado) y, si la respuesta no es concluyente, la reconcilia consultando el número. Con <see cref="IssueOptions.IdempotencyKey"/> reserva
+    /// el id y el número en el store antes de enviar, así que repetir la llamada con la misma clave y el mismo pedido reenvía lo reservado y nunca
+    /// autoriza dos veces.
+    /// </summary>
+    /// <param name="request">Pedido de factura E.</param>
+    /// <param name="options">Opciones; <see cref="IssueOptions.Service"/> y <see cref="IssueOptions.Number"/> no se admiten en exportación.</param>
+    /// <param name="cancellationToken">
+    /// Cancelación. Antes de despachar <c>FEXAuthorize</c> lanza <see cref="OperationCanceledException"/> y no envía nada; después de despacharlo el
+    /// resultado es <see cref="ExportIssueResult.Indeterminate"/> con consulta <see cref="IndeterminateLookup.Aborted"/>.
+    /// </param>
+    /// <returns>El resultado fiscal: autorizado, rechazado, indeterminado o conflicto. Los resultados se devuelven, no se lanzan.</returns>
+    /// <exception cref="ArcaValidationException">Si el pedido o las opciones son inválidos, o la clave se reusó con otro pedido o para una emisión doméstica.</exception>
+    /// <exception cref="ArcaConfigurationException">Si hay clave pero no store, el store falla o tiene un registro corrupto, o los ids de request se agotaron.</exception>
+    /// <exception cref="ArcaLockTimeoutException">Si el lock del emisor siguió tomado más allá del tiempo de espera.</exception>
+    public Task<ExportIssueResult> IssueAsync(ExportIssueRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
+        _export.IssueAsync(request, options, cancellationToken);
+
+    /// <summary>
+    /// Resuelve la reserva de una factura de exportación consultando ARCA. <b>Nunca</b> emite: no envía <c>FEXAuthorize</c> ni toma un número o un id,
+    /// solo lee el número reservado con <c>FEXGetCMP</c>. Toma el mismo lock de emisor que <see cref="IssueAsync(ExportIssueRequest, IssueOptions?, CancellationToken)"/>.
+    /// </summary>
+    /// <param name="idempotencyKey">Clave de idempotencia de la emisión (1 a 255 caracteres).</param>
+    /// <param name="options">Opciones; por defecto, las del cliente.</param>
+    /// <param name="cancellationToken">Cancelación; solo corta la espera del lock y la consulta.</param>
+    /// <returns>
+    /// <see cref="ExportIssueResult.Authorized"/> (con <see cref="ExportIssueResult.Authorized.RecoveredByMatch"/>) si el comprobante del número es el de la reserva;
+    /// <see cref="ExportIssueResult.Conflict"/> si es otro; <see cref="ExportIssueResult.Indeterminate"/> si el número está vacío o la consulta falló.
+    /// Nunca devuelve <see cref="ExportIssueResult.Rejected"/>.
+    /// </returns>
+    /// <exception cref="ArcaValidationException">Si la clave u opciones son inválidas, no existe la reserva, pertenece a otro contribuyente representado o es de una emisión doméstica (use <see cref="RecoverAsync"/>).</exception>
+    /// <exception cref="ArcaConfigurationException">Si no hay store, o el store falla o tiene un registro corrupto.</exception>
+    /// <exception cref="ArcaLockTimeoutException">Si el lock del emisor siguió tomado más allá del tiempo de espera.</exception>
+    public Task<ExportIssueResult> RecoverExportAsync(string idempotencyKey, RecoverOptions? options = null, CancellationToken cancellationToken = default) =>
+        _export.RecoverAsync(idempotencyKey, options, cancellationToken);
+
+    /// <summary>Consulta un comprobante de exportación (<c>FEXGetCMP</c>); los tipos domésticos se consultan con <see cref="LookupAsync"/>.</summary>
+    /// <param name="coordinates">Punto de venta, tipo (19, 20 o 21) y número.</param>
+    /// <param name="options">Opciones; por defecto, el CUIT del cliente.</param>
+    /// <param name="cancellationToken">Cancelación del llamador.</param>
+    /// <returns>El comprobante, o <see langword="null"/> si ARCA no lo tiene.</returns>
+    /// <exception cref="ArcaValidationException">Si las coordenadas o las opciones son inválidas, o el tipo no es de exportación.</exception>
+    /// <exception cref="ArcaServiceException">Si ARCA informa errores o responde otras coordenadas.</exception>
+    public Task<ExportVoucherSummary?> LookupExportAsync(VoucherCoordinates coordinates, LookupOptions? options = null, CancellationToken cancellationToken = default) =>
+        _export.LookupAsync(coordinates, options, cancellationToken);
 
     /// <summary>
     /// Emite una nota de crédito sobre uno o varios comprobantes autorizados. Lee cada original una sola vez, antes de numerar y de escribir en ARCA, y
@@ -168,7 +236,7 @@ public sealed class ArcaClient
     /// </summary>
     /// <param name="request">La nota: originales y qué acredita.</param>
     /// <param name="options">Opciones; por defecto, sin clave.</param>
-    /// <param name="cancellationToken">Cancelación; mismo contrato que <see cref="IssueAsync"/>.</param>
+    /// <param name="cancellationToken">Cancelación; mismo contrato que <see cref="IssueAsync(IssueRequest, IssueOptions?, CancellationToken)"/>.</param>
     /// <returns>El resultado fiscal: autorizado, rechazado, indeterminado o conflicto.</returns>
     /// <exception cref="ArcaValidationException">Si el pedido es inválido, un original no existe o no admite la nota, o la clave se reusó con otro pedido.</exception>
     /// <exception cref="ArcaConfigurationException">Si hay clave pero no store, o el store falla.</exception>
@@ -178,7 +246,7 @@ public sealed class ArcaClient
     /// <summary>Emite una nota de crédito asociada a un período: se deriva como una factura, sin consultar ningún original ni tope de importe.</summary>
     /// <param name="request">La factura de la que se deriva y el período asociado.</param>
     /// <param name="options">Opciones; por defecto, sin clave.</param>
-    /// <param name="cancellationToken">Cancelación; mismo contrato que <see cref="IssueAsync"/>.</param>
+    /// <param name="cancellationToken">Cancelación; mismo contrato que <see cref="IssueAsync(IssueRequest, IssueOptions?, CancellationToken)"/>.</param>
     /// <returns>El resultado fiscal.</returns>
     /// <exception cref="ArcaValidationException">Si el pedido es inválido.</exception>
     public Task<IssueResult> IssueCreditNoteAsync(PeriodNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
@@ -190,7 +258,7 @@ public sealed class ArcaClient
     /// </summary>
     /// <param name="request">La nota: originales y qué debita.</param>
     /// <param name="options">Opciones; por defecto, sin clave.</param>
-    /// <param name="cancellationToken">Cancelación; mismo contrato que <see cref="IssueAsync"/>.</param>
+    /// <param name="cancellationToken">Cancelación; mismo contrato que <see cref="IssueAsync(IssueRequest, IssueOptions?, CancellationToken)"/>.</param>
     /// <returns>El resultado fiscal.</returns>
     /// <exception cref="ArcaValidationException">Si el pedido es inválido, un original no existe o no admite la nota, o la clave se reusó con otro pedido.</exception>
     /// <exception cref="ArcaConfigurationException">Si hay clave pero no store, o el store falla.</exception>
@@ -200,7 +268,7 @@ public sealed class ArcaClient
     /// <summary>Emite una nota de débito asociada a un período, sin consultar ningún original.</summary>
     /// <param name="request">La factura de la que se deriva y el período asociado.</param>
     /// <param name="options">Opciones; por defecto, sin clave.</param>
-    /// <param name="cancellationToken">Cancelación; mismo contrato que <see cref="IssueAsync"/>.</param>
+    /// <param name="cancellationToken">Cancelación; mismo contrato que <see cref="IssueAsync(IssueRequest, IssueOptions?, CancellationToken)"/>.</param>
     /// <returns>El resultado fiscal.</returns>
     /// <exception cref="ArcaValidationException">Si el pedido es inválido.</exception>
     public Task<IssueResult> IssueDebitNoteAsync(PeriodNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>

@@ -1,6 +1,6 @@
 namespace Facturas.Net;
 
-/// <summary>Opciones de una emisión (<see cref="ArcaClient.IssueAsync"/>).</summary>
+/// <summary>Opciones de una emisión (<see cref="ArcaClient.IssueAsync(IssueRequest, IssueOptions?, CancellationToken)"/>).</summary>
 public sealed record IssueOptions
 {
     /// <summary>

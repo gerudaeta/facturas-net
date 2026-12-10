@@ -40,4 +40,6 @@ internal sealed class StrictEnumConverter<T> : JsonConverter<T>
 [JsonSerializable(typeof(AttemptRecord))]
 [JsonSerializable(typeof(SequenceRecord))]
 [JsonSerializable(typeof(SettledRecord))]
+[JsonSerializable(typeof(ExportAttemptRecord))]
+[JsonSerializable(typeof(RequestIdMarker))]
 internal sealed partial class StoreJsonContext : JsonSerializerContext;

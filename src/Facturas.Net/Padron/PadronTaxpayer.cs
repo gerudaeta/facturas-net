@@ -57,7 +57,7 @@ public sealed record PadronTaxpayer(
     IReadOnlyList<string> Errors)
 {
     /// <summary>
-    /// Arma el receptor para <see cref="ArcaClient.IssueAsync"/> con el camino con nombre: <see cref="Receiver.Registered"/> para
+    /// Arma el receptor para <see cref="ArcaClient.IssueAsync(IssueRequest, IssueOptions?, CancellationToken)"/> con el camino con nombre: <see cref="Receiver.Registered"/> para
     /// inscripto, monotributo, exento y no alcanzado, o <see cref="Receiver.FinalConsumerWithCuit"/> para consumidor final.
     /// </summary>
     /// <returns>El receptor, o <see langword="null"/> si <see cref="Condition"/> es indeterminada o el CUIT no es numérico.</returns>

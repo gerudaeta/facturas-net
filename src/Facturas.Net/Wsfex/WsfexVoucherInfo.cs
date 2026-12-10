@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Facturas.Net;
 
 /// <summary>Permiso de embarque de un comprobante de exportación.</summary>
@@ -10,7 +12,7 @@ public sealed record WsfexPermit(string Id, int Destination);
 /// <param name="SalesPoint">Punto de venta.</param>
 /// <param name="Number">Número de comprobante.</param>
 /// <param name="IssuerTaxId">CUIT del emisor del comprobante asociado; <see langword="null"/> si ARCA informó 0 o no lo informó.</param>
-public sealed record WsfexAssociatedVoucher(int VoucherType, int SalesPoint, long Number, string? IssuerTaxId);
+public sealed record WsfexAssociatedVoucher(int VoucherType, int SalesPoint, long Number, [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? IssuerTaxId);
 
 /// <summary>Actividad económica de un comprobante de exportación.</summary>
 /// <param name="Id">Código de actividad de 6 dígitos (con su cero inicial), como lo devuelve <see cref="WsfexClient.GetActivitiesAsync"/>.</param>
