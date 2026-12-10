@@ -30,7 +30,6 @@ internal static partial class InitCommand
     private const string DefaultCommonName = "facturas";
     private const string MissingTaxId = "Falta el CUIT. Pasá --cuit 20123456786 o ejecutá init en una terminal.";
     private const string MissingEnvironment = "Falta el entorno. Pasá --env test o --env production.";
-    private const UnixFileMode KeyFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
     private static readonly string[] _gitignorePatterns = ["arca-*.key", "arca-*.crt"];
 
     [GeneratedRegex("[^A-Za-z0-9]")]
@@ -230,25 +229,9 @@ internal static partial class InitCommand
         return CredentialFiles.ToEnvironment(answer.ToLowerInvariant());
     }
 
-    /// <summary>Escribe la clave con 0600 desde la creación (y la ajusta si ya existía con otros permisos).</summary>
-    private static async Task WritePrivateKeyAsync(string path, string pem, CancellationToken cancellationToken)
-    {
-        var options = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write, Share = FileShare.None };
-        if (!OperatingSystem.IsWindows())
-        {
-            options.UnixCreateMode = KeyFileMode;
-        }
-
-        await using (var stream = new FileStream(path, options))
-        {
-            await stream.WriteAsync(new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(pem), cancellationToken);
-        }
-
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(path, KeyFileMode);
-        }
-    }
+    /// <summary>Escribe la clave con 0600 desde la creación y reemplaza de forma atómica una clave existente.</summary>
+    private static Task WritePrivateKeyAsync(string path, string pem, CancellationToken cancellationToken) =>
+        PrivateFile.WriteAsync(path, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(pem), cancellationToken);
 
     /// <summary>Agrega los patrones de credenciales a un <c>.gitignore</c> existente. Idempotente.</summary>
     private static async Task<List<string>> AppendToGitignoreAsync(string directory, CancellationToken cancellationToken)

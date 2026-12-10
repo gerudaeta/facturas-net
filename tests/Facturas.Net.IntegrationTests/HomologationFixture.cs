@@ -16,6 +16,9 @@ internal static class HomologationFixture
     private const string Enabled = "1";
     private const string TestEnvironment = "test";
 
+    /// <summary>Una sola caché para toda la corrida: WSAA rechaza un segundo login del mismo certificado y servicio por unos minutos.</summary>
+    internal static readonly InMemoryTokenCache TokenCache = new();
+
     internal static ServiceProvider Require()
     {
         Assert.SkipUnless(Get(IntegrationVariable) == Enabled, $"Set {IntegrationVariable}=1 to run.");
@@ -31,6 +34,7 @@ internal static class HomologationFixture
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddEnvironmentVariables().Build());
         services.AddSingleton<IIdempotencyStore, InMemoryIdempotencyStore>();
+        services.AddSingleton<ITokenCache>(TokenCache);
         services.AddArcaClient();
         return services.BuildServiceProvider();
     }

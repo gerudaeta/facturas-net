@@ -74,6 +74,16 @@ public class StoreRecordsTests
     }
 
     [Fact]
+    public void Attempt_WithTributeWithoutDescription_RoundTrips()
+    {
+        var record = Attempt() with { Sent = Sent() with { Taxes = [new WsfeTax(2, null, 10_000, 3.5m, 350)] } };
+
+        var read = StoreRecords.ReadAttempt(StoreRecords.Serialize(record));
+
+        read.Sent.Taxes.Should().BeEquivalentTo(record.Sent.Taxes);
+    }
+
+    [Fact]
     public void Sequence_RoundTripsAndKeepsOptionalFields()
     {
         var open = new SequenceRecord { V = StoreRecords.CurrentVersion, Key = "inv-1", Number = 12, ClaimedAt = _now };

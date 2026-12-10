@@ -524,8 +524,8 @@ public sealed class IssueSequenceTests : IDisposable
         scripted.FailOnce(StoreOp.Set, k => k == IssueFixture.SequenceKey(), skip: 1);
         using var f = new IssueFixture(store: scripted);
         f.Arca.OnceReject(10015);
-        var act = () => f.Client.IssueAsync(IssueFixture.Request(), Opt("key1"), Ct);
-        await act.Should().ThrowAsync<ArcaConfigurationException>().WithMessage("ARCA store operation failed.");
+        // La falla es posterior a la respuesta de ARCA: el rechazo se devuelve igual.
+        (await f.Client.IssueAsync(IssueFixture.Request(), Opt("key1"), Ct)).Should().BeOfType<IssueResult.Rejected>();
         var lookups = f.Arca.CallCount(FakeArca.Query);
 
         var second = await f.Client.IssueAsync(IssueFixture.Request(), Opt("key2"), Ct);

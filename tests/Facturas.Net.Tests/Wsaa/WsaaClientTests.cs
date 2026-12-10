@@ -90,6 +90,31 @@ public class WsaaClientTests
         (await harness.Cache.GetAsync(harness.CacheKey("wsfe"), TestContext.Current.CancellationToken)).Should().Be(first);
     }
 
+    private sealed class FailingSetCache : ITokenCache
+    {
+        public ValueTask<WsaaTicket?> GetAsync(string key, CancellationToken cancellationToken) => new((WsaaTicket?)null);
+
+        public ValueTask SetAsync(string key, WsaaTicket ticket, CancellationToken cancellationToken) =>
+            throw new IOException("disk full");
+    }
+
+    [Fact]
+    public async Task GetTicketAsync_CacheWriteFails_ReportsConfigurationErrorButKeepsTheTicketInProcess()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var handler = FakeHttpHandler.Returning(LoginResponse(token: "secret-token", sign: "secret-sign"));
+        var harness = new Harness(handler, new FailingSetCache());
+
+        var first = () => harness.Client.GetTicketAsync(ArcaService.Wsfe, cancellationToken: ct);
+        var error = (await first.Should().ThrowAsync<ArcaConfigurationException>()).Which;
+        var second = await harness.Client.GetTicketAsync(ArcaService.Wsfe, cancellationToken: ct);
+
+        error.InnerException.Should().BeOfType<IOException>();
+        error.Message.Should().NotContain("secret-token").And.NotContain("secret-sign");
+        second.Token.Should().Be("secret-token");
+        handler.Requests.Should().ContainSingle();
+    }
+
     [Fact]
     public async Task GetTicketAsync_WsaaService_Throws()
     {

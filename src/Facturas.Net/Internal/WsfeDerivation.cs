@@ -35,7 +35,7 @@ internal static class WsfeDerivation
 
     /// <summary>Deriva el comprobante.</summary>
     /// <param name="request">Pedido de emisión.</param>
-    /// <param name="today">Hoy en la zona fiscal (<see cref="FiscalClock.Today"/>); es la fecha por defecto.</param>
+    /// <param name="today">Hoy en la zona fiscal (<see cref="FiscalClock.Today(TimeProvider)"/>); es la fecha por defecto.</param>
     /// <exception cref="ArcaValidationException">El input es inválido.</exception>
     /// <exception cref="ArcaInvariantException">El comprobante derivado no supera la validación de WSFE (defecto del SDK).</exception>
     internal static DerivedInvoice Derive(IssueRequest request, DateOnly today)

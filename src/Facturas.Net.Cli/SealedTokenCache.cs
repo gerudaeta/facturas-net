@@ -31,7 +31,6 @@ internal sealed class SealedTokenCache : ITokenCache
     private const string SignField = "sign";
     private const string ExpiresField = "expiresAt";
     private const UnixFileMode DirectoryMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
-    private const UnixFileMode FileUnixMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
     /// <summary>Igual margen que <see cref="WsaaClient"/>: un ticket que está por vencer no cuenta como reusado.</summary>
     private static readonly TimeSpan _margin = TimeSpan.FromSeconds(60);
@@ -82,28 +81,7 @@ internal sealed class SealedTokenCache : ITokenCache
     public async ValueTask SetAsync(string key, WsaaTicket ticket, CancellationToken cancellationToken)
     {
         CreateDirectory();
-        var path = PathOf(key);
-        var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            var options = new FileStreamOptions { Mode = System.IO.FileMode.CreateNew, Access = FileAccess.Write };
-            if (!OperatingSystem.IsWindows())
-            {
-                options.UnixCreateMode = FileUnixMode;
-            }
-
-            var stream = new FileStream(temporary, options);
-            await using (stream.ConfigureAwait(false))
-            {
-                await stream.WriteAsync(Encoding.UTF8.GetBytes(Seal(ticket, key)), cancellationToken).ConfigureAwait(false);
-            }
-
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(temporary);
-        }
+        await PrivateFile.WriteAsync(PathOf(key), Encoding.UTF8.GetBytes(Seal(ticket, key)), cancellationToken).ConfigureAwait(false);
     }
 
     private string PathOf(string key) =>

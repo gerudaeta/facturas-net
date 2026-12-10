@@ -60,6 +60,17 @@ public sealed class IssueKeyedTests : IDisposable
         (await Store.GetAsync(IssueFixture.AttemptKey("sale"), Ct)).Should().Be(stored);
     }
 
+    [Fact]
+    public async Task Replay_WithATributeWithoutDescription_DoesNotThrow()
+    {
+        var request = IssueFixture.Request() with { Taxes = [new Tribute(2, 10_000, 3m, 300)] };
+        await _f.Client.IssueAsync(request, _sale, Ct);
+
+        var replay = await _f.Client.IssueAsync(request, _sale, Ct);
+
+        replay.Should().BeOfType<IssueResult.Authorized>();
+    }
+
     [Theory]
     [InlineData("mismatch")]
     [InlineData("incomplete")]
@@ -372,6 +383,106 @@ public sealed class IssueKeyedTests : IDisposable
         await act.Should().ThrowAsync<ArcaTransportException>();
         (await Store.GetAsync(IssueFixture.AttemptKey("sale"), Ct)).Should().BeNull();
         _f.Arca.CallCount(FakeArca.Authorize).Should().Be(0);
+    }
+
+    // ---- una falla del store después de la respuesta de ARCA no oculta el resultado fiscal ----
+
+    [Fact]
+    public async Task LockReleaseFailsAfterTheIssueCompleted_StillReturnsAuthorized()
+    {
+        using var f = new IssueFixture(store: new ReleaseFailingStore(new InMemoryIdempotencyStore()));
+
+        var result = await f.Client.IssueAsync(IssueFixture.Request(), _sale, Ct);
+
+        result.Should().BeOfType<IssueResult.Authorized>().Which.Voucher.Coordinates.Number.Should().Be(77);
+        f.Arca.CallCount(FakeArca.Authorize).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task SequenceMarkerWriteFailsAfterAuthorization_StillReturnsAuthorized_AndTheReplayRecoversByMatch()
+    {
+        var scripted = new ScriptedStore(new InMemoryIdempotencyStore());
+        // El marcador se escribe al reservar (1.ª vez) y al resolver tras la respuesta de ARCA (2.ª): la 2.ª falla.
+        scripted.FailOnce(StoreOp.Set, k => k == IssueFixture.SequenceKey(), skip: 1);
+        using var f = new IssueFixture(store: scripted);
+
+        var result = await f.Client.IssueAsync(IssueFixture.Request(), _sale, Ct);
+        var replay = await f.Client.IssueAsync(IssueFixture.Request(), _sale, Ct);
+
+        result.Should().BeOfType<IssueResult.Authorized>();
+        replay.Should().BeOfType<IssueResult.Authorized>().Which.RecoveredByMatch.Should().BeTrue();
+        f.Arca.CallCount(FakeArca.Authorize).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task SequenceMarkerWriteTimesOutAfterAuthorization_StillReturnsAuthorized()
+    {
+        var scripted = new ScriptedStore(new InMemoryIdempotencyStore());
+        // Una escritura posterior a la respuesta corre sin token del llamador: una cancelación ahí es un timeout del store, no del llamador.
+        scripted.FailOnce(StoreOp.Set, k => k == IssueFixture.SequenceKey(), skip: 1, failure: new TaskCanceledException("store timeout"));
+        using var f = new IssueFixture(store: scripted);
+
+        var result = await f.Client.IssueAsync(IssueFixture.Request(), _sale, Ct);
+
+        result.Should().BeOfType<IssueResult.Authorized>();
+    }
+
+    [Fact]
+    public async Task RejectionMarkWriteFailsAfterTheResponse_StillReturnsRejected()
+    {
+        var scripted = new ScriptedStore(new InMemoryIdempotencyStore());
+        scripted.FailOnce(StoreOp.Set, k => k == IssueFixture.AttemptKey("sale"));
+        using var f = new IssueFixture(store: scripted);
+        f.Arca.OnceReject(10015);
+
+        var result = await f.Client.IssueAsync(IssueFixture.Request(), _sale, Ct);
+
+        result.Should().BeOfType<IssueResult.Rejected>();
+    }
+
+    [Fact]
+    public async Task ConflictRecordWriteFailsAfterTheResponse_StillReturnsTheConflict()
+    {
+        var scripted = new ScriptedStore(new InMemoryIdempotencyStore());
+        scripted.FailOnce(StoreOp.Add, k => k == IssueFixture.SettledKey("sale-2"));
+        using var f = new IssueFixture(store: scripted);
+        (await f.Client.IssueAsync(IssueFixture.Request(), new IssueOptions { IdempotencyKey = "sale-1" }, Ct)).Should().BeOfType<IssueResult.Authorized>();
+        f.Arca.OnceStaleLast(76);
+
+        var outcome = await f.Client.IssueAsync(IssueFixture.Request(), new IssueOptions { IdempotencyKey = "sale-2" }, Ct);
+
+        outcome.Should().BeOfType<IssueResult.Conflict>().Which.Found.Number.Should().Be(77);
+    }
+
+    [Fact]
+    public async Task ReservationWriteFailsBeforeSending_StillThrowsAndNothingIsSent()
+    {
+        var scripted = new ScriptedStore(new InMemoryIdempotencyStore());
+        scripted.FailOnce(StoreOp.Add, k => k == IssueFixture.AttemptKey("sale"));
+        using var f = new IssueFixture(store: scripted);
+
+        var act = () => f.Client.IssueAsync(IssueFixture.Request(), _sale, Ct);
+
+        await act.Should().ThrowAsync<ArcaConfigurationException>().WithMessage("ARCA store operation failed.");
+        f.Arca.CallCount(FakeArca.Authorize).Should().Be(0);
+    }
+
+    // Ejecuta el lock completo y recién al liberarlo falla, como un store cuya conexión cae después de la acción.
+    private sealed class ReleaseFailingStore(IIdempotencyStore inner) : IIdempotencyStore
+    {
+        public Task<string?> GetAsync(string key, CancellationToken cancellationToken = default) => inner.GetAsync(key, cancellationToken);
+
+        public Task SetAsync(string key, string value, CancellationToken cancellationToken = default) => inner.SetAsync(key, value, cancellationToken);
+
+        public Task<bool> AddAsync(string key, string value, CancellationToken cancellationToken = default) => inner.AddAsync(key, value, cancellationToken);
+
+        public Task DeleteAsync(string key, CancellationToken cancellationToken = default) => inner.DeleteAsync(key, cancellationToken);
+
+        public async Task<T> WithLockAsync<T>(string key, Func<CancellationToken, Task<T>> action, CancellationToken cancellationToken = default)
+        {
+            await inner.WithLockAsync(key, action, cancellationToken);
+            throw new IOException("lock release failed");
+        }
     }
 
     [Fact]

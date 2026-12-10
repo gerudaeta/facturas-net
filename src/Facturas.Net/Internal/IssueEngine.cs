@@ -109,6 +109,7 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, WsmtxcaClient wsmtxca
                 var barrier = await RunSequenceBarrierAsync(keyStore, call, prepared, token).ConfigureAwait(false);
                 return barrier.Blocked ?? await ClaimAsync(keyStore, call, prepared, barrier.Reserved, token).ConfigureAwait(false);
             },
+            logger,
             cancellationToken).ConfigureAwait(false);
     }
 

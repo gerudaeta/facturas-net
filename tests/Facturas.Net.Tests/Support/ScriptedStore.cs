@@ -37,11 +37,11 @@ internal sealed class ScriptedStore(IIdempotencyStore inner) : IIdempotencyStore
     }
 
     /// <summary>La próxima operación que coincida (tras saltear <paramref name="skip"/>) falla sin llegar al store.</summary>
-    public void FailOnce(StoreOp op, Func<string, bool> match, int skip = 0)
+    public void FailOnce(StoreOp op, Func<string, bool> match, int skip = 0, Exception? failure = null)
     {
         lock (_gate)
         {
-            _rules.Add(new Rule(op, match, skip, After: false));
+            _rules.Add(new Rule(op, match, skip, After: false) { Failure = failure });
         }
     }
 
@@ -117,7 +117,7 @@ internal sealed class ScriptedStore(IIdempotencyStore inner) : IIdempotencyStore
 
         if (fired is { After: false })
         {
-            throw new InvalidOperationException("connection lost");
+            throw fired.Failure ?? new InvalidOperationException("connection lost");
         }
 
         after = fired is { After: true } ? () => throw new InvalidOperationException("process lost") : () => { };
@@ -126,5 +126,7 @@ internal sealed class ScriptedStore(IIdempotencyStore inner) : IIdempotencyStore
     private sealed record Rule(StoreOp Op, Func<string, bool> Match, int Skip, bool After)
     {
         public int Skipped { get; set; }
+
+        public Exception? Failure { get; init; }
     }
 }

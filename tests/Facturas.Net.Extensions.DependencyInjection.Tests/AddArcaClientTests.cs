@@ -7,6 +7,9 @@ namespace Facturas.Net.Extensions.DependencyInjection.Tests;
 
 public class AddArcaClientTests
 {
+    private const string EarlierCertificate = "-----BEGIN CERTIFICATE-----\nBBBB\n-----END CERTIFICATE-----";
+    private const string EarlierKey = "-----BEGIN PRIVATE KEY-----\nBBBB\n-----END PRIVATE KEY-----";
+
     private static Dictionary<string, string?> ValidSettings() => new()
     {
         [ArcaEnvironmentVariables.TaxId] = "20000000001",
@@ -42,6 +45,58 @@ public class AddArcaClientTests
         using var provider = Build(ValidSettings(), o => o.Environment = ArcaEnvironment.Production);
 
         provider.GetRequiredService<IOptions<ArcaOptions>>().Value.Environment.Should().Be(ArcaEnvironment.Production);
+    }
+
+    [Fact]
+    public void EarlierConfigureSurvivesWhenConfigurationHasNoArcaKeys()
+    {
+        using var provider = Build(
+            [],
+            extra: s => s.Configure<ArcaOptions>(o =>
+            {
+                o.TaxId = "20999999990";
+                o.Environment = ArcaEnvironment.Production;
+                o.CertificatePem = EarlierCertificate;
+                o.PrivateKeyPem = EarlierKey;
+            }));
+
+        var options = provider.GetRequiredService<IOptions<ArcaOptions>>().Value;
+
+        options.TaxId.Should().Be("20999999990");
+        options.Environment.Should().Be(ArcaEnvironment.Production);
+        options.CertificatePem.Should().Be(EarlierCertificate);
+        options.PrivateKeyPem.Should().Be(EarlierKey);
+    }
+
+    [Fact]
+    public void ArcaKeyPresentInConfigurationOverridesAnEarlierConfigure()
+    {
+        var settings = new Dictionary<string, string?> { [ArcaEnvironmentVariables.TaxId] = "20000000001" };
+        using var provider = Build(
+            settings,
+            extra: s => s.Configure<ArcaOptions>(o =>
+            {
+                o.TaxId = "20999999990";
+                o.Environment = ArcaEnvironment.Production;
+                o.CertificatePem = EarlierCertificate;
+                o.PrivateKeyPem = EarlierKey;
+            }));
+
+        var options = provider.GetRequiredService<IOptions<ArcaOptions>>().Value;
+
+        options.TaxId.Should().Be("20000000001");
+        options.Environment.Should().Be(ArcaEnvironment.Production);
+    }
+
+    [Fact]
+    public void ConfigureCallbackWinsOverConfigurationAndEarlierConfigure()
+    {
+        using var provider = Build(
+            ValidSettings(),
+            o => o.TaxId = "20111111112",
+            s => s.Configure<ArcaOptions>(o => o.TaxId = "20999999990"));
+
+        provider.GetRequiredService<IOptions<ArcaOptions>>().Value.TaxId.Should().Be("20111111112");
     }
 
     [Fact]
