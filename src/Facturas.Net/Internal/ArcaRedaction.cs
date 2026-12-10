@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Facturas.Net.Internal;
@@ -10,8 +11,8 @@ internal static partial class ArcaRedaction
 
     private const string Redacted = "[REDACTED]";
 
-    // Los patrones literales retroceden de forma cuadrática ante muchos elementos sin cerrar (128 KB tardan ~8 s): el texto que se escanea se acota
-    // de antemano. El resultado se trunca a MaxPreviewLength de todos modos, y un valor cortado por el tope queda sin cerrar y se redacta igual.
+    // El texto que se escanea se acota de antemano: una etiqueta de apertura sin '>' se recorre hasta el final desde cada inicio, y eso crece de forma
+    // cuadrática con el cuerpo. El resultado se trunca a MaxPreviewLength de todos modos, y un valor cortado por el tope queda sin cerrar y se redacta igual.
     private const int MaxScannedLength = 4 * MaxPreviewLength;
 
     /// <summary>Reemplaza el contenido de los elementos <c>Token</c> y <c>Sign</c> y trunca el resultado.</summary>
@@ -21,7 +22,7 @@ internal static partial class ArcaRedaction
     internal static string Redact(string value, int maxLength = MaxPreviewLength)
     {
         var bounded = value.Length > MaxScannedLength ? value[..MaxScannedLength] : value;
-        var result = PairedElement().Replace(bounded, static m => $"<{m.Groups[1].Value}>{Redacted}</{m.Groups[1].Value}>");
+        var result = RedactPairedElements(bounded);
         result = SelfClosingElement().Replace(result, static m => $"<{m.Groups[1].Value}>{Redacted}</{m.Groups[1].Value}>");
         result = UnterminatedElement().Replace(result, static m => $"<{m.Groups[1].Value}>{Redacted}");
         result = EscapedElement().Replace(result, static m => $"&lt;{m.Groups[1].Value}&gt;{Redacted}");
@@ -29,8 +30,90 @@ internal static partial class ArcaRedaction
         return result.Length > limit ? result[..limit] : result;
     }
 
-    [GeneratedRegex(@"<((?:[A-Za-z_][\w.-]*:)?(?:Token|Sign))\b[^>]*>[\s\S]*?</\1\s*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex PairedElement();
+    // Reemplaza cada elemento desde su apertura hasta el primer cierre con su mismo nombre, de izquierda a derecha, aunque el valor contenga marcado.
+    // No es un solo patrón (<x>[\s\S]*?</\1>) por dos motivos: recorre el resto del texto por cada apertura sin cierre (16 KB de aperturas sin cerrar
+    // tardaban ~130 ms) y el generador no compila una referencia inversa que ignora mayúsculas, así que corría en el intérprete. Acá los cierres se
+    // indexan una sola vez por nombre: una apertura sin cierre cuesta una búsqueda.
+    private static string RedactPairedElements(string text)
+    {
+        Dictionary<string, Queue<Match>>? closings = null;
+        for (var closing = ClosingTag().Match(text); closing.Success; closing = closing.NextMatch())
+        {
+            closings ??= [];
+            var key = NameKey(closing.Groups[1].Value);
+            if (!closings.TryGetValue(key, out var sameName))
+            {
+                closings[key] = sameName = new Queue<Match>();
+            }
+
+            sameName.Enqueue(closing);
+        }
+
+        if (closings is null)
+        {
+            return text;
+        }
+
+        var result = new StringBuilder(text.Length);
+        var copied = 0;
+        var opening = OpeningTag().Match(text);
+        while (opening.Success)
+        {
+            var name = opening.Groups[1].Value;
+            var valueStart = opening.Index + opening.Length;
+            var closing = FirstClosingFrom(closings, name, valueStart);
+            var colon = name.IndexOf(':');
+            if (closing is null && colon > 0)
+            {
+                // "<Token:Sign>" sin "</Token:Sign>" también se lee como el elemento Token: el prefijo solo tiene cierres si es Token o Sign.
+                name = name[..colon];
+                closing = FirstClosingFrom(closings, name, valueStart);
+            }
+
+            if (closing is not null)
+            {
+                result.Append(text, copied, opening.Index - copied).Append($"<{name}>{Redacted}</{name}>");
+                copied = closing.Index + closing.Length;
+                opening = OpeningTag().Match(text, copied);
+            }
+            else
+            {
+                opening = OpeningTag().Match(text, opening.Index + 1);
+            }
+        }
+
+        return result.Append(text, copied, text.Length - copied).ToString();
+    }
+
+    // Las aperturas se visitan de izquierda a derecha: un cierre que quedó antes de una apertura tampoco sirve para las siguientes y se descarta.
+    private static Match? FirstClosingFrom(Dictionary<string, Queue<Match>> closings, string name, int start)
+    {
+        if (!closings.TryGetValue(NameKey(name), out var sameName))
+        {
+            return null;
+        }
+
+        while (sameName.TryPeek(out var closing))
+        {
+            if (closing.Index >= start)
+            {
+                return closing;
+            }
+
+            sameName.Dequeue();
+        }
+
+        return null;
+    }
+
+    // Apertura y cierre llevan el mismo nombre si coinciden carácter a carácter en minúscula invariante.
+    private static string NameKey(string name) => name.ToLowerInvariant();
+
+    [GeneratedRegex(@"<((?:[A-Za-z_][\w.-]*:)?(?:Token|Sign))\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex OpeningTag();
+
+    [GeneratedRegex(@"</((?:[A-Za-z_][\w.-]*:)?(?:Token|Sign))\s*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ClosingTag();
 
     [GeneratedRegex(@"<((?:[A-Za-z_][\w.-]*:)?(?:Token|Sign))\b[^>]*/\s*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SelfClosingElement();
