@@ -49,15 +49,16 @@ No aplica (solo documentación). Checks funcionales: build del sitio y verificac
 - 2026-12-10: T5. Se quitó la constante `UPSTREAM_URL` de `src/lib/site.ts`; el hero dice "Código abierto · Apache-2.0 · Proyecto comunitario"; el pie dice "Facturas.Net es un proyecto comunitario de código abierto, bajo licencia Apache-2.0. No es un producto oficial de ARCA."; los mismos dos textos en `reference/landing.dc.html`; la regla 2 del `CLAUDE.md` del sitio ahora prohíbe nombrar al proyecto original. Verificado: `npm run build` sin errores (15 páginas); la búsqueda del nombre del proyecto original no da resultados en las fuentes, en `dist/` ni en los mensajes de commit; los textos nuevos aparecen en `dist/index.html`.
 - 2026-12-10: contraste con `origin/main` de este repo, que ya incluye los arreglos menores del code review. Dos pasajes habían quedado atrás y se actualizaron: el ejemplo de `fce-mipyme.md` calcula la fecha en la zona fiscal (igual que `examples/FceInvoice`) y `configuracion.md` nombra el tope de `ArcaOptions.Timeout`. Los 32 bloques `csharp` vuelven a compilar (contra el código de `feat/sdk-port`; el bloque cambiado solo usa la BCL) y el sitio compila, 15 páginas.
 - 2026-12-10: commits locales, sin push. Sitio, rama `docs/sdk-guides`: `907475c` (guías y sidebar) y `1f50f28` (sin referencias al proyecto original); la fusión de prueba con `origin/main` no da conflictos. Este repo, rama `docs/readme-site-links`: README y este documento.
+- 2026-12-10: `docs/readme-site-links` subida y pull request #4 abierto contra `main` (https://github.com/gerudaeta/facturas-net/pull/4). La rama del sitio sigue sin subir.
 
 ## Pendiente fuera de alcance
 
 - Las páginas usan snippets inline. La regla del sitio pide `snippets/*.cs` incluidos y compilados en CI (Fase S3 de su `PLAN.md`, sin construir).
 - El sitio publicado sigue mostrando la atribución: `origin/main` del sitio (referencia local, sin `fetch`) todavía contiene el nombre en sus archivos. Desaparece recién cuando `docs/sdk-guides` se suba y se mergee. El historial ya publicado lo conserva igual.
 - No se ejecutó ningún ejemplo contra ARCA ni se verificaron las URLs públicas del README.
-- Sin push ni pull request en ninguno de los dos repos.
+- El sitio sigue sin push ni pull request (`docs/sdk-guides`).
 - El `PLAN.md` del sitio no se tocó: las páginas no coinciden con la lista de la Fase S2 y las Fases S3 y S5 piden ejemplos compilados en CI.
 
 ## Siguiente paso
 
-Push y pull request de `docs/sdk-guides` (sitio) y de `docs/readme-site-links` (este repo), cuando el usuario lo pida.
+Push y pull request de `docs/sdk-guides` (sitio), cuando el usuario lo pida. El pull request #4 de este repo conviene mergearlo después de que el sitio esté publicado, para que los enlaces del README existan.
