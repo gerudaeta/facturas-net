@@ -118,6 +118,11 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, WsmtxcaClient wsmtxca
     {
         options ??= new LookupOptions();
         ValidateService(options.Service);
+        if (ExportEngine.IsExportType((int)coordinates.VoucherType))
+        {
+            throw ValidationErrors.InvalidValue("voucher.voucherType", "a domestic voucher type: export vouchers (19, 20, 21) are consulted with LookupExportAsync");
+        }
+
         AssertBound(coordinates.SalesPoint, MaxSalesPoint, "voucher.salesPoint");
         AssertBound((int)coordinates.VoucherType, MaxVoucherType, "voucher.voucherType");
         AssertBound(coordinates.Number, MaxVoucherNumber, "voucher.number");
@@ -148,7 +153,7 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, WsmtxcaClient wsmtxca
         return next - 1;
     }
 
-    private static void AssertBound(long value, long max, string field)
+    internal static void AssertBound(long value, long max, string field)
     {
         if (value < 1 || value > max)
         {
@@ -156,7 +161,7 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, WsmtxcaClient wsmtxca
         }
     }
 
-    private static void ValidateOptions(IssueOptions options)
+    internal static void ValidateOptions(IssueOptions options)
     {
         ValidateService(options.Service);
         if (options.Number is { } number && (number < 1 || number > MaxVoucherNumber))
@@ -171,7 +176,7 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, WsmtxcaClient wsmtxca
         }
     }
 
-    private static void ValidateRepresented(string? representedTaxId)
+    internal static void ValidateRepresented(string? representedTaxId)
     {
         if (representedTaxId is not null && (representedTaxId.Length != CuitDigits || !representedTaxId.All(char.IsAsciiDigit)))
         {
@@ -179,7 +184,7 @@ internal sealed partial class IssueEngine(WsfeClient wsfe, WsmtxcaClient wsmtxca
         }
     }
 
-    private static long? Represented(string? representedTaxId) =>
+    internal static long? Represented(string? representedTaxId) =>
         representedTaxId is null ? null : long.Parse(representedTaxId, NumberStyles.None, CultureInfo.InvariantCulture);
 
     private string OwnerOf(string? representedTaxId) => representedTaxId ?? taxId;

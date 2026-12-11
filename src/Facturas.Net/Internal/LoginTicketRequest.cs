@@ -18,6 +18,7 @@ internal static class LoginTicketRequest
     {
         ArcaService.Wsfe => "wsfe",
         ArcaService.Wsmtxca => "wsmtxca",
+        ArcaService.Wsfex => "wsfex",
         ArcaService.PadronA5 => "ws_sr_constancia_inscripcion",
         ArcaService.PadronA13 => "ws_sr_padron_a13",
         _ => throw new ArgumentOutOfRangeException(nameof(service), service, "The service does not use a WSAA ticket."),

@@ -14,6 +14,9 @@ internal static class ValidationErrors
     internal static ArcaValidationException InvalidAmount(string message, string field, string expected) =>
         new(ArcaValidationCodes.InvalidAmount, message, field, expected);
 
+    internal static ArcaValidationException AmountMismatch(string message, string field, string expected) =>
+        new(ArcaValidationCodes.AmountMismatch, message, field, expected);
+
     internal static ArcaValidationException Missing(string message, string field, string expected) =>
         new(ArcaValidationCodes.MissingField, message, field, expected);
 }

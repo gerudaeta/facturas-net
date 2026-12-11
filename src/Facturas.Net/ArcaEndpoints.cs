@@ -34,6 +34,9 @@ public static class ArcaEndpoints
             ArcaService.Wsmtxca => production
                 ? "https://serviciosjava.afip.gov.ar/wsmtxca/services/MTXCAService"
                 : "https://fwshomo.afip.gov.ar/wsmtxca/services/MTXCAService",
+            ArcaService.Wsfex => production
+                ? "https://servicios1.afip.gov.ar/wsfexv1/service.asmx"
+                : "https://wswhomo.afip.gov.ar/wsfexv1/service.asmx",
             ArcaService.PadronA5 => production
                 ? "https://aws.afip.gov.ar/sr-padron/webservices/personaServiceA5"
                 : "https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA5",

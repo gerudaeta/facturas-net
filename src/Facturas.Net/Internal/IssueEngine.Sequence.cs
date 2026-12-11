@@ -165,6 +165,11 @@ internal sealed partial class IssueEngine
             new IssueOptions { RepresentedTaxId = options.RepresentedTaxId, ForceRefresh = options.ForceRefresh, IncludeRequest = options.IncludeRequest });
         var json = await ReadAsync(keyStore, call.AttemptKey, cancellationToken).ConfigureAwait(false)
             ?? throw new ArcaValidationException(ArcaValidationCodes.ReservationNotFound, ReservationNotFoundMessage, RecoverKeyField);
+        if (StoreRecords.IsExportRecord(json))
+        {
+            throw new ArcaValidationException(ArcaValidationCodes.IdempotencyMismatch, "The idempotency key belongs to an export voucher; use RecoverExportAsync.", RecoverKeyField);
+        }
+
         var record = StoreRecords.ReadAttempt(json);
         if (options.RepresentedTaxId is { } represented && represented != (record.RepresentedTaxId ?? taxId))
         {

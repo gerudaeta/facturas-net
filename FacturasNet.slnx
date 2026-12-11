@@ -6,6 +6,7 @@
     <Project Path="examples/DebitNote/DebitNote.csproj" />
     <Project Path="examples/FceInvoice/FceInvoice.csproj" />
     <Project Path="examples/RecoverAfterTimeout/RecoverAfterTimeout.csproj" />
+    <Project Path="examples/ExportInvoice/ExportInvoice.csproj" />
     <Project Path="examples/PadronLookup/PadronLookup.csproj" />
   </Folder>
   <Folder Name="/src/">

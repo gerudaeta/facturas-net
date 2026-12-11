@@ -29,6 +29,32 @@ internal sealed record NoteFingerprintInput(
 /// <summary>Lo que entra en la huella de una nota por período.</summary>
 internal sealed record PeriodFingerprintInput(StoreOperation Operation, string? RepresentedTaxId, long? Number, PeriodNoteRequest Note, IssuanceService? Service = null);
 
+/// <summary>Lo que entra en la huella de una factura de exportación: el alcance queda plano para que la serialización no dependa de la jerarquía.</summary>
+internal sealed record ExportFingerprintInput(
+    StoreOperation Operation,
+    string Service,
+    string? RepresentedTaxId,
+    int SalesPoint,
+    ExportReceiver To,
+    ExportType Type,
+    string? Incoterms,
+    string? IncotermsDetail,
+    IReadOnlyList<WsfexPermit>? Permits,
+    DateOnly? PaymentDate,
+    IReadOnlyList<ExportItem> Items,
+    string PaymentTerms,
+    long? Total,
+    DateOnly? Date,
+    string CurrencyId,
+    decimal? ExchangeRate,
+    bool? PaidInForeignCurrency,
+    ExportLanguage Language,
+    string? Observations,
+    string? CommercialObservations);
+
+/// <summary>Lo que entra en la huella de una nota E: la operación, el servicio, el CUIT representado y la nota tal como se llamó.</summary>
+internal sealed record ExportNoteFingerprintInput(StoreOperation Operation, string Service, string? RepresentedTaxId, ExportNoteInput Note);
+
 /// <summary>Escribe los decimales sin ceros de relleno: <c>1</c> y <c>1.000000</c> son el mismo valor y dan la misma huella.</summary>
 internal sealed class NormalizedDecimalConverter : JsonConverter<decimal>
 {
@@ -47,6 +73,8 @@ internal sealed class NormalizedDecimalConverter : JsonConverter<decimal>
 [JsonSerializable(typeof(FingerprintInput))]
 [JsonSerializable(typeof(NoteFingerprintInput))]
 [JsonSerializable(typeof(PeriodFingerprintInput))]
+[JsonSerializable(typeof(ExportFingerprintInput))]
+[JsonSerializable(typeof(ExportNoteFingerprintInput))]
 internal sealed partial class FingerprintJsonContext : JsonSerializerContext;
 
 /// <summary>
@@ -101,6 +129,49 @@ internal static class InputFingerprint
     {
         ArgumentNullException.ThrowIfNull(note);
         return Hash(JsonSerializer.SerializeToUtf8Bytes(new PeriodFingerprintInput(operation, representedTaxId, number, note, Marked(service)), FingerprintJsonContext.Default.PeriodFingerprintInput));
+    }
+
+    /// <summary>Huella de una factura de exportación; incluye el servicio, así que nunca coincide con la de un pedido doméstico.</summary>
+    /// <exception cref="ArcaValidationException">Falta una parte obligatoria del pedido.</exception>
+    internal static string Compute(StoreOperation operation, ExportIssueRequest request, string? representedTaxId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var (type, incoterms, detail, permits, paymentDate) = request.Export switch
+        {
+            ExportOfGoods goods => (ExportType.Goods, goods.Incoterms, goods.IncotermsDetail, goods.Permits, (DateOnly?)null),
+            ExportOfServices services => (ExportType.Services, null, null, null, services.PaymentDate),
+            ExportOfOther other => (ExportType.Other, null, null, null, other.PaymentDate),
+            _ => throw ValidationErrors.Missing("export is required.", "export", "an export scope"),
+        };
+        var input = new ExportFingerprintInput(
+            operation,
+            StoreRecords.ExportService,
+            representedTaxId,
+            request.SalesPoint,
+            request.To ?? throw ValidationErrors.Missing("to is required.", "to", "the receiver"),
+            type,
+            incoterms,
+            detail,
+            permits,
+            paymentDate,
+            request.Items ?? throw ValidationErrors.Missing("items is required.", "items", "a non-empty list"),
+            request.PaymentTerms,
+            request.Total,
+            request.Date,
+            request.Currency.Id,
+            request.ExchangeRate,
+            request.PaidInForeignCurrency,
+            request.Language,
+            request.Observations,
+            request.CommercialObservations);
+        return Hash(JsonSerializer.SerializeToUtf8Bytes(input, FingerprintJsonContext.Default.ExportFingerprintInput));
+    }
+
+    /// <summary>Huella de una nota E; incluye el servicio, así que nunca coincide con la de una nota doméstica ni con la de una factura E.</summary>
+    internal static string Compute(ExportNoteInput note, string? representedTaxId)
+    {
+        ArgumentNullException.ThrowIfNull(note);
+        return Hash(JsonSerializer.SerializeToUtf8Bytes(new ExportNoteFingerprintInput(note.Kind, StoreRecords.ExportService, representedTaxId, note), FingerprintJsonContext.Default.ExportNoteFingerprintInput));
     }
 
     private static IssuanceService? Marked(IssuanceService service) => service == IssuanceService.Wsfe ? null : service;

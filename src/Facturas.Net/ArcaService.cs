@@ -12,6 +12,9 @@ public enum ArcaService
     /// <summary>Facturación electrónica con detalle de ítems (WSMTXCA).</summary>
     Wsmtxca,
 
+    /// <summary>Facturación electrónica de exportación (WSFEXv1).</summary>
+    Wsfex,
+
     /// <summary>Padrón alcance 5.</summary>
     PadronA5,
 

@@ -1,0 +1,16 @@
+﻿<soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <FEXGetCMP xmlns="http://ar.gov.afip.dif.fexv1/">
+      <Auth>
+        <Token>token</Token>
+        <Sign>sign</Sign>
+        <Cuit>20123456786</Cuit>
+      </Auth>
+      <Cmp>
+        <Cbte_tipo>19</Cbte_tipo>
+        <Punto_vta>3</Punto_vta>
+        <Cbte_nro>7</Cbte_nro>
+      </Cmp>
+    </FEXGetCMP>
+  </soap:Body>
+</soap:Envelope>

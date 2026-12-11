@@ -6,6 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- WSFEX (export invoicing, voucher types 19, 20 and 21). `ArcaService.Wsfex` (SOAP 1.1, its own WSAA ticket with service id `wsfex`, authentication codes 1000/1001) and `ArcaClient.Wsfex`, the raw `WsfexClient`: `AuthorizeAsync` (`FEXAuthorize`, never retried, returns a `WsfexAuthorizationOutcome` that is `Authorized`, `Rejected` or `Indeterminate`), `GetLastRequestIdAsync`, `GetLastVoucherNumberAsync`, `LookupVoucherAsync` (error 1020 is `null`), `GetSalesPointsAsync`, the `FEXGetPARAM_*` catalogs (`GetCountriesAsync`, `GetCountryTaxIdsAsync`, `GetCurrenciesAsync`, `GetIncotermsAsync`, `GetUnitsAsync`, `GetLanguagesAsync`, `GetVoucherTypesAsync`, `GetExportTypesAsync`, `GetActivitiesAsync`), `GetExchangeRateAsync` and `CheckPermitAsync`. Reads retry once with a fresh ticket on an authentication rejection. Request types: `WsfexVoucher`, `WsfexItem`, `WsfexPermit`, `WsfexAssociatedVoucher`, `WsfexActivity`; response types: `WsfexVoucherInfo`, `WsfexEcho` and the catalog records. Money is in cents (`long`); quantity, unit price and exchange rate are `decimal`.
+- Export request, result and preview types: `ExportIssueRequest`, `ExportReceiver`, `ExportItem`, the closed hierarchy `ExportScope` (`ExportOfGoods`, `ExportOfServices`, `ExportOfOther`), `ExportType`, `ExportLanguage`, `ExportCreditNoteRequest` and `ExportDebitNoteRequest`; `ExportIssueResult` (`Authorized`, `Rejected`, `Indeterminate`, `Conflict`), `ExportIssuedVoucher`, `ExportVoucherSummary`, `ExportSentRequest`, `ExportRecoveredAuthorization`, `ExportHeader` and `ExportPreview` (`Originals` is `null` for an invoice).
+- Export overloads on `ArcaClient`: `IssueAsync(ExportIssueRequest)`, `IssueCreditNoteAsync(ExportCreditNoteRequest)`, `IssueDebitNoteAsync(ExportDebitNoteRequest)`, `Preview(ExportIssueRequest)` (synchronous, no I/O), `PreviewCreditNoteAsync(ExportCreditNoteRequest)` and `PreviewDebitNoteAsync(ExportDebitNoteRequest)`. They take `IssueOptions` (`IdempotencyKey`, `RepresentedTaxId`, `ForceRefresh`, `IncludeRequest`; a non-default `Service` and `Number` are rejected). Issuing is serialized per issuer under a lock, the request id is `max(last id from ARCA, last id reserved) + 1`, and with a key the number and id are reserved in the `IIdempotencyStore` before `FEXAuthorize` is sent once. An inconclusive answer is reconciled with `FEXGetCMP`.
+- `ArcaClient.RecoverExportAsync(idempotencyKey, RecoverOptions?, ct)`: settles the reservation of an export key (invoice or note) by consulting its number; it never sends `FEXAuthorize` and never returns `Rejected`. `ArcaClient.LookupExportAsync(coordinates, LookupOptions?, ct)` consults an export voucher (`null` when ARCA has no such voucher).
+- `ArcaClient.LastAuthorizedAsync` routes voucher types 19, 20 and 21 to WSFEX (`FEXGetLast_CMP`).
+- Date window for export vouchers: `VoucherDateWindow.For` and `ArcaClient.GetDateWindow` accept 19, 20 and 21 (5 days either side of today; for services the upper bound is also the end of the month). Before, they threw for these types.
+- Export reservations are version 2 attempt records with `service: "wsfex"`, plus a request id marker per issuer; both are in `StoreJsonContext` (AOT compatible). The WSFE keys, records and fingerprints are unchanged.
+- `examples/ExportInvoice` and gated homologation tests for WSFEX (`WsfexHomologationTests`; the issuing test needs `ARCA_EXPORT_SALES_POINT`). The export flow has not been run against ARCA's homologation environment yet.
+
+### Changed
+
+- `RecoverAsync` with the key of an export reservation, and `IssueAsync` with a key already used for an export voucher, throw `ArcaValidationException` (`ARCA_INPUT_IDEMPOTENCY_MISMATCH`) naming `RecoverExportAsync`; `LookupAsync` with voucher type 19, 20 or 21 throws `ArcaValidationException` (`ARCA_INPUT_INVALID_VALUE`, field `voucher.voucherType`) naming `LookupExportAsync`. The export methods reject domestic data in the same way, naming `RecoverAsync` and `LookupAsync`.
+
 ## [0.0.1] - 2026-12-10
 
 ### Added

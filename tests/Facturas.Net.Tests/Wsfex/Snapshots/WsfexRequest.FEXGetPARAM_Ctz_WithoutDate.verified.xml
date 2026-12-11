@@ -1,0 +1,12 @@
+﻿<soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <FEXGetPARAM_Ctz xmlns="http://ar.gov.afip.dif.fexv1/">
+      <Auth>
+        <Token>token</Token>
+        <Sign>sign</Sign>
+        <Cuit>20123456786</Cuit>
+      </Auth>
+      <Mon_id>DOL</Mon_id>
+    </FEXGetPARAM_Ctz>
+  </soap:Body>
+</soap:Envelope>

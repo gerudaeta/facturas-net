@@ -1,6 +1,6 @@
 # Facturas.Net
 
-SDK de .NET 10 para facturación electrónica de ARCA (ex AFIP): autenticación WSAA, WSFEv1, WSMTXCA, padrón A5 y A13, notas de crédito y de débito (también por período), tributos, FCE MiPyME, código QR y una CLI de puesta en marcha.
+SDK de .NET 10 para facturación electrónica de ARCA (ex AFIP): autenticación WSAA, WSFEv1, WSMTXCA, WSFEX (facturas y notas de exportación), padrón A5 y A13, notas de crédito y de débito (también por período), tributos, FCE MiPyME, código QR y una CLI de puesta en marcha.
 
 > **Aviso:** este proyecto **no es oficial** y no está afiliado, respaldado ni patrocinado por ARCA. Licenciado bajo Apache-2.0: ver `LICENSE` y `NOTICE`.
 
@@ -62,6 +62,29 @@ Con inyección de dependencias, `services.AddArcaClient();` lee las variables `A
   }
   ```
 
+- **Exportación (WSFEX).** Las facturas E (tipo 19) se emiten con `IssueAsync(ExportIssueRequest)` y devuelven un `ExportIssueResult` con los mismos cuatro casos. Las notas de crédito y de débito E son sobrecargas de `IssueCreditNoteAsync` e `IssueDebitNoteAsync` (`ExportCreditNoteRequest`, `ExportDebitNoteRequest`), y la recuperación y la consulta tienen métodos propios: `RecoverExportAsync` y `LookupExportAsync`. `RecoverAsync` con la clave de una exportación y `LookupAsync` con un tipo 19, 20 o 21 lanzan un error que nombra el método correcto.
+
+  ```csharp
+  var result = await client.IssueAsync(
+      new ExportIssueRequest
+      {
+          SalesPoint = 2, // punto de venta de exportación
+          To = new ExportReceiver { Country = 203, Name = "Cliente", Address = "Dirección", TaxId = "123456789" },
+          Export = new ExportOfServices { PaymentDate = new DateOnly(2027, 1, 31) },
+          Items = [new ExportItem { Description = "Consultoría", Unit = 7, Quantity = 1m, UnitPrice = 1_000m, Amount = 100_000 }], // importes en centavos
+          PaymentTerms = "Transferencia bancaria",
+          Currency = Currency.Usd,
+          ExchangeRate = 1_000m,
+      },
+      new IssueOptions { IdempotencyKey = "export-1234" });
+  if (result is ExportIssueResult.Indeterminate)
+  {
+      result = await client.RecoverExportAsync("export-1234");
+  }
+  ```
+
+  La emisión de exportación todavía no se verificó contra la homologación de ARCA.
+
 - **CLI.** `facturas-net init` genera la clave y el CSR, `facturas-net cert` guarda el certificado y `facturas-net check` prueba cada capa y nombra la que falla. `facturas-net issue` emite una factura de ARS 1 en homologación.
 
 ## Documentación
@@ -84,7 +107,7 @@ Con inyección de dependencias, `services.AddArcaClient();` lee las variables `A
 
 ## Ejemplos
 
-En [`examples/`](https://github.com/gerudaeta/facturas-net-sdk/tree/main/examples) hay aplicaciones de consola copiables: factura C, facturas A y B, nota de crédito parcial, nota de débito, FCE MiPyME, recuperación tras un timeout y consulta de padrón.
+En [`examples/`](https://github.com/gerudaeta/facturas-net-sdk/tree/main/examples) hay aplicaciones de consola copiables: factura C, facturas A y B, nota de crédito parcial, nota de débito, FCE MiPyME, factura de exportación, recuperación tras un timeout y consulta de padrón.
 
 ## Compilar y probar desde el código fuente
 
