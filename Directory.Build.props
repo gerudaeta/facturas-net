@@ -6,7 +6,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <AnalysisLevel>latest</AnalysisLevel>
-    <Version>0.0.1</Version>
+    <Version>0.1.0</Version>
     <Authors>German Udaeta</Authors>
     <Description>Unofficial .NET SDK for ARCA electronic invoicing. Not affiliated with or endorsed by ARCA.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
