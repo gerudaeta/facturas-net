@@ -25,11 +25,13 @@ internal sealed class WsfeHarness
             CertificatePem = _certificate.Value.CertificatePem,
             PrivateKeyPem = _certificate.Value.PrivateKeyPem,
         };
-        var http = new HttpClient(_handler);
+        HttpFactory = new FakeHttpClientFactory(_handler);
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 3, 4, 12, 0, 0, TimeSpan.Zero));
-        Wsaa = new WsaaClient(http, Options, new InMemoryTokenCache(), time, new TypedLogger<WsaaClient>());
-        Client = new WsfeClient(http, Options, Wsaa, time, new TypedLogger<WsfeClient>());
+        Wsaa = new WsaaClient(HttpFactory, Options, new InMemoryTokenCache(), time, new TypedLogger<WsaaClient>());
+        Client = new WsfeClient(HttpFactory, Options, Wsaa, time, new TypedLogger<WsfeClient>());
     }
+
+    public FakeHttpClientFactory HttpFactory { get; }
 
     public ArcaOptions Options { get; }
 

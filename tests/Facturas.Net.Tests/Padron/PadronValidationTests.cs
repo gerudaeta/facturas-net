@@ -53,7 +53,7 @@ public class PadronValidationTests
     public void ArcaClient_ExposesPadronSharingTheSameWsaaTokenCache()
     {
         var harness = new PadronHarness();
-        var client = new ArcaClient(new HttpClient(new FakeHttpHandler((_, _) => Task.FromResult(FakeHttpHandler.Response("")))), harness.Options);
+        var client = new ArcaClient(new FakeHttpClientFactory(new FakeHttpHandler((_, _) => Task.FromResult(FakeHttpHandler.Response("")))), harness.Options);
 
         client.Padron.Should().NotBeNull();
     }

@@ -8,7 +8,7 @@ namespace Facturas.Net.Internal;
 /// <summary>
 /// Transporte SOAP (1.1 y 1.2) mínimo. Arma el sobre a mano, hace el POST y clasifica la respuesta.
 /// </summary>
-internal sealed partial class SoapTransport(HttpClient httpClient, TimeSpan timeout, ILogger logger)
+internal sealed partial class SoapTransport(IHttpClientFactory httpClientFactory, TimeSpan timeout, ILogger logger)
 {
     private const string EnvelopeDeclaration = "<?xml version=\"1.0\" encoding=\"utf-8\"?>";
     private const string XsiNamespace = "http://www.w3.org/2001/XMLSchema-instance";
@@ -116,7 +116,10 @@ internal sealed partial class SoapTransport(HttpClient httpClient, TimeSpan time
         timeoutSource.CancelAfter(timeout);
         try
         {
-            using var response = await httpClient.SendAsync(request, timeoutSource.Token).ConfigureAwait(false);
+            var client = httpClientFactory.CreateClient(ArcaClient.HttpClientName);
+            // La fábrica entrega una instancia nueva por llamada (y administra sus handlers, por eso no se libera): el plazo lo aplica `timeout` por request, no el de 100 s por defecto.
+            client.Timeout = Timeout.InfiniteTimeSpan;
+            using var response = await client.SendAsync(request, timeoutSource.Token).ConfigureAwait(false);
             var bytes = await response.Content.ReadAsByteArrayAsync(timeoutSource.Token).ConfigureAwait(false);
             return ((int)response.StatusCode, response.Content.Headers.ContentType?.ToString(), Encoding.UTF8.GetString(bytes));
         }

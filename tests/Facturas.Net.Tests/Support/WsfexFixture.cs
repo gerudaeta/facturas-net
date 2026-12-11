@@ -12,14 +12,14 @@ internal sealed class WsfexFixture : IDisposable
     internal const int SalesPoint = 5;
     internal const int InvoiceE = (int)VoucherType.ExportInvoiceE;
 
-    private readonly HttpClient _http;
+    private readonly FakeHttpClientFactory _http;
 
     public WsfexFixture(bool withStore = true, IIdempotencyStore? store = null)
     {
         Arca = new FakeWsfex();
         Time = new FakeTimeProvider(new DateTimeOffset(2026, 10, 2, 15, 0, 0, TimeSpan.Zero));
         Store = withStore ? store ?? new InMemoryIdempotencyStore(Time) : null;
-        _http = new HttpClient(Arca);
+        _http = new FakeHttpClientFactory(Arca);
         Client = new ArcaClient(
             _http,
             new ArcaOptions

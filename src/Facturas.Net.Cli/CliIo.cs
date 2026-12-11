@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Text;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Facturas.Net.Cli;
@@ -49,6 +50,10 @@ internal sealed record CliIo
     /// <summary>Fábrica del cliente de WSAA con la caché de tickets que se le pasa (la usa <c>check</c>).</summary>
     public required Func<ArcaOptions, ITokenCache, WsaaClient> CreateAuth { get; init; }
 
+    // Una sola fábrica para todo el proceso: sin DI de la aplicación, la arma el propio contenedor de Microsoft.Extensions.Http.
+    private static readonly Lazy<IHttpClientFactory> _http = new(() =>
+        new ServiceCollection().AddHttpClient().BuildServiceProvider().GetRequiredService<IHttpClientFactory>());
+
     /// <summary>El mundo real: consola, entorno del proceso y el SDK.</summary>
     public static CliIo System()
     {
@@ -72,8 +77,8 @@ internal sealed record CliIo
             CacheDir = Path.GetTempPath(),
             Time = TimeProvider.System,
             CopyToClipboard = Clipboard.CopyAsync,
-            CreateClient = (options, cache) => new ArcaClient(new HttpClient(), options, TimeProvider.System, tokenCache: cache),
-            CreateAuth = (options, cache) => new WsaaClient(new HttpClient(), options, cache, TimeProvider.System, NullLogger<WsaaClient>.Instance),
+            CreateClient = (options, cache) => new ArcaClient(_http.Value, options, TimeProvider.System, tokenCache: cache),
+            CreateAuth = (options, cache) => new WsaaClient(_http.Value, options, cache, TimeProvider.System, NullLogger<WsaaClient>.Instance),
         };
     }
 }

@@ -256,7 +256,7 @@ public class WsmtxcaRequestTests
     public void Constructor_ValidatesOptions()
     {
         var harness = new WsmtxcaHarness();
-        var act = () => new WsmtxcaClient(new HttpClient(), new ArcaOptions(), harness.Wsaa, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<WsmtxcaClient>.Instance);
+        var act = () => new WsmtxcaClient(new FakeHttpClientFactory(), new ArcaOptions(), harness.Wsaa, TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<WsmtxcaClient>.Instance);
 
         act.Should().Throw<ArcaConfigurationException>();
     }

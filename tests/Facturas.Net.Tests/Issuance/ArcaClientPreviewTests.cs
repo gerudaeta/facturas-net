@@ -10,9 +10,9 @@ public class ArcaClientPreviewTests : IDisposable
 {
     private static readonly TestCertificate _certificate = new();
     private readonly FakeHttpHandler _handler = new((_, _) => throw new InvalidOperationException("Preview must not perform I/O."));
-    private readonly HttpClient _http;
+    private readonly FakeHttpClientFactory _http;
 
-    public ArcaClientPreviewTests() => _http = new HttpClient(_handler);
+    public ArcaClientPreviewTests() => _http = new FakeHttpClientFactory(_handler);
 
     public static TheoryData<string> InvoiceFixtures => new()
     {

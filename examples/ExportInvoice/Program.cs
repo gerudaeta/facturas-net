@@ -4,13 +4,14 @@
 // El store en memoria sirve para este ejemplo; en producción implementá IIdempotencyStore sobre tu almacenamiento.
 using System.Globalization;
 using Facturas.Net;
+using Microsoft.Extensions.DependencyInjection;
 
 var salesPoint = int.Parse(Environment.GetEnvironmentVariable("ARCA_SALES_POINT") ?? throw new InvalidOperationException("Define ARCA_SALES_POINT."), CultureInfo.InvariantCulture);
 
 // Identificación tributaria del receptor en su país.
 var receiverTaxId = Environment.GetEnvironmentVariable("EXAMPLE_RECEIVER_TAX_ID") ?? throw new InvalidOperationException("Define EXAMPLE_RECEIVER_TAX_ID.");
 
-using var http = new HttpClient();
+var http = new ServiceCollection().AddHttpClient().BuildServiceProvider().GetRequiredService<IHttpClientFactory>();
 var client = new ArcaClient(http, ArcaOptions.FromEnvironment(), store: new InMemoryIdempotencyStore());
 
 // La fecha fiscal es la de America/Argentina/Buenos_Aires.

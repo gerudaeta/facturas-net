@@ -18,21 +18,21 @@ public sealed partial class WsfexClient
     private readonly long _taxId;
 
     /// <summary>Crea el cliente. Valida <paramref name="options"/> (y recorta sus espacios).</summary>
-    /// <param name="httpClient">Cliente HTTP con el que se llama a WSFEX.</param>
+    /// <param name="httpClientFactory">Fábrica de clientes HTTP con la que se llama a WSFEX.</param>
     /// <param name="options">Configuración de ARCA; <see cref="ArcaOptions.TaxId"/> es el CUIT que se envía en <c>Auth</c>.</param>
     /// <param name="wsaa">Cliente de WSAA que provee los tickets.</param>
     /// <param name="timeProvider">Fuente de tiempo.</param>
     /// <param name="logger">Logger.</param>
     /// <exception cref="ArcaConfigurationException">Si la configuración es inválida.</exception>
-    public WsfexClient(HttpClient httpClient, ArcaOptions options, WsaaClient wsaa, TimeProvider timeProvider, ILogger<WsfexClient> logger)
+    public WsfexClient(IHttpClientFactory httpClientFactory, ArcaOptions options, WsaaClient wsaa, TimeProvider timeProvider, ILogger<WsfexClient> logger)
     {
-        ArgumentNullException.ThrowIfNull(httpClient);
+        ArgumentNullException.ThrowIfNull(httpClientFactory);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(timeProvider);
         options.Validate();
         _wsaa = wsaa ?? throw new ArgumentNullException(nameof(wsaa));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _transport = new SoapTransport(httpClient, options.Timeout, logger);
+        _transport = new SoapTransport(httpClientFactory, options.Timeout, logger);
         _url = ArcaEndpoints.GetUrl(ArcaService.Wsfex, options.Environment!.Value);
         _taxId = long.Parse(options.TaxId, CultureInfo.InvariantCulture);
     }
