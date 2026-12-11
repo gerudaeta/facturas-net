@@ -191,8 +191,9 @@ public sealed class ArcaClient
     /// <param name="request">Pedido de factura E.</param>
     /// <param name="options">Opciones; <see cref="IssueOptions.Service"/> y <see cref="IssueOptions.Number"/> no se admiten en exportación.</param>
     /// <param name="cancellationToken">
-    /// Cancelación. Antes de despachar <c>FEXAuthorize</c> lanza <see cref="OperationCanceledException"/> y no envía nada; después de despacharlo el
-    /// resultado es <see cref="ExportIssueResult.Indeterminate"/> con consulta <see cref="IndeterminateLookup.Aborted"/>.
+    /// Cancelación. Antes de iniciar el envío de <c>FEXAuthorize</c> lanza <see cref="OperationCanceledException"/> y no envía nada. Una vez iniciado
+    /// el envío, que incluye pedir el ticket de WSAA si no hay uno en caché, el resultado es <see cref="ExportIssueResult.Indeterminate"/> con consulta
+    /// <see cref="IndeterminateLookup.Aborted"/>, aunque la cancelación llegue antes de que <c>FEXAuthorize</c> salga.
     /// </param>
     /// <returns>El resultado fiscal: autorizado, rechazado, indeterminado o conflicto. Los resultados se devuelven, no se lanzan.</returns>
     /// <exception cref="ArcaValidationException">Si el pedido o las opciones son inválidos, o la clave se reusó con otro pedido o para una emisión doméstica.</exception>

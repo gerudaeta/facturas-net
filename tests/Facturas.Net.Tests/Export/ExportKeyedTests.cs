@@ -197,6 +197,35 @@ public class ExportKeyedTests
     }
 
     [Fact]
+    public async Task ACancelledLoginInsideTheReplayedSend_IsAnAbortedIndeterminate_AndTheKeyStillResends()
+    {
+        var store = new InMemoryIdempotencyStore();
+        using (var first = new WsfexFixture(store: store))
+        {
+            first.Arca.OnceUnanswered();
+            await first.Client.IssueAsync(WsfexFixture.Services(), WsfexFixture.Keyed("sale-1"), Ct);
+        }
+
+        // Otro proceso repite la clave sin ticket en caché: el login de WSAA corre dentro del envío y el llamador cancela mientras espera el ticket.
+        // El login es compartido y sigue su curso; quien cancela es solo este llamador.
+        using var restarted = new WsfexFixture(store: store);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        restarted.Arca.OnceLogin(cts.Cancel);
+
+        var cancelled = await restarted.Client.IssueAsync(WsfexFixture.Services(), WsfexFixture.Keyed("sale-1"), cts.Token);
+        var operationsAfterCancelling = restarted.Arca.Operations;
+        var resent = await restarted.Client.IssueAsync(WsfexFixture.Services(), WsfexFixture.Keyed("sale-1"), Ct);
+
+        // El envío ya empezó: no se lanza, se devuelve un resultado. Nada llegó a WSFEX y la reserva sigue ahí.
+        cancelled.Should().BeOfType<ExportIssueResult.Indeterminate>().Which.Lookup.Should().BeOfType<IndeterminateLookup.Aborted>();
+        operationsAfterCancelling.Should().BeEmpty();
+        var authorized = resent.Should().BeOfType<ExportIssueResult.Authorized>().Which;
+        (authorized.Voucher.RequestId, authorized.Voucher.Coordinates.Number).Should().Be((41L, 1L));
+        restarted.Arca.Sent().Should().Equal((41L, 1L));
+        restarted.Arca.Logins.Should().Be(1);
+    }
+
+    [Fact]
     public async Task ATimeoutAfterTheSend_IsRecoveredByMatch_AndAReplayAnswersTheSame()
     {
         using var fixture = new WsfexFixture();

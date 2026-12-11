@@ -101,11 +101,16 @@
 - **T7** checks finales sobre el árbol completo: `dotnet build -c Release` 0 advertencias y 0 errores; `dotnet test -c Release` 2145 total, 2135 ok, 10 omitidos (7 previos + 3 de WSFEX gated), 0 fallas; `dotnet format --verify-no-changes` salida 0. Riesgo nativo medio en cada tarea. Ningún archivo nombra al proyecto original. De los tests de la línea base solo cambió `HomologationFixture.cs`, de forma aditiva (la variable `ARCA_EXPORT_SALES_POINT`).
 - **Integración con `main`:** `main` avanzó dos commits durante la fase (la primera versión pasó de 0.1.0 a 0.0.1). Se hizo un merge local de `origin/main` (`73e6709`) en `feat/wsfex`; el único conflicto fue el encabezado de la versión en `CHANGELOG.md`. Los tres checks se repitieron sobre el árbol ya integrado, con el mismo resultado.
 
+## Revisión del PR
+- PR abierto contra `main`: gerudaeta/facturas-net-sdk#10.
+- **Hallazgo del revisor automático (P2), `ExportEngine.SendAsync`:** una cancelación que llega mientras se pide el ticket de WSAA dentro del envío termina en `Indeterminate` con consulta `Aborted` aunque `FEXAuthorize` no haya salido, y la documentación decía "antes de despachar lanza". Verificado: el camino existe (una repetición con clave en un proceso sin ticket en caché). No se cambió la clasificación: es la misma regla del motor doméstico (`IssueEngine.AuthorizeAsync`, "dentro del envío nunca se lanza") y del original, y es el lado seguro (nunca dice "no se envió nada" sin poder probarlo; tras un rechazo de autenticación el login del reenvío sigue a un `FEXAuthorize` ya despachado). Se precisó el contrato en el comentario XML de `IssueAsync(ExportIssueRequest)` y en `SPEC.md`, y se fijó con `ACancelledLoginInsideTheReplayedSend_IsAnAbortedIndeterminate_AndTheKeyStillResends` (nada llega a WSFEX, la reserva queda y la clave reenvía el mismo id y número). Test de caracterización: pasó de entrada, no hubo corrida en rojo.
+- Sin tocar: el comentario XML de `IssueAsync(IssueRequest)` y el punto 9 de `SPEC.md` tienen la misma redacción ("antes de despachar") para el motor doméstico.
+- Decisión abierta del usuario: propagar `OperationCanceledException` cuando la cancelación llega durante el login previo al primer envío. Pide separar el login del envío en los clientes crudos y aplicarlo a los dos motores para no tener dos contratos.
+
 ## Pendiente
 - **Homologación (necesita el certificado del usuario):** correr `WsfexHomologationTests` con `ARCA_INTEGRATION=1` y `ARCA_EXPORT_SALES_POINT`. Confirma la ruta `wsfexv1` y el TLS, cómo informa ARCA `Permiso_existente` y `Cmps_asoc` al consultar, los códigos de unidad y país, y el reenvío idempotente. Nada de WSFEX se corrió contra ARCA.
 - RED de la T4 no observado como corrida aparte (ver "Progreso de T4").
-- Sin push ni PR: la rama `feat/wsfex` es local.
 - Fuera de alcance: la guía de exportación del sitio (otro repo) y la CLI.
 
 ## Próximo paso
-Decisión del usuario: push y PR de `feat/wsfex`, y la corrida de homologación.
+Decisión del usuario: el merge del PR, la corrida de homologación y la decisión abierta de "Revisión del PR".

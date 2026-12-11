@@ -29,6 +29,7 @@ internal sealed class FakeWsfex : HttpMessageHandler
     private readonly Dictionary<(int SalesPoint, int Type, long Number), XElement> _vouchers = [];
     private readonly Dictionary<(int SalesPoint, int Type), long> _last = [];
     private readonly List<string> _violations = [];
+    private readonly Queue<Action> _onLogin = [];
     private long _lastId = 40;
     private int _logins;
 
@@ -139,6 +140,15 @@ internal sealed class FakeWsfex : HttpMessageHandler
 
     public void Once(string operation, HttpResponseMessage response) => Respond(operation, _ => response);
 
+    /// <summary>Corre <paramref name="hook"/> en el próximo login de WSAA, antes de contestarlo.</summary>
+    public void OnceLogin(Action hook)
+    {
+        lock (_gate)
+        {
+            _onLogin.Enqueue(hook);
+        }
+    }
+
     /// <summary>El próximo <c>FEXAuthorize</c> nunca llega a ARCA: falla el transporte antes de guardar nada.</summary>
     public void OnceUnanswered() =>
         Respond(Authorize, _ => throw new HttpRequestException("connection reset", null, System.Net.HttpStatusCode.ServiceUnavailable));
@@ -236,11 +246,14 @@ internal sealed class FakeWsfex : HttpMessageHandler
     {
         if (request.RequestUri!.Host.Contains("wsaa", StringComparison.Ordinal))
         {
+            Action? onLogin;
             lock (_gate)
             {
                 _logins++;
+                _onLogin.TryDequeue(out onLogin);
             }
 
+            onLogin?.Invoke();
             return FakeHttpHandler.Response(Fixtures.Read("Wsaa/login-cms.response.xml"));
         }
 
