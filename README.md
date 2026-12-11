@@ -99,6 +99,7 @@ Con inyección de dependencias, `services.AddArcaClient();` lee las variables `A
 | [Idempotencia](https://facturas-net-site.vercel.app/docs/idempotencia/) | Claves, `RecoverAsync` y el contrato de `IIdempotencyStore` |
 | [Notas de crédito y débito](https://facturas-net-site.vercel.app/docs/notas-de-credito-y-debito/) | Notas totales, parciales y por período |
 | [FCE MiPyME](https://facturas-net-site.vercel.app/docs/fce-mipyme/) | Facturas y notas de crédito electrónicas MiPyME |
+| [Exportación](https://facturas-net-site.vercel.app/docs/exportacion/) | Facturas y notas E por WSFEX |
 | [WSMTXCA](https://facturas-net-site.vercel.app/docs/wsmtxca/) | Emisión con detalle de ítems |
 | [Consultas](https://facturas-net-site.vercel.app/docs/consultas/) | Último número, comprobantes, puntos de venta y catálogos |
 | [Padrón](https://facturas-net-site.vercel.app/docs/padron/) | Consulta A5 y A13, y conversión a receptor |
