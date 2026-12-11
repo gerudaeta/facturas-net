@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Symbol packages (`.snupkg`) and SourceLink metadata for all packages, with deterministic builds in CI, so the SDK can be debugged from a consuming app.
+
+### Changed
+
+- Packing validates the public API against the last published version (0.1.0); a breaking change fails the build unless it is suppressed on purpose.
+- Built with .NET SDK 10.0.405. The previous SDK pinned a Native AOT compiler (`Microsoft.DotNet.ILCompiler` 10.0.13) with a known high-severity vulnerability.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added
