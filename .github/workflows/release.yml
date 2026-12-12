@@ -6,28 +6,59 @@ on:
 
 permissions:
   contents: read
-  id-token: write # OIDC token for nuget.org Trusted Publishing
 
 jobs:
-  release:
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
         with:
-          global-json-file: global.json
+          fetch-depth: 0
       - name: Resolve version
+        id: version
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "Tag '$GITHUB_REF_NAME' is not a semantic version (vX.Y.Z[-pre])." >&2
             exit 1
           fi
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      # Only commits that reached main through a reviewed pull request are published.
+      - name: Check the tagged commit is on main
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "Tag '$GITHUB_REF_NAME' points to $GITHUB_SHA, which is not on main." >&2
+            exit 1
+          fi
+
+  # The full CI (three operating systems, package validation, native AOT) must pass on the tagged commit.
+  ci:
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  release:
+    needs: [verify, ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # GitHub Release
+      id-token: write # OIDC token for nuget.org Trusted Publishing
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
       - run: dotnet restore
-      - run: dotnet build -c Release --no-restore -p:Version=$VERSION
-      - run: dotnet test -c Release --no-build
-      - run: dotnet pack -c Release --no-build -p:Version=$VERSION -o artifacts
+      - run: dotnet build -c Release --no-restore -p:Version="$VERSION"
+      - run: dotnet pack -c Release --no-build -p:Version="$VERSION" -o artifacts
       # The temporary key lasts one hour, so it is requested right before the push.
       - name: NuGet login (OIDC to temporary API key)
         id: login
@@ -38,6 +69,14 @@ jobs:
         run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+      - name: Create GitHub Release
+        run: |
+          PRERELEASE=()
+          if [[ "$VERSION" == *-* ]]; then PRERELEASE=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg artifacts/*.snupkg \
+            --verify-tag --generate-notes --title "$GITHUB_REF_NAME" "${PRERELEASE[@]}"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Notify site repository
         if: ${{ vars.SITE_REPOSITORY != '' }}
         run: gh api "repos/$SITE_REPOSITORY/dispatches" -f event_type=sdk-released -f "client_payload[version]=$VERSION"
