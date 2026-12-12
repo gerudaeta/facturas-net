@@ -67,7 +67,7 @@ public sealed class TelemetryTests : IDisposable
         span.Status.Should().NotBe(ActivityStatusCode.Error);
         Tag(span, "arca.service").Should().NotBeNullOrEmpty();
         Tag(span, "server.address").Should().Be("wsfe.test");
-        Measurements("arca.soap.duration").Should().Contain(m => (string?)m.Tags["arca.operation"] == operation && !m.Tags.ContainsKey("error.type") && m.Value >= 0);
+        Measurements("arca.soap.duration").Should().Contain(m => (string?)m.Tags.GetValueOrDefault("arca.operation") == operation && !m.Tags.ContainsKey("error.type") && m.Value >= 0);
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class TelemetryTests : IDisposable
         var span = Spans().Single(a => Tag(a, "arca.operation") == operation);
         span.Status.Should().Be(ActivityStatusCode.Error);
         Tag(span, "error.type").Should().Be(typeof(ArcaSoapFaultException).FullName);
-        Measurements("arca.soap.duration").Should().Contain(m => (string?)m.Tags["arca.operation"] == operation && (string?)m.Tags["error.type"] == typeof(ArcaSoapFaultException).FullName);
+        Measurements("arca.soap.duration").Should().Contain(m => (string?)m.Tags.GetValueOrDefault("arca.operation") == operation && (string?)m.Tags.GetValueOrDefault("error.type") == typeof(ArcaSoapFaultException).FullName);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class TelemetryTests : IDisposable
         (await f.Client.IssueAsync(IssueFixture.Request(), null, Ct)).Should().BeOfType<IssueResult.Authorized>();
 
         Spans().Should().Contain(a => a.OperationName == "ArcaClient Issue" && Tag(a, "arca.result") == "authorized");
-        Measurements("arca.issue.results").Should().Contain(m => (string?)m.Tags["arca.operation"] == "Issue" && (string?)m.Tags["arca.result"] == "authorized");
+        Measurements("arca.issue.results").Should().Contain(m => (string?)m.Tags.GetValueOrDefault("arca.operation") == "Issue" && (string?)m.Tags.GetValueOrDefault("arca.result") == "authorized");
         AssertNoSensitiveTags(IssueFixture.TaxId);
     }
 
@@ -106,7 +106,7 @@ public sealed class TelemetryTests : IDisposable
         (await f.Client.IssueAsync(IssueFixture.Request(), null, Ct)).Should().BeOfType<IssueResult.Rejected>();
 
         Spans().Should().Contain(a => a.OperationName == "ArcaClient Issue" && Tag(a, "arca.result") == "rejected");
-        Measurements("arca.issue.results").Should().Contain(m => (string?)m.Tags["arca.operation"] == "Issue" && (string?)m.Tags["arca.result"] == "rejected");
+        Measurements("arca.issue.results").Should().Contain(m => (string?)m.Tags.GetValueOrDefault("arca.operation") == "Issue" && (string?)m.Tags.GetValueOrDefault("arca.result") == "rejected");
     }
 
     private void AssertNoSensitiveTags(string secret)

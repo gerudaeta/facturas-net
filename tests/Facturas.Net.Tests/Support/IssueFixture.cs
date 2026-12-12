@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Facturas.Net.Tests.Support;
@@ -13,7 +14,7 @@ internal sealed class IssueFixture : IDisposable
     private readonly FakeHttpClientFactory _http;
     private readonly ArcaOptions _options;
 
-    public IssueFixture(bool withStore = true, IIdempotencyStore? store = null)
+    public IssueFixture(bool withStore = true, IIdempotencyStore? store = null, ILoggerFactory? loggerFactory = null)
     {
         Arca = new FakeArca();
         Time = new FakeTimeProvider(new DateTimeOffset(2026, 3, 4, 12, 0, 0, TimeSpan.Zero));
@@ -26,7 +27,7 @@ internal sealed class IssueFixture : IDisposable
             CertificatePem = FakeArca.Certificate.CertificatePem,
             PrivateKeyPem = FakeArca.Certificate.PrivateKeyPem,
         };
-        Client = new ArcaClient(_http, _options, Time, store: Store);
+        Client = new ArcaClient(_http, _options, Time, loggerFactory, store: Store);
         Arca.SetLast(SalesPoint, InvoiceC, 76);
     }
 

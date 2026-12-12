@@ -16,6 +16,7 @@ public sealed class ArcaClient
     private readonly TimeProvider _timeProvider;
     private readonly IssueEngine _engine;
     private readonly ExportEngine _export;
+    private readonly ILogger _logger;
 
     /// <summary>Crea el cliente. Valida <paramref name="options"/> (y recorta sus espacios).</summary>
     /// <param name="httpClientFactory">Fábrica de clientes HTTP con la que se llama a ARCA.</param>
@@ -50,6 +51,7 @@ public sealed class ArcaClient
         ArgumentNullException.ThrowIfNull(options);
         _timeProvider = timeProvider ?? TimeProvider.System;
         loggerFactory ??= NullLoggerFactory.Instance;
+        _logger = loggerFactory.CreateLogger<ArcaClient>();
         var wsaa = new WsaaClient(httpClientFactory, options, tokenCache ?? new InMemoryTokenCache(), _timeProvider, loggerFactory.CreateLogger<WsaaClient>());
         Wsfe = new WsfeClient(httpClientFactory, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsfeClient>());
         Wsmtxca = new WsmtxcaClient(httpClientFactory, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsmtxcaClient>());
@@ -139,7 +141,7 @@ public sealed class ArcaClient
     /// <exception cref="ArcaConfigurationException">Si hay clave pero no store, o el store falla o tiene un registro corrupto.</exception>
     /// <exception cref="ArcaLockTimeoutException">Si el lock de la numeración siguió tomado más allá del tiempo de espera.</exception>
     public Task<IssueResult> IssueAsync(IssueRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
-        ArcaInstrumentation.TraceAsync(() => _engine.IssueAsync(request, options, cancellationToken));
+        ArcaInstrumentation.TraceAsync(_logger, () => _engine.IssueAsync(request, options, cancellationToken));
 
     /// <summary>
     /// Resuelve una reserva durable consultando ARCA. <b>Nunca</b> emite: no envía <c>FECAESolicitar</c> ni asigna un número, solo lee el número reservado
@@ -157,7 +159,7 @@ public sealed class ArcaClient
     /// <exception cref="ArcaConfigurationException">Si no hay store, o el store falla o tiene un registro corrupto.</exception>
     /// <exception cref="ArcaLockTimeoutException">Si el lock de la numeración siguió tomado más allá del tiempo de espera.</exception>
     public Task<IssueResult> RecoverAsync(string idempotencyKey, RecoverOptions? options = null, CancellationToken cancellationToken = default) =>
-        ArcaInstrumentation.TraceAsync(() => _engine.RecoverAsync(idempotencyKey, options, cancellationToken));
+        ArcaInstrumentation.TraceAsync(_logger, () => _engine.RecoverAsync(idempotencyKey, options, cancellationToken));
 
     /// <summary>Consulta un comprobante (<c>FECompConsultar</c>).</summary>
     /// <param name="coordinates">Punto de venta, tipo y número.</param>
@@ -203,7 +205,7 @@ public sealed class ArcaClient
     /// <exception cref="ArcaConfigurationException">Si hay clave pero no store, el store falla o tiene un registro corrupto, o los ids de request se agotaron.</exception>
     /// <exception cref="ArcaLockTimeoutException">Si el lock del emisor siguió tomado más allá del tiempo de espera.</exception>
     public Task<ExportIssueResult> IssueAsync(ExportIssueRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
-        ArcaInstrumentation.TraceAsync(() => _export.IssueAsync(request, options, cancellationToken));
+        ArcaInstrumentation.TraceAsync(_logger, () => _export.IssueAsync(request, options, cancellationToken));
 
     /// <summary>
     /// Resuelve la reserva de una factura de exportación consultando ARCA. <b>Nunca</b> emite: no envía <c>FEXAuthorize</c> ni toma un número o un id,
@@ -221,7 +223,7 @@ public sealed class ArcaClient
     /// <exception cref="ArcaConfigurationException">Si no hay store, o el store falla o tiene un registro corrupto.</exception>
     /// <exception cref="ArcaLockTimeoutException">Si el lock del emisor siguió tomado más allá del tiempo de espera.</exception>
     public Task<ExportIssueResult> RecoverExportAsync(string idempotencyKey, RecoverOptions? options = null, CancellationToken cancellationToken = default) =>
-        ArcaInstrumentation.TraceAsync(() => _export.RecoverAsync(idempotencyKey, options, cancellationToken));
+        ArcaInstrumentation.TraceAsync(_logger, () => _export.RecoverAsync(idempotencyKey, options, cancellationToken));
 
     /// <summary>Consulta un comprobante de exportación (<c>FEXGetCMP</c>); los tipos domésticos se consultan con <see cref="LookupAsync"/>.</summary>
     /// <param name="coordinates">Punto de venta, tipo (19, 20 o 21) y número.</param>
@@ -245,7 +247,7 @@ public sealed class ArcaClient
     /// <exception cref="ArcaValidationException">Si el pedido es inválido, un original no existe o no admite la nota, o la clave se reusó con otro pedido.</exception>
     /// <exception cref="ArcaConfigurationException">Si hay clave pero no store, o el store falla.</exception>
     public Task<IssueResult> IssueCreditNoteAsync(CreditNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
-        ArcaInstrumentation.TraceAsync(() => _engine.IssueCreditNoteAsync(request, options, cancellationToken));
+        ArcaInstrumentation.TraceAsync(_logger, () => _engine.IssueCreditNoteAsync(request, options, cancellationToken));
 
     /// <summary>
     /// Emite una nota de crédito E sobre una factura o nota de débito de exportación autorizada. Lee el original una sola vez, antes de numerar y de
@@ -259,7 +261,7 @@ public sealed class ArcaClient
     /// <exception cref="ArcaValidationException">Si el pedido es inválido, el original no existe o no admite la nota, o la clave se reusó con otro pedido.</exception>
     /// <exception cref="ArcaConfigurationException">Si hay clave pero no store, el store falla, o el original no informa su tipo de exportación.</exception>
     public Task<ExportIssueResult> IssueCreditNoteAsync(ExportCreditNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
-        ArcaInstrumentation.TraceAsync(() => _export.IssueNoteAsync(ExportNoteInput.From(request), options, cancellationToken));
+        ArcaInstrumentation.TraceAsync(_logger, () => _export.IssueNoteAsync(ExportNoteInput.From(request), options, cancellationToken));
 
     /// <summary>Emite una nota de crédito asociada a un período: se deriva como una factura, sin consultar ningún original ni tope de importe.</summary>
     /// <param name="request">La factura de la que se deriva y el período asociado.</param>
@@ -268,7 +270,7 @@ public sealed class ArcaClient
     /// <returns>El resultado fiscal.</returns>
     /// <exception cref="ArcaValidationException">Si el pedido es inválido.</exception>
     public Task<IssueResult> IssueCreditNoteAsync(PeriodNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
-        ArcaInstrumentation.TraceAsync(() => _engine.IssuePeriodNoteAsync(StoreOperation.CreditNote, request, options, cancellationToken));
+        ArcaInstrumentation.TraceAsync(_logger, () => _engine.IssuePeriodNoteAsync(StoreOperation.CreditNote, request, options, cancellationToken));
 
     /// <summary>
     /// Emite una nota de débito sobre uno o varios comprobantes autorizados (facturas, notas de débito o notas de crédito ordinarias). Igual que
@@ -281,7 +283,7 @@ public sealed class ArcaClient
     /// <exception cref="ArcaValidationException">Si el pedido es inválido, un original no existe o no admite la nota, o la clave se reusó con otro pedido.</exception>
     /// <exception cref="ArcaConfigurationException">Si hay clave pero no store, o el store falla.</exception>
     public Task<IssueResult> IssueDebitNoteAsync(DebitNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
-        ArcaInstrumentation.TraceAsync(() => _engine.IssueDebitNoteAsync(request, options, cancellationToken));
+        ArcaInstrumentation.TraceAsync(_logger, () => _engine.IssueDebitNoteAsync(request, options, cancellationToken));
 
     /// <summary>
     /// Emite una nota de débito E sobre una factura de exportación autorizada. Igual que
@@ -294,7 +296,7 @@ public sealed class ArcaClient
     /// <exception cref="ArcaValidationException">Si el pedido es inválido, el original no existe o no admite la nota, o la clave se reusó con otro pedido.</exception>
     /// <exception cref="ArcaConfigurationException">Si hay clave pero no store, el store falla, o el original no informa su tipo de exportación.</exception>
     public Task<ExportIssueResult> IssueDebitNoteAsync(ExportDebitNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
-        ArcaInstrumentation.TraceAsync(() => _export.IssueNoteAsync(ExportNoteInput.From(request), options, cancellationToken));
+        ArcaInstrumentation.TraceAsync(_logger, () => _export.IssueNoteAsync(ExportNoteInput.From(request), options, cancellationToken));
 
     /// <summary>Emite una nota de débito asociada a un período, sin consultar ningún original.</summary>
     /// <param name="request">La factura de la que se deriva y el período asociado.</param>
@@ -303,7 +305,7 @@ public sealed class ArcaClient
     /// <returns>El resultado fiscal.</returns>
     /// <exception cref="ArcaValidationException">Si el pedido es inválido.</exception>
     public Task<IssueResult> IssueDebitNoteAsync(PeriodNoteRequest request, IssueOptions? options = null, CancellationToken cancellationToken = default) =>
-        ArcaInstrumentation.TraceAsync(() => _engine.IssuePeriodNoteAsync(StoreOperation.DebitNote, request, options, cancellationToken));
+        ArcaInstrumentation.TraceAsync(_logger, () => _engine.IssuePeriodNoteAsync(StoreOperation.DebitNote, request, options, cancellationToken));
 
     /// <summary>
     /// Calcula la nota de crédito que se enviaría. Lee cada original una vez (<c>FECompConsultar</c>) pero no numera ni escribe en ARCA; el número queda en 0.
