@@ -6,6 +6,8 @@ internal sealed class ListLogger : ILogger
 {
     public List<(LogLevel Level, string Message)> Entries { get; } = [];
 
+    public List<EventId> EventIds { get; } = [];
+
     public IDisposable? BeginScope<TState>(TState state)
         where TState : notnull => null;
 
@@ -16,6 +18,7 @@ internal sealed class ListLogger : ILogger
         lock (Entries)
         {
             Entries.Add((logLevel, formatter(state, exception)));
+            EventIds.Add(eventId);
         }
     }
 }
