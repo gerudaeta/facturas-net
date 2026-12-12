@@ -42,6 +42,8 @@ internal sealed class CliWriter
     private static readonly JsonSerializerOptions _jsonOptions = new()
     {
         WriteIndented = true,
+        // Every line the writer prints ends in \n; the serializer default (Environment.NewLine) would mix in \r\n on Windows.
+        NewLine = "\n",
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
