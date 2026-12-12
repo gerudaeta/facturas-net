@@ -11,7 +11,7 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
-    <PackageVersion Include="Verify.XunitV3" Version="33.9.0" />
+    <PackageVersion Include="Verify.XunitV3" Version="32.0.1" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>
