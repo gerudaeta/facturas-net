@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Built with .NET SDK 11.0.101. SDK 10.0.402 pinned a Native AOT compiler (`Microsoft.DotNet.ILCompiler` 10.0.13) with a known high-severity vulnerability. The packages still target `net10.0`.
 - The packages depend on `Microsoft.Extensions.*` and `System.Security.Cryptography.Pkcs` 11.0.1 (previously 10.0.15).
 
+### Fixed
+
+- CLI: JSON output on Windows ends its lines with `\n`, like the rest of the output, instead of `\r\n`.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added
