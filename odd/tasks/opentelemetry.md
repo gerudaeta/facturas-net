@@ -19,7 +19,7 @@
 - [x] **T1 Tests que fijan el comportamiento (RED).** `ActivityListener` y `MeterListener` filtrados por `ArcaTelemetry.SourceName`: una llamada SOAP exitosa y una con fault; una emisión autorizada y una rechazada.
 - [x] **T2 Instrumentación (GREEN).** `ArcaTelemetry`, instrumentación interna, `SoapTransport`, `ArcaClient`.
 - [x] **T3 Documentación.** Sección en `README.md` y `CHANGELOG.md` (Unreleased, Added).
-- [ ] **T4 Checks.** build, test, format y pack en verde. Parcial: verde por proyecto (núcleo y `Facturas.Net.Tests`), pero la solución completa no compila en `main` por los dos problemas de entorno de abajo.
+- [x] **T4 Checks.** build, test, format y pack en verde sobre la solución completa, después de mergear `main` actualizado (`4a3e92f`, que ya trae Verify 32.0.1 y el arreglo de SYSLIB0066).
 
 ## Progreso
 - T1 RED observado (`dotnet test -c Release tests/Facturas.Net.Tests --filter-class "*TelemetryTests"`, con `ArcaTelemetry.SourceName` solo como constante): 4 fallan, p. ej. `Expected Spans() {empty} to have an item matching ... "ArcaClient Issue" ... "authorized"`.
@@ -27,4 +27,5 @@
 - T3: sección "Observabilidad" en `README.md` y entrada en `CHANGELOG.md` (Unreleased, Added).
 - T4: `dotnet build -c Release src/Facturas.Net` 0 advertencias, 0 errores; `dotnet format --verify-no-changes` exit 0; `dotnet pack -c Release src/Facturas.Net` genera `.nupkg`/`.snupkg` y la validación de API contra 0.1.0 pasa sin supresiones.
 - Entorno (ya en `main`, fuera de alcance): `Verify.XunitV3` 33.9.0 falla el build de tests con SponsorCheck SC021 (se usó `-p:Verify_SponsorshipLicenseIgnored=true` solo en la línea de comandos) y `tests/Facturas.Net.Extensions.DependencyInjection.Tests` falla con SYSLIB0066 (`IStartupValidator`) bajo el SDK 11.0.101.
-- Siguiente: revisión nativa según `gentle-ai review mode status`.
+- T4 final (solución completa, sin flags): `dotnet build -c Release --no-incremental` 0 advertencias, 0 errores; `dotnet test -c Release --no-build` 2151 tests, 2141 correctos, 10 omitidos (integración); `dotnet format --verify-no-changes` exit 0; `dotnet pack -c Release` 6 paquetes. Revisión nativa: apagada (global).
+- Siguiente: PR.
