@@ -88,6 +88,20 @@ Con inyección de dependencias, `services.AddArcaClient();` lee las variables `A
 
 - **CLI.** `facturas-net init` genera la clave y el CSR, `facturas-net cert` guarda el certificado y `facturas-net check` prueba cada capa y nombra la que falla. `facturas-net issue` emite una factura de ARS 1 en homologación.
 
+## Observabilidad
+
+El SDK emite trazas y métricas con `System.Diagnostics`, sin dependencias nuevas. Para verlas con OpenTelemetry:
+
+```csharp
+builder.Services.AddOpenTelemetry()
+    .WithTracing(t => t.AddSource(ArcaTelemetry.SourceName))
+    .WithMetrics(m => m.AddMeter(ArcaTelemetry.SourceName));
+```
+
+- Spans: `"{servicio} {operación}"` por cada llamada SOAP y `"ArcaClient {método}"` por cada emisión, nota o recuperación.
+- Métricas: `arca.soap.duration` (histograma, segundos) y `arca.issue.results` (contador).
+- Tags: `arca.service`, `arca.operation`, `arca.result`, `server.address` y `error.type`. Nunca llevan CUIT, CAE, números de comprobante, tokens ni URLs completas.
+
 ## Documentación
 
 | Guía | Contenido |

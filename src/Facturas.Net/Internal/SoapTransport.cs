@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -42,6 +43,35 @@ internal sealed partial class SoapTransport(IHttpClientFactory httpClientFactory
     {
         var profile = ArcaServiceProfiles.Get(service);
         operationName ??= operation.Name.LocalName;
+        using var activity = ArcaInstrumentation.Source.StartActivity($"{profile.LogName} {operationName}", ActivityKind.Client);
+        activity?.SetTag(ArcaInstrumentation.ServiceTag, profile.LogName);
+        activity?.SetTag(ArcaInstrumentation.OperationTag, operationName);
+        activity?.SetTag(ArcaInstrumentation.ServerAddressTag, url.Host);
+        var started = Stopwatch.GetTimestamp();
+        string? errorType = null;
+        try
+        {
+            return await PostCoreAsync(url, profile, operation, operationName, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            errorType = ArcaInstrumentation.Fail(activity, ex);
+            throw;
+        }
+        finally
+        {
+            var tags = new TagList { { ArcaInstrumentation.ServiceTag, profile.LogName }, { ArcaInstrumentation.OperationTag, operationName } };
+            if (errorType is not null)
+            {
+                tags.Add(ArcaInstrumentation.ErrorTypeTag, errorType);
+            }
+
+            ArcaInstrumentation.SoapDuration.Record(Stopwatch.GetElapsedTime(started).TotalSeconds, tags);
+        }
+    }
+
+    private async Task<XElement> PostCoreAsync(Uri url, ArcaServiceProfile profile, XElement operation, string operationName, CancellationToken cancellationToken)
+    {
         // Cancelar antes de enviar es decisión del llamador, no una falla de transporte: nada salió.
         cancellationToken.ThrowIfCancellationRequested();
 

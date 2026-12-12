@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- OpenTelemetry-compatible tracing and metrics built on `System.Diagnostics` (no new dependencies). `ArcaTelemetry.SourceName` (`"Facturas.Net"`) names both the `ActivitySource` and the `Meter`. Spans: one client span per SOAP call (`{service} {operation}`, tags `arca.service`, `arca.operation`, `server.address` host only) and one per fiscal operation of `ArcaClient` (`ArcaClient {method}`: issue, credit/debit notes, `RecoverAsync`, `RecoverExportAsync`; tags `arca.operation` and `arca.result` = `authorized`, `rejected`, `indeterminate` or `conflict`). Failures set the span status to error with `error.type`. Metrics: histogram `arca.soap.duration` (seconds) and counter `arca.issue.results`. Tags never carry tax ids, CAE, voucher numbers, tokens or full URLs.
 - Symbol packages (`.snupkg`) and SourceLink metadata for all packages, with deterministic builds in CI, so the SDK can be debugged from a consuming app.
 
 ### Changed
