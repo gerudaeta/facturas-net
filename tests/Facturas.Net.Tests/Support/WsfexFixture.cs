@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Facturas.Net.Tests.Support;
@@ -14,7 +15,7 @@ internal sealed class WsfexFixture : IDisposable
 
     private readonly FakeHttpClientFactory _http;
 
-    public WsfexFixture(bool withStore = true, IIdempotencyStore? store = null)
+    public WsfexFixture(bool withStore = true, IIdempotencyStore? store = null, ILoggerFactory? loggerFactory = null)
     {
         Arca = new FakeWsfex();
         Time = new FakeTimeProvider(new DateTimeOffset(2026, 10, 2, 15, 0, 0, TimeSpan.Zero));
@@ -30,7 +31,7 @@ internal sealed class WsfexFixture : IDisposable
                 PrivateKeyPem = FakeArca.Certificate.PrivateKeyPem,
             },
             Time,
-            loggerFactory: null,
+            loggerFactory: loggerFactory,
             tokenCache: null,
             store: Store,
             localState: new InMemoryIdempotencyStore(Time));
