@@ -25,7 +25,7 @@ internal sealed class WsmtxcaHarness
             CertificatePem = _certificate.Value.CertificatePem,
             PrivateKeyPem = _certificate.Value.PrivateKeyPem,
         };
-        var http = new HttpClient(_handler);
+        var http = new FakeHttpClientFactory(_handler);
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 3, 4, 12, 0, 0, TimeSpan.Zero));
         Wsaa = new WsaaClient(http, Options, new InMemoryTokenCache(), time, NullLogger<WsaaClient>.Instance);
         Client = new WsmtxcaClient(http, Options, Wsaa, time, NullLogger<WsmtxcaClient>.Instance);

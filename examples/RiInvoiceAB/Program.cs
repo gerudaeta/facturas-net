@@ -2,11 +2,12 @@
 // Variables de entorno: ARCA_* de siempre, ARCA_SALES_POINT y EXAMPLE_RECEIVER_TAX_ID (CUIT de un cliente inscripto).
 using System.Globalization;
 using Facturas.Net;
+using Microsoft.Extensions.DependencyInjection;
 
 var salesPoint = int.Parse(Environment.GetEnvironmentVariable("ARCA_SALES_POINT") ?? throw new InvalidOperationException("Define ARCA_SALES_POINT."), CultureInfo.InvariantCulture);
 var receiverTaxId = long.Parse(Environment.GetEnvironmentVariable("EXAMPLE_RECEIVER_TAX_ID") ?? throw new InvalidOperationException("Define EXAMPLE_RECEIVER_TAX_ID."), CultureInfo.InvariantCulture);
 
-using var http = new HttpClient();
+var http = new ServiceCollection().AddHttpClient().BuildServiceProvider().GetRequiredService<IHttpClientFactory>();
 var client = new ArcaClient(http, ArcaOptions.FromEnvironment());
 
 // Factura B: el consumidor final recibe el IVA incluido (GrossWithVat), en centavos.

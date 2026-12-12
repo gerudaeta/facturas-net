@@ -360,7 +360,7 @@ public class ExportIssueTests
     {
         // Sin store, el lock y el marcador son de todo el proceso: este es el único test que usa el estado compartido (el resto aísla el suyo).
         using var arca = new FakeWsfex();
-        using var http = new HttpClient(arca);
+        using var http = new FakeHttpClientFactory(arca);
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 10, 2, 15, 0, 0, TimeSpan.Zero));
         ArcaClient NewClient() => new(
             http,

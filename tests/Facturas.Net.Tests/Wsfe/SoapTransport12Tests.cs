@@ -14,7 +14,7 @@ public class SoapTransport12Tests
     private static XElement Operation() => new(XName.Get("FEParamGetPtosVenta", WsfeNamespace));
 
     private static SoapTransport Create(FakeHttpHandler handler) =>
-        new(new HttpClient(handler), TimeSpan.FromSeconds(30), NullLogger.Instance);
+        new(new FakeHttpClientFactory(handler), TimeSpan.FromSeconds(30), NullLogger.Instance);
 
     [Fact]
     public async Task PostAsync_Wsfe_BuildsSoap12EnvelopeAndHeaders()

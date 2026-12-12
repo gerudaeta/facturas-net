@@ -33,22 +33,22 @@ public sealed partial class WsaaClient
     private readonly ConcurrentDictionary<string, WsaaTicket> _local = new(StringComparer.Ordinal);
 
     /// <summary>Crea el cliente. Valida <paramref name="options"/> (y recorta sus espacios).</summary>
-    /// <param name="httpClient">Cliente HTTP con el que se llama a WSAA.</param>
+    /// <param name="httpClientFactory">Fábrica de clientes HTTP con la que se llama a WSAA.</param>
     /// <param name="options">Configuración de ARCA.</param>
     /// <param name="cache">Caché de tickets; use <see cref="InMemoryTokenCache"/> si no necesita persistencia.</param>
     /// <param name="timeProvider">Fuente de tiempo.</param>
     /// <param name="logger">Logger.</param>
     /// <exception cref="ArcaConfigurationException">Si la configuración es inválida.</exception>
-    public WsaaClient(HttpClient httpClient, ArcaOptions options, ITokenCache cache, TimeProvider timeProvider, ILogger<WsaaClient> logger)
+    public WsaaClient(IHttpClientFactory httpClientFactory, ArcaOptions options, ITokenCache cache, TimeProvider timeProvider, ILogger<WsaaClient> logger)
     {
-        ArgumentNullException.ThrowIfNull(httpClient);
+        ArgumentNullException.ThrowIfNull(httpClientFactory);
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
         _options = options;
         _cache = cache ?? throw new ArgumentNullException(nameof(cache));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _transport = new SoapTransport(httpClient, options.Timeout, logger);
+        _transport = new SoapTransport(httpClientFactory, options.Timeout, logger);
         var environment = options.Environment!.Value;
         _url = ArcaEndpoints.GetUrl(ArcaService.Wsaa, environment);
         _keyPrefix = environment == ArcaEnvironment.Production ? ProductionEnvironmentName : TestEnvironmentName;

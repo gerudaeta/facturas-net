@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Facturas.Net.Internal;
+using Facturas.Net.Tests.Support;
 
 namespace Facturas.Net.Tests.Wsfex;
 
@@ -59,6 +60,6 @@ public class WsfexServiceTests
             PrivateKeyPem = new Support.TestCertificate().PrivateKeyPem,
         };
 
-        new ArcaClient(new HttpClient(), options).Wsfex.Should().NotBeNull();
+        new ArcaClient(new FakeHttpClientFactory(), options).Wsfex.Should().NotBeNull();
     }
 }

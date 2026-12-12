@@ -10,7 +10,7 @@ internal sealed class IssueFixture : IDisposable
     internal const int SalesPoint = 1;
     internal const int InvoiceC = (int)VoucherType.InvoiceC;
 
-    private readonly HttpClient _http;
+    private readonly FakeHttpClientFactory _http;
     private readonly ArcaOptions _options;
 
     public IssueFixture(bool withStore = true, IIdempotencyStore? store = null)
@@ -18,7 +18,7 @@ internal sealed class IssueFixture : IDisposable
         Arca = new FakeArca();
         Time = new FakeTimeProvider(new DateTimeOffset(2026, 3, 4, 12, 0, 0, TimeSpan.Zero));
         Store = withStore ? store ?? new InMemoryIdempotencyStore(Time) : null;
-        _http = new HttpClient(Arca);
+        _http = new FakeHttpClientFactory(Arca);
         _options = new ArcaOptions
         {
             TaxId = TaxId,

@@ -18,8 +18,9 @@ La configuración sale de las variables `ARCA_TAX_ID`, `ARCA_ENVIRONMENT` (`test
 
 ```csharp
 using Facturas.Net;
+using Microsoft.Extensions.DependencyInjection;
 
-using var http = new HttpClient();
+var http = new ServiceCollection().AddHttpClient().BuildServiceProvider().GetRequiredService<IHttpClientFactory>();
 var client = new ArcaClient(http, ArcaOptions.FromEnvironment());
 
 var result = await client.IssueAsync(new IssueRequest

@@ -27,7 +27,7 @@ public class WsaaClientTests
                 CertificatePem = _sharedCertificate.Value.CertificatePem,
                 PrivateKeyPem = _sharedCertificate.Value.PrivateKeyPem,
             };
-            Client = new WsaaClient(new HttpClient(handler), Options, Cache, Time, new LoggerAdapter(Logger));
+            Client = new WsaaClient(new FakeHttpClientFactory(handler), Options, Cache, Time, new LoggerAdapter(Logger));
         }
 
         public FakeTimeProvider Time { get; }
@@ -128,7 +128,7 @@ public class WsaaClientTests
     [Fact]
     public void Constructor_InvalidOptions_Throws()
     {
-        var act = () => new WsaaClient(new HttpClient(), new ArcaOptions(), new InMemoryTokenCache(), TimeProvider.System, NullLogger<WsaaClient>.Instance);
+        var act = () => new WsaaClient(new FakeHttpClientFactory(), new ArcaOptions(), new InMemoryTokenCache(), TimeProvider.System, NullLogger<WsaaClient>.Instance);
 
         act.Should().Throw<ArcaConfigurationException>();
     }

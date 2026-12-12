@@ -3,12 +3,13 @@
 // y EXAMPLE_FCE_CBU (CBU de 22 dígitos donde se cobra).
 using System.Globalization;
 using Facturas.Net;
+using Microsoft.Extensions.DependencyInjection;
 
 var salesPoint = int.Parse(Environment.GetEnvironmentVariable("ARCA_SALES_POINT") ?? throw new InvalidOperationException("Define ARCA_SALES_POINT."), CultureInfo.InvariantCulture);
 var receiverTaxId = long.Parse(Environment.GetEnvironmentVariable("EXAMPLE_RECEIVER_TAX_ID") ?? throw new InvalidOperationException("Define EXAMPLE_RECEIVER_TAX_ID."), CultureInfo.InvariantCulture);
 var cbu = Environment.GetEnvironmentVariable("EXAMPLE_FCE_CBU") ?? throw new InvalidOperationException("Define EXAMPLE_FCE_CBU.");
 
-using var http = new HttpClient();
+var http = new ServiceCollection().AddHttpClient().BuildServiceProvider().GetRequiredService<IHttpClientFactory>();
 var client = new ArcaClient(http, ArcaOptions.FromEnvironment());
 
 // La fecha fiscal es la de Buenos Aires: entre las 21:00 y las 24:00 locales, en UTC ya es el día siguiente.

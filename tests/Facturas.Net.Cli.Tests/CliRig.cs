@@ -59,13 +59,13 @@ internal sealed class CliRig : IDisposable
                 AuthCalls++;
                 AuthOptions = options;
                 AuthCache = cache;
-                return new WsaaClient(new HttpClient(Arca), options, cache, Test.Io.Time, Microsoft.Extensions.Logging.Abstractions.NullLogger<WsaaClient>.Instance);
+                return new WsaaClient(new ArcaFactory(Arca), options, cache, Test.Io.Time, Microsoft.Extensions.Logging.Abstractions.NullLogger<WsaaClient>.Instance);
             },
             CreateClient = (options, cache) =>
             {
                 ClientOptions = options;
                 ClientCache = cache;
-                return new ArcaClient(new HttpClient(Arca), options, Test.Io.Time, tokenCache: cache);
+                return new ArcaClient(new ArcaFactory(Arca), options, Test.Io.Time, tokenCache: cache);
             },
         };
     }
@@ -142,4 +142,10 @@ internal sealed class CliRig : IDisposable
             }
         }
     }
+}
+
+/// <summary>Fábrica de prueba: un <see cref="HttpClient"/> nuevo por llamada sobre el handler fake, que sobrevive al cliente.</summary>
+internal sealed class ArcaFactory(HttpMessageHandler handler) : IHttpClientFactory
+{
+    public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);
 }

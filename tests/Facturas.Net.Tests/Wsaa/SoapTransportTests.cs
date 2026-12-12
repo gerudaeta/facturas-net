@@ -16,7 +16,7 @@ public class SoapTransportTests
         new(XName.Get("loginCms", WsaaNamespace), new XElement(XName.Get("in0", WsaaNamespace), cms));
 
     private static SoapTransport Create(FakeHttpHandler handler, TimeSpan? timeout = null, ILogger? logger = null) =>
-        new(new HttpClient(handler), timeout ?? TimeSpan.FromSeconds(30), logger ?? NullLogger.Instance);
+        new(new FakeHttpClientFactory(handler), timeout ?? TimeSpan.FromSeconds(30), logger ?? NullLogger.Instance);
 
     [Fact]
     public async Task PostAsync_BuildsExactEnvelopeAndHeaders()
