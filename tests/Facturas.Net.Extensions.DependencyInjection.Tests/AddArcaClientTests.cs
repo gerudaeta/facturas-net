@@ -111,27 +111,27 @@ public class AddArcaClientTests
     }
 
     [Fact]
-    public void InvalidConfigurationFailsAtStartup()
+    public async Task InvalidConfigurationFailsAtStartup()
     {
         var settings = ValidSettings();
         settings[ArcaEnvironmentVariables.TaxId] = "123";
         using var provider = Build(settings);
 
-        var act = () => provider.GetRequiredService<IStartupValidator>().Validate();
+        var act = () => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
 
-        act.Should().Throw<Exception>().WithMessage("*taxId*");
+        await act.Should().ThrowAsync<Exception>().WithMessage("*taxId*");
     }
 
     [Fact]
-    public void MissingEnvironmentFailsAtStartup()
+    public async Task MissingEnvironmentFailsAtStartup()
     {
         var settings = ValidSettings();
         settings.Remove(ArcaEnvironmentVariables.Environment);
         using var provider = Build(settings);
 
-        var act = () => provider.GetRequiredService<IStartupValidator>().Validate();
+        var act = () => provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync(TestContext.Current.CancellationToken);
 
-        act.Should().Throw<Exception>();
+        await act.Should().ThrowAsync<Exception>();
     }
 
     [Fact]
