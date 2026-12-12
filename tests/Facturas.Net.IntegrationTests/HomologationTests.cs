@@ -16,7 +16,7 @@ public class HomologationTests
     {
         using var provider = HomologationFixture.Require();
         var options = provider.GetRequiredService<IOptions<ArcaOptions>>().Value;
-        var http = provider.GetRequiredService<IHttpClientFactory>().CreateClient(ServiceCollectionExtensions.HttpClientName);
+        var http = provider.GetRequiredService<IHttpClientFactory>();
         var wsaa = new WsaaClient(http, options, HomologationFixture.TokenCache, TimeProvider.System, NullLogger<WsaaClient>.Instance);
 
         var ticket = await wsaa.GetTicketAsync(ArcaService.Wsfe, cancellationToken: TestContext.Current.CancellationToken);

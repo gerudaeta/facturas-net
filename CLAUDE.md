@@ -17,7 +17,7 @@ no lo cubre y no está en la documentación oficial de ARCA, preguntá.
 
 ## Stack y convenciones
 - .NET 10, C# 14, `<Nullable>enable</Nullable>`, `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`, `Directory.Build.props` y Central Package Management.
-- **Sin WCF ni `dotnet-svcutil`**. Los sobres SOAP se arman a mano con `XDocument` y se envían con `HttpClient` (`IHttpClientFactory` en DI).
+- **Sin WCF ni `dotnet-svcutil`**. Los sobres SOAP se arman a mano con `XDocument` y se envían con `HttpClient` (los clientes reciben `IHttpClientFactory`).
   Debe ser compatible con trimming y AOT (`<IsAotCompatible>true</IsAotCompatible>`).
 - Para la firma CMS del TRA (WSAA) se usa `System.Security.Cryptography.Pkcs.SignedCms`. Los certificados y claves se cargan
   desde PEM con `X509Certificate2.CreateFromPem`, y el CSR se genera con `CertificateRequest`.

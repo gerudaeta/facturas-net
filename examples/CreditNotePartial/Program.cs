@@ -3,11 +3,12 @@
 // Variables de entorno: ARCA_* de siempre y ARCA_SALES_POINT.
 using System.Globalization;
 using Facturas.Net;
+using Microsoft.Extensions.DependencyInjection;
 
 var salesPoint = int.Parse(Environment.GetEnvironmentVariable("ARCA_SALES_POINT") ?? throw new InvalidOperationException("Define ARCA_SALES_POINT."), CultureInfo.InvariantCulture);
 var originalNumber = long.Parse(args.Length > 0 ? args[0] : throw new InvalidOperationException("Pasa el número de la factura original."), CultureInfo.InvariantCulture);
 
-using var http = new HttpClient();
+var http = new ServiceCollection().AddHttpClient().BuildServiceProvider().GetRequiredService<IHttpClientFactory>();
 var client = new ArcaClient(http, ArcaOptions.FromEnvironment());
 
 // El SDK lee la factura original, hereda su clase, receptor y moneda, y verifica que la nota no supere su total.

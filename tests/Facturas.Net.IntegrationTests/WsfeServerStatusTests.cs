@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Facturas.Net.IntegrationTests;
@@ -22,7 +23,7 @@ public class WsfeServerStatusTests
             CertificatePem = "-----BEGIN CERTIFICATE-----",
             PrivateKeyPem = "-----BEGIN PRIVATE KEY-----",
         };
-        using var http = new HttpClient();
+        var http = new ServiceCollection().AddHttpClient().BuildServiceProvider().GetRequiredService<IHttpClientFactory>();
         var wsaa = new WsaaClient(http, options, new InMemoryTokenCache(), TimeProvider.System, NullLogger<WsaaClient>.Instance);
         var client = new WsfeClient(http, options, wsaa, TimeProvider.System, NullLogger<WsfeClient>.Instance);
 

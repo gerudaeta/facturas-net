@@ -10,10 +10,7 @@ namespace Facturas.Net.Extensions.DependencyInjection;
 public static class ServiceCollectionExtensions
 {
     /// <summary>Nombre del <see cref="HttpClient"/> con el que <see cref="ArcaClient"/> llama a ARCA.</summary>
-    public const string HttpClientName = "Facturas.Net";
-
-    // Un cliente HTTP vivo mientras viva el singleton: se acota la vida de las conexiones para que se re-resuelva el DNS.
-    private static readonly TimeSpan _pooledConnectionLifetime = TimeSpan.FromMinutes(2);
+    public const string HttpClientName = ArcaClient.HttpClientName;
 
     /// <summary>
     /// Registra <see cref="ArcaClient"/> y sus opciones. Las opciones salen de las claves <c>ARCA_*</c> de <see cref="IConfiguration"/>
@@ -25,9 +22,8 @@ public static class ServiceCollectionExtensions
     /// <para>
     /// <b>Vida útil:</b> <see cref="ArcaClient"/> es <b>singleton</b>. La coalescencia de logins de WSAA (varios llamadores concurrentes comparten un
     /// único pedido de ticket) vive en la instancia del cliente, así que una instancia por scope o transitoria multiplicaría los logins y ARCA
-    /// rechaza un ticket nuevo mientras el anterior sigue vigente. Como el singleton retiene un único <see cref="HttpClient"/> de
-    /// <see cref="IHttpClientFactory"/>, el handler primario es un <see cref="SocketsHttpHandler"/> con
-    /// <see cref="SocketsHttpHandler.PooledConnectionLifetime"/> acotado, para que las conexiones se renueven igual.
+    /// rechaza un ticket nuevo mientras el anterior sigue vigente. El cliente no retiene un <see cref="HttpClient"/>: pide uno a la
+    /// <see cref="IHttpClientFactory"/> en cada request, así que la rotación de handlers de la fábrica renueva las conexiones aunque el cliente sea singleton.
     /// </para>
     /// <para>
     /// <b>Sin reintentos:</b> no se agrega ningún handler de reintentos ni de resiliencia. Todo SOAP es POST y las escrituras
@@ -40,7 +36,7 @@ public static class ServiceCollectionExtensions
     /// </remarks>
     /// <param name="services">Colección de servicios.</param>
     /// <param name="configure">Ajustes que se aplican después de leer la configuración; opcional.</param>
-    /// <returns>El constructor del <see cref="HttpClient"/> nombrado <see cref="HttpClientName"/>, para ajustar el handler primario o el proxy.</returns>
+    /// <returns>El constructor del <see cref="HttpClient"/> nombrado <see cref="HttpClientName"/>, para ajustar el handler primario, el proxy o agregar handlers.</returns>
     public static IHttpClientBuilder AddArcaClient(this IServiceCollection services, Action<ArcaOptions>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -68,17 +64,15 @@ public static class ServiceCollectionExtensions
             .ValidateOnStart();
 
         services.TryAddSingleton(provider => new ArcaClient(
-            provider.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName),
+            provider.GetRequiredService<IHttpClientFactory>(),
             provider.GetRequiredService<IOptions<ArcaOptions>>().Value,
             provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<ILoggerFactory>(),
             provider.GetRequiredService<ITokenCache>(),
             provider.GetService<IIdempotencyStore>()));
 
-        // El timeout lo aplica el SDK por request (ArcaOptions.Timeout): el del HttpClient no debe cortar antes.
-        return services.AddHttpClient(HttpClientName)
-            .ConfigureHttpClient(client => client.Timeout = Timeout.InfiniteTimeSpan)
-            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = _pooledConnectionLifetime });
+        // El timeout de cada request lo fija el SDK (ArcaOptions.Timeout).
+        return services.AddHttpClient(HttpClientName);
     }
 
     // Solo pisa lo que la configuración define: un valor vacío no debe borrar lo que ya configuró otro Configure<ArcaOptions>.

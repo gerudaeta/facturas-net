@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** the SDK constructors (`ArcaClient`, `WsaaClient`, `WsfeClient`, `WsmtxcaClient`, `WsfexClient`, `PadronClient`) take an `IHttpClientFactory` instead of an `HttpClient`. The SDK asks the factory for the client named `ArcaClient.HttpClientName` on every request and applies `ArcaOptions.Timeout` itself. `AddArcaClient` no longer configures a `SocketsHttpHandler` or the client timeout; handler rotation of the factory renews connections. `Facturas.Net` now depends on `Microsoft.Extensions.Http`.
 - Packing validates the public API against the last published version (0.1.0); a breaking change fails the build unless it is suppressed on purpose.
 - Built with .NET SDK 11.0.101. SDK 10.0.402 pinned a Native AOT compiler (`Microsoft.DotNet.ILCompiler` 10.0.13) with a known high-severity vulnerability. The packages still target `net10.0`.
 - The packages depend on `Microsoft.Extensions.*` and `System.Security.Cryptography.Pkcs` 11.0.1 (previously 10.0.15).

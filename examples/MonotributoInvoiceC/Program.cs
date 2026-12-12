@@ -2,10 +2,11 @@
 // Variables de entorno: ARCA_TAX_ID, ARCA_ENVIRONMENT=test, ARCA_CERTIFICATE_PEM, ARCA_PRIVATE_KEY_PEM y ARCA_SALES_POINT.
 using System.Globalization;
 using Facturas.Net;
+using Microsoft.Extensions.DependencyInjection;
 
 var salesPoint = int.Parse(Environment.GetEnvironmentVariable("ARCA_SALES_POINT") ?? throw new InvalidOperationException("Define ARCA_SALES_POINT."), CultureInfo.InvariantCulture);
 
-using var http = new HttpClient();
+var http = new ServiceCollection().AddHttpClient().BuildServiceProvider().GetRequiredService<IHttpClientFactory>();
 var client = new ArcaClient(http, ArcaOptions.FromEnvironment());
 
 var result = await client.IssueAsync(new IssueRequest

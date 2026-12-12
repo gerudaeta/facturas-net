@@ -24,21 +24,21 @@ public sealed class PadronClient
     private readonly long _representedTaxId;
 
     /// <summary>Crea el cliente. Valida <paramref name="options"/> (y recorta sus espacios).</summary>
-    /// <param name="httpClient">Cliente HTTP con el que se llama al padrón.</param>
+    /// <param name="httpClientFactory">Fábrica de clientes HTTP con la que se llama al padrón.</param>
     /// <param name="options">Configuración de ARCA; <see cref="ArcaOptions.TaxId"/> es el CUIT representado.</param>
     /// <param name="wsaa">Cliente de WSAA que provee los tickets.</param>
     /// <param name="timeProvider">Fuente de tiempo.</param>
     /// <param name="logger">Logger.</param>
     /// <exception cref="ArcaConfigurationException">Si la configuración es inválida.</exception>
-    public PadronClient(HttpClient httpClient, ArcaOptions options, WsaaClient wsaa, TimeProvider timeProvider, ILogger<PadronClient> logger)
+    public PadronClient(IHttpClientFactory httpClientFactory, ArcaOptions options, WsaaClient wsaa, TimeProvider timeProvider, ILogger<PadronClient> logger)
     {
-        ArgumentNullException.ThrowIfNull(httpClient);
+        ArgumentNullException.ThrowIfNull(httpClientFactory);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(timeProvider);
         options.Validate();
         _wsaa = wsaa ?? throw new ArgumentNullException(nameof(wsaa));
         ArgumentNullException.ThrowIfNull(logger);
-        _transport = new SoapTransport(httpClient, options.Timeout, logger);
+        _transport = new SoapTransport(httpClientFactory, options.Timeout, logger);
         _a5Url = ArcaEndpoints.GetUrl(ArcaService.PadronA5, options.Environment!.Value);
         _a13Url = ArcaEndpoints.GetUrl(ArcaService.PadronA13, options.Environment!.Value);
         _representedTaxId = long.Parse(options.TaxId, CultureInfo.InvariantCulture);
