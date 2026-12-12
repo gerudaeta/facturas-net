@@ -9,14 +9,14 @@ internal sealed class MtxcaFixture : IDisposable
     internal const int SalesPoint = 1;
     internal const int InvoiceA = (int)VoucherType.InvoiceA;
 
-    private readonly HttpClient _http;
+    private readonly FakeHttpClientFactory _http;
 
     public MtxcaFixture(bool withStore = true)
     {
         Arca = new FakeMtxca();
         Time = new FakeTimeProvider(new DateTimeOffset(2026, 3, 4, 12, 0, 0, TimeSpan.Zero));
         Store = withStore ? new InMemoryIdempotencyStore(Time) : null;
-        _http = new HttpClient(Arca);
+        _http = new FakeHttpClientFactory(Arca);
         Client = new ArcaClient(
             _http,
             new ArcaOptions

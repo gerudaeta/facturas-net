@@ -4,10 +4,11 @@
 // (el certificado debe tener autorizado el servicio de padrón).
 using System.Globalization;
 using Facturas.Net;
+using Microsoft.Extensions.DependencyInjection;
 
 var taxId = long.Parse(args.Length > 0 ? args[0] : throw new InvalidOperationException("Pasa el CUIT a consultar."), CultureInfo.InvariantCulture);
 
-using var http = new HttpClient();
+var http = new ServiceCollection().AddHttpClient().BuildServiceProvider().GetRequiredService<IHttpClientFactory>();
 var client = new ArcaClient(http, ArcaOptions.FromEnvironment());
 
 var taxpayer = await client.Padron.GetTaxpayerDetailsAsync(taxId);

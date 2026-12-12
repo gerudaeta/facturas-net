@@ -10,12 +10,15 @@ namespace Facturas.Net;
 /// </summary>
 public sealed class ArcaClient
 {
+    /// <summary>Nombre del <see cref="HttpClient"/> que se pide a la <see cref="IHttpClientFactory"/> en cada request a ARCA.</summary>
+    public const string HttpClientName = "Facturas.Net";
+
     private readonly TimeProvider _timeProvider;
     private readonly IssueEngine _engine;
     private readonly ExportEngine _export;
 
     /// <summary>Crea el cliente. Valida <paramref name="options"/> (y recorta sus espacios).</summary>
-    /// <param name="httpClient">Cliente HTTP con el que se llama a ARCA.</param>
+    /// <param name="httpClientFactory">Fábrica de clientes HTTP con la que se llama a ARCA.</param>
     /// <param name="options">Configuración de ARCA.</param>
     /// <param name="timeProvider">Fuente de tiempo; por defecto, el reloj del sistema.</param>
     /// <param name="loggerFactory">Fábrica de loggers; por defecto, sin logging.</param>
@@ -23,19 +26,19 @@ public sealed class ArcaClient
     /// <param name="store">Store de idempotencia; es obligatorio para emitir con <see cref="IssueOptions.IdempotencyKey"/>.</param>
     /// <exception cref="ArcaConfigurationException">Si la configuración es inválida.</exception>
     public ArcaClient(
-        HttpClient httpClient,
+        IHttpClientFactory httpClientFactory,
         ArcaOptions options,
         TimeProvider? timeProvider = null,
         ILoggerFactory? loggerFactory = null,
         ITokenCache? tokenCache = null,
         IIdempotencyStore? store = null)
-        : this(httpClient, options, timeProvider, loggerFactory, tokenCache, store, localState: null)
+        : this(httpClientFactory, options, timeProvider, loggerFactory, tokenCache, store, localState: null)
     {
     }
 
     // Costura interna: el estado en proceso del emisor sin store (lock y marcador de ids de WSFEX). Por defecto es compartido por todo el proceso; los tests pasan uno propio.
     internal ArcaClient(
-        HttpClient httpClient,
+        IHttpClientFactory httpClientFactory,
         ArcaOptions options,
         TimeProvider? timeProvider,
         ILoggerFactory? loggerFactory,
@@ -43,15 +46,15 @@ public sealed class ArcaClient
         IIdempotencyStore? store,
         IIdempotencyStore? localState)
     {
-        ArgumentNullException.ThrowIfNull(httpClient);
+        ArgumentNullException.ThrowIfNull(httpClientFactory);
         ArgumentNullException.ThrowIfNull(options);
         _timeProvider = timeProvider ?? TimeProvider.System;
         loggerFactory ??= NullLoggerFactory.Instance;
-        var wsaa = new WsaaClient(httpClient, options, tokenCache ?? new InMemoryTokenCache(), _timeProvider, loggerFactory.CreateLogger<WsaaClient>());
-        Wsfe = new WsfeClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsfeClient>());
-        Wsmtxca = new WsmtxcaClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsmtxcaClient>());
-        Wsfex = new WsfexClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsfexClient>());
-        Padron = new PadronClient(httpClient, options, wsaa, _timeProvider, loggerFactory.CreateLogger<PadronClient>());
+        var wsaa = new WsaaClient(httpClientFactory, options, tokenCache ?? new InMemoryTokenCache(), _timeProvider, loggerFactory.CreateLogger<WsaaClient>());
+        Wsfe = new WsfeClient(httpClientFactory, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsfeClient>());
+        Wsmtxca = new WsmtxcaClient(httpClientFactory, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsmtxcaClient>());
+        Wsfex = new WsfexClient(httpClientFactory, options, wsaa, _timeProvider, loggerFactory.CreateLogger<WsfexClient>());
+        Padron = new PadronClient(httpClientFactory, options, wsaa, _timeProvider, loggerFactory.CreateLogger<PadronClient>());
         _engine = new IssueEngine(Wsfe, Wsmtxca, store, options.Environment!.Value, options.TaxId, _timeProvider, loggerFactory.CreateLogger<IssueEngine>());
         _export = new ExportEngine(Wsfex, store, options.Environment!.Value, options.TaxId, _timeProvider, loggerFactory.CreateLogger<ExportEngine>(), localState);
     }
