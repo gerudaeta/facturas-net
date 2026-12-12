@@ -1,0 +1,135 @@
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <!-- Respuesta del manual ws_sr_padron_a4 v1.3 (seccion 3.2.3) con los cortes de pagina reparados (se restituyen descripcionImpuesto y diaPeriodo
+         del impuesto 365 y se une el texto partido). Se agregan los campos que el ejemplo no trae, con los nombres del WSDL (no los del manual):
+         telefono/numero, email/direccion, relacion/ffRelacion/ffVencimiento/idPersonaAsociada, regimen/diaPeriodo, categoria y el resto de persona. -->
+    <ns2:getPersonaResponse xmlns:ns2="http://a4.soap.ws.server.puc.sr/">
+      <personaReturn>
+        <metadata>
+          <fechaHora>2016-12-02T11:12:37.087-03:00</fechaHora>
+          <servidor>setiwebhomoext.afip.gob.ar</servidor>
+        </metadata>
+        <persona>
+          <actividad>
+            <descripcionActividad>CONSTRUCCIÓN, REFORMA Y REPARACIÓN DE EDIFICIOS RESIDENCIALES</descripcionActividad>
+            <idActividad>410011</idActividad>
+            <nomenclador>883</nomenclador>
+            <orden>1</orden>
+            <periodo>201311</periodo>
+          </actividad>
+          <apellido>ERNESTO DANIEL</apellido>
+          <cantidadSociosEmpresaMono>2</cantidadSociosEmpresaMono>
+          <categoria>
+            <descripcionCategoria>CATEGORIA B</descripcionCategoria>
+            <estado>ACTIVO</estado>
+            <idCategoria>2</idCategoria>
+            <idImpuesto>20</idImpuesto>
+            <periodo>201001</periodo>
+          </categoria>
+          <claveInactivaAsociada>20000000001</claveInactivaAsociada>
+          <claveInactivaAsociada>20000000002</claveInactivaAsociada>
+          <dependencia>
+            <descripcionDependencia>DISTRITO ZAPALA</descripcionDependencia>
+            <idDependencia>702</idDependencia>
+          </dependencia>
+          <domicilio>
+            <codPostal>8371</codPostal>
+            <datoAdicional>N/A PATRICIA ANDREA</datoAdicional>
+            <descripcionProvincia>NEUQUEN</descripcionProvincia>
+            <direccion>LAGUNA LOS SAUCES 2</direccion>
+            <idProvincia>20</idProvincia>
+            <localidad>JUNIN DE LOS ANDES</localidad>
+            <orden>1</orden>
+            <tipoDatoAdicional>NO DETERMINADO</tipoDatoAdicional>
+            <tipoDomicilio>FISCAL</tipoDomicilio>
+          </domicilio>
+          <domicilio>
+            <codPostal>1425</codPostal>
+            <descripcionProvincia>CIUDAD AUTONOMA BUENOS AIRES</descripcionProvincia>
+            <direccion>MANSILLA 3037</direccion>
+            <idProvincia>0</idProvincia>
+            <orden>2</orden>
+            <tipoDomicilio>LOCALES Y ESTABLECIMIENTOS</tipoDomicilio>
+          </domicilio>
+          <email>
+            <direccion>persona@example.com</direccion>
+            <estado>Confirmado</estado>
+            <tipoEmail>PERSONAL</tipoEmail>
+          </email>
+          <estadoClave>ACTIVO</estadoClave>
+          <fechaContratoSocial>2001-02-03T12:00:00-03:00</fechaContratoSocial>
+          <fechaFallecimiento>2030-04-05T12:00:00-03:00</fechaFallecimiento>
+          <fechaInscripcion>2010-10-30T12:00:00-03:00</fechaInscripcion>
+          <fechaJubilado>2020-06-07T12:00:00-03:00</fechaJubilado>
+          <fechaNacimiento>1891-01-01T12:00:00-03:00</fechaNacimiento>
+          <fechaVencimientoMigracion>2025-12-31T12:00:00-03:00</fechaVencimientoMigracion>
+          <formaJuridica>SOCIEDAD ANONIMA</formaJuridica>
+          <idPersona>20000000516</idPersona>
+          <impuesto>
+            <descripcionImpuesto>GANANCIAS PERSONAS FISICAS</descripcionImpuesto>
+            <diaPeriodo>30</diaPeriodo>
+            <estado>BAJA DEFINITIVA</estado>
+            <ffInscripcion>2002-04-05T12:00:00-03:00</ffInscripcion>
+            <idImpuesto>11</idImpuesto>
+            <periodo>200611</periodo>
+          </impuesto>
+          <impuesto>
+            <descripcionImpuesto>EMPLEADOR-APORTES SEG. SOCIAL</descripcionImpuesto>
+            <diaPeriodo>15</diaPeriodo>
+            <estado>ACTIVO</estado>
+            <ffInscripcion>2005-03-15T12:00:00-03:00</ffInscripcion>
+            <idImpuesto>301</idImpuesto>
+            <periodo>200503</periodo>
+          </impuesto>
+          <impuesto>
+            <descripcionImpuesto>ADICIONAL EMERG.CIGARRILLOS</descripcionImpuesto>
+            <diaPeriodo>1</diaPeriodo>
+            <estado>ACTIVO</estado>
+            <ffInscripcion>2008-01-28T12:00:00-02:00</ffInscripcion>
+            <idImpuesto>366</idImpuesto>
+            <periodo>200708</periodo>
+          </impuesto>
+          <leyJubilacion>24241</leyJubilacion>
+          <localidadInscripcion>NEUQUEN</localidadInscripcion>
+          <mesCierre>12</mesCierre>
+          <nombre>MARCELO NICOLAS</nombre>
+          <numeroDocumento>51</numeroDocumento>
+          <numeroInscripcion>0123</numeroInscripcion>
+          <organismoInscripcion>IGJ</organismoInscripcion>
+          <organismoOriginante>BANCO NACION</organismoOriginante>
+          <porcentajeCapitalNacional>99.5</porcentajeCapitalNacional>
+          <provinciaInscripcion>NEUQUEN</provinciaInscripcion>
+          <razonSocial>RAZON SOCIAL DE PRUEBA</razonSocial>
+          <regimen>
+            <descripcionRegimen>REG.PER. IMPUESTO DE EMERGENCIA A LOS AUTOMOTORES Y OTROS - FONDO NACIONAL DE INCENTIVO DOCENTE.</descripcionRegimen>
+            <diaPeriodo>31</diaPeriodo>
+            <estado>BAJA DEFINITIVA</estado>
+            <idImpuesto>64</idImpuesto>
+            <idRegimen>715</idRegimen>
+            <periodo>200708</periodo>
+            <tipoRegimen>PERCEPCION</tipoRegimen>
+          </regimen>
+          <relacion>
+            <ffRelacion>2015-01-02T12:00:00-03:00</ffRelacion>
+            <ffVencimiento>2035-03-04T12:00:00-03:00</ffVencimiento>
+            <idPersona>20000000516</idPersona>
+            <idPersonaAsociada>30000000007</idPersonaAsociada>
+            <subtipoRelacion>PRESIDENTE</subtipoRelacion>
+            <tipoRelacion>SOCIEDAD CON INTEGRANTES</tipoRelacion>
+          </relacion>
+          <sexo>MASCULINO</sexo>
+          <telefono>
+            <numero>1144445555</numero>
+            <tipoLinea>Movil</tipoLinea>
+            <tipoTelefono>PARTICULAR</tipoTelefono>
+          </telefono>
+          <tipoClave>CUIT</tipoClave>
+          <tipoDocumento>DNI</tipoDocumento>
+          <tipoOrganismoOriginante>BANCARIO</tipoOrganismoOriginante>
+          <tipoPersona>FISICA</tipoPersona>
+          <tipoResidencia>PERMANENTE</tipoResidencia>
+        </persona>
+      </personaReturn>
+    </ns2:getPersonaResponse>
+  </soap:Body>
+</soap:Envelope>

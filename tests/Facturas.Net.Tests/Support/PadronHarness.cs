@@ -11,6 +11,9 @@ internal sealed class PadronHarness
 {
     internal const string A5Namespace = "http://a5.soap.ws.server.puc.sr/";
     internal const string A13Namespace = "http://a13.soap.ws.server.puc.sr/";
+    internal const string A4Namespace = "http://a4.soap.ws.server.puc.sr/";
+    internal const string A10Namespace = "http://a10.soap.ws.server.puc.sr/";
+    internal const string A100Namespace = "http://a100.soap.ws.server.pucParam.sr/";
     private const string Soap11Namespace = "http://schemas.xmlsoap.org/soap/envelope/";
     private static readonly Lazy<TestCertificate> _certificate = new(() => new TestCertificate());
     private static readonly XNamespace _soap = Soap11Namespace;
@@ -42,7 +45,7 @@ internal sealed class PadronHarness
 
     public int LoginCount => _handler.Requests.Count(r => IsWsaa(r.Uri!));
 
-    /// <summary>Requests enviados al padrón (A5 y A13), en orden.</summary>
+    /// <summary>Requests enviados al padrón (A5, A13, A4, A10 y A100), en orden.</summary>
     public IReadOnlyList<CapturedRequest> PadronRequests => [.. _handler.Requests.Where(r => !IsWsaa(r.Uri!))];
 
     public PadronHarness Enqueue(Func<HttpResponseMessage> response)

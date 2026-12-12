@@ -1,0 +1,49 @@
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <!-- Respuesta del manual ws_sr_padron_a10 v1.2 (seccion 3.2.3) con los cortes de pagina reparados; se agregan claveInactivaAsociada y razonSocial para cubrir todos los campos del WSDL. -->
+    <ns2:getPersonaResponse xmlns:ns2="http://a10.soap.ws.server.puc.sr/">
+      <personaReturn>
+        <metadata>
+          <fechaHora>2016-12-07T11:21:59.978-03:00</fechaHora>
+          <servidor>setiwsh2</servidor>
+        </metadata>
+        <persona>
+          <apellido>ERNESTO DANIEL</apellido>
+          <claveInactivaAsociada>20000000001</claveInactivaAsociada>
+          <claveInactivaAsociada>20000000002</claveInactivaAsociada>
+          <dependencia>
+            <descripcionDependencia>DISTRITO ZAPALA</descripcionDependencia>
+            <idDependencia>702</idDependencia>
+          </dependencia>
+          <descripcionActividadPrincipal>CONSTRUCCIÓN, REFORMA Y REPARACIÓN DE EDIFICIOS RESIDENCIALES</descripcionActividadPrincipal>
+          <domicilio>
+            <codPostal>8371</codPostal>
+            <datoAdicional>N/A PATRICIA ANDREA</datoAdicional>
+            <descripcionProvincia>NEUQUEN</descripcionProvincia>
+            <direccion>LAGUNA LOS SAUCES 2</direccion>
+            <idProvincia>20</idProvincia>
+            <localidad>JUNIN DE LOS ANDES</localidad>
+            <tipoDatoAdicional>NO DETERMINADO</tipoDatoAdicional>
+            <tipoDomicilio>FISCAL</tipoDomicilio>
+          </domicilio>
+          <domicilio>
+            <codPostal>1425</codPostal>
+            <descripcionProvincia>CIUDAD AUTONOMA BUENOS AIRES</descripcionProvincia>
+            <direccion>ARAOZ 1901</direccion>
+            <idProvincia>0</idProvincia>
+            <tipoDomicilio>LEGAL/REAL</tipoDomicilio>
+          </domicilio>
+          <estadoClave>ACTIVO</estadoClave>
+          <idActividadPrincipal>410011</idActividadPrincipal>
+          <idPersona>20000000516</idPersona>
+          <nombre>MARCELO NICOLAS</nombre>
+          <numeroDocumento>51</numeroDocumento>
+          <razonSocial>RAZON SOCIAL DE PRUEBA</razonSocial>
+          <tipoClave>CUIT</tipoClave>
+          <tipoDocumento>DNI</tipoDocumento>
+          <tipoPersona>FISICA</tipoPersona>
+        </persona>
+      </personaReturn>
+    </ns2:getPersonaResponse>
+  </soap:Body>
+</soap:Envelope>

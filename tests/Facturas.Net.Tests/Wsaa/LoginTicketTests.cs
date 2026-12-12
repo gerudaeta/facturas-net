@@ -54,6 +54,9 @@ public class LoginTicketTests
     [InlineData(ArcaService.Wsmtxca, "wsmtxca")]
     [InlineData(ArcaService.PadronA5, "ws_sr_constancia_inscripcion")]
     [InlineData(ArcaService.PadronA13, "ws_sr_padron_a13")]
+    [InlineData(ArcaService.PadronA4, "ws_sr_padron_a4")]
+    [InlineData(ArcaService.PadronA10, "ws_sr_padron_a10")]
+    [InlineData(ArcaService.PadronA100, "ws_sr_padron_a100")]
     public void ServiceId_MapsServices(ArcaService service, string expected)
     {
         LoginTicketRequest.ServiceId(service).Should().Be(expected);

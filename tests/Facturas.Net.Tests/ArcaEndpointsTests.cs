@@ -15,6 +15,12 @@ public class ArcaEndpointsTests
     [InlineData(ArcaService.PadronA5, ArcaEnvironment.Test, "https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA5")]
     [InlineData(ArcaService.PadronA13, ArcaEnvironment.Production, "https://aws.afip.gov.ar/sr-padron/webservices/personaServiceA13")]
     [InlineData(ArcaService.PadronA13, ArcaEnvironment.Test, "https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA13")]
+    [InlineData(ArcaService.PadronA4, ArcaEnvironment.Production, "https://aws.afip.gov.ar/sr-padron/webservices/personaServiceA4")]
+    [InlineData(ArcaService.PadronA4, ArcaEnvironment.Test, "https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA4")]
+    [InlineData(ArcaService.PadronA10, ArcaEnvironment.Production, "https://aws.afip.gov.ar/sr-padron/webservices/personaServiceA10")]
+    [InlineData(ArcaService.PadronA10, ArcaEnvironment.Test, "https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA10")]
+    [InlineData(ArcaService.PadronA100, ArcaEnvironment.Production, "https://aws.afip.gov.ar/sr-parametros/webservices/parameterServiceA100")]
+    [InlineData(ArcaService.PadronA100, ArcaEnvironment.Test, "https://awshomo.afip.gov.ar/sr-parametros/webservices/parameterServiceA100")]
     public void GetUrl_ReturnsExpectedUrl(ArcaService service, ArcaEnvironment environment, string expected)
     {
         ArcaEndpoints.GetUrl(service, environment).Should().Be(new Uri(expected));
