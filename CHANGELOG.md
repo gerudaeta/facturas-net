@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Packing validates the public API against the last published version (0.1.0); a breaking change fails the build unless it is suppressed on purpose.
-- Built with .NET SDK 10.0.405. The previous SDK pinned a Native AOT compiler (`Microsoft.DotNet.ILCompiler` 10.0.13) with a known high-severity vulnerability.
+- Built with .NET SDK 11.0.101. SDK 10.0.402 pinned a Native AOT compiler (`Microsoft.DotNet.ILCompiler` 10.0.13) with a known high-severity vulnerability. The packages still target `net10.0`.
+- The packages depend on `Microsoft.Extensions.*` and `System.Security.Cryptography.Pkcs` 11.0.1 (previously 10.0.15).
 
 ## [0.1.0] - 2026-12-10
 
