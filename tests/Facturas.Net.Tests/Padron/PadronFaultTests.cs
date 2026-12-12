@@ -14,6 +14,8 @@ public class PadronFaultTests
     [
         ("getPersona_v2", PadronHarness.A5Namespace, ArcaService.PadronA5),
         ("getIdPersonaListByDocumento", PadronHarness.A13Namespace, ArcaService.PadronA13),
+        ("getPersona", PadronHarness.A10Namespace, ArcaService.PadronA10),
+        ("getPersona", PadronHarness.A4Namespace, ArcaService.PadronA4),
     ];
 
     public static TheoryData<int, int> FaultCases()
@@ -22,9 +24,14 @@ public class PadronFaultTests
         return [.. Enumerable.Range(0, count).SelectMany(c => Enumerable.Range(0, _services.Length).Select(s => (c, s)))];
     }
 
-    private static Task<object?> Call(PadronHarness harness, int service) => service == 0
-        ? Wrap(harness.Client.GetTaxpayerDetailsAsync(20123456786, cancellationToken: Ct))
-        : Wrap(harness.Client.GetTaxIdByDocumentAsync(12345678, cancellationToken: Ct));
+    private static Task<object?> Call(PadronHarness harness, int service) => service switch
+    {
+        0 => Wrap(harness.Client.GetTaxpayerDetailsAsync(20123456786, cancellationToken: Ct)),
+        1 => Wrap(harness.Client.GetTaxIdByDocumentAsync(12345678, cancellationToken: Ct)),
+        2 => Wrap(harness.Client.GetTaxpayerSummaryAsync(20123456786, cancellationToken: Ct)),
+        3 => Wrap(harness.Client.GetTaxpayerRecordAsync(20123456786, cancellationToken: Ct)),
+        _ => throw new InvalidOperationException($"Unmapped service {service}."),
+    };
 
     private static async Task<object?> Wrap<T>(Task<T> task) => await task;
 

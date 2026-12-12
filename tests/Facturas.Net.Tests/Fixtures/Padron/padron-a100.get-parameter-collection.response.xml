@@ -1,0 +1,60 @@
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <!-- Respuesta del manual ws_sr_padron_a100 v2.1 (seccion 3.2.3) con los cortes de pagina reparados y la grafia del WSDL (description, no decription);
+         se agrega una tercera provincia con un nombre de atributo repetido y sin atributos para cubrir lo que el WSDL permite. -->
+    <ns2:getParameterCollectionByNameResponse xmlns:ns2="http://a100.soap.ws.server.pucParam.sr/">
+      <parameterCollectionReturn>
+        <metadata>
+          <fechaHora>2017-05-05T10:54:45.034-03:00</fechaHora>
+          <servidor>awshomo.afip.gov.ar</servidor>
+        </metadata>
+        <parameterCollection>
+          <name>SUPA.E_PROVINCIA</name>
+          <parameterList>
+            <attributeList>
+              <name>NOMBRE_PROVINCIA</name>
+              <value>MISIONES</value>
+            </attributeList>
+            <attributeList>
+              <name>COD_PROVINCIA</name>
+              <value>19</value>
+            </attributeList>
+            <attributeList>
+              <name>CODIGO_SIM_PROVINCIA</name>
+              <value>MI</value>
+            </attributeList>
+            <description>MISIONES</description>
+            <id>19</id>
+          </parameterList>
+          <parameterList>
+            <attributeList>
+              <name>NOMBRE_PROVINCIA</name>
+              <value>RIO NEGRO</value>
+            </attributeList>
+            <attributeList>
+              <name>COD_PROVINCIA</name>
+              <value>22</value>
+            </attributeList>
+            <attributeList>
+              <name>CODIGO_SIM_PROVINCIA</name>
+              <value>RN</value>
+            </attributeList>
+            <description>RIO NEGRO</description>
+            <id>22</id>
+          </parameterList>
+          <parameterList>
+            <attributeList>
+              <name>COD_RUBRO</name>
+              <value>1</value>
+            </attributeList>
+            <attributeList>
+              <name>COD_RUBRO</name>
+              <value>2</value>
+            </attributeList>
+            <id>1:2</id>
+          </parameterList>
+        </parameterCollection>
+      </parameterCollectionReturn>
+    </ns2:getParameterCollectionByNameResponse>
+  </soap:Body>
+</soap:Envelope>

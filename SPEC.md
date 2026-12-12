@@ -2218,6 +2218,36 @@ Código: `services/padron.ts`. Hay **dos servicios distintos**:
 - Esos cinco literales son el tipo `ReceiverCondition` de `constants.ts:94-101` y se pasan tal cual como `to.condition` de `issue`. Se mapean a `CondicionIVAReceptorId`: `responsable_inscripto`=1, `exento`=4, `consumidor_final`=5, `monotributo`=6, `no_alcanzado`=15 (`ARCA_RECEIVER_CONDITION_IDS`). `issue` también acepta el id numérico (`issuance-complete.test.ts:183-193`, ids 1, 4–10, 13, 15, 16).
 - El padrón **no** decide la clase del comprobante: la clase sale de la matriz emisor × receptor (`ARCA_INVOICE_CLASS_BY_ISSUER`, `constants.ts:123-153`).
 
+### Padrón A4, A10 y A100 (extensión del port)
+
+El original no tiene estos tres servicios: la fuente es la documentación oficial de ARCA (WSDL de homologación en `tests/Facturas.Net.Tests/Fixtures/Padron/padron-a{4,10,100}.wsdl` y los manuales A4 v1.3, A10 v1.2 y A100 v2.1).
+
+| Método (`PadronClient`) | Servicio | WSAA | Operación | Endpoint (homologación; producción en `aws.afip.gov.ar`) | Resultado |
+|---|---|---|---|---|---|
+| `GetTaxpayerRecordAsync(taxId)` | A4, datos fiscales completos | `ws_sr_padron_a4` | `getPersona` (`http://a4.soap.ws.server.puc.sr/`) | `awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA4` | `PadronTaxpayerRecord?` |
+| `GetTaxpayerSummaryAsync(taxId)` | A10, datos resumidos | `ws_sr_padron_a10` | `getPersona` (`http://a10.soap.ws.server.puc.sr/`) | `awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA10` | `PadronTaxpayerSummary?` |
+| `GetParameterCollectionAsync(collectionName)` | A100, tablas de parámetros | `ws_sr_padron_a100` | `getParameterCollectionByName` (`http://a100.soap.ws.server.pucParam.sr/`; ojo `pucParam` y la ruta `sr-parametros`) | `awshomo.afip.gov.ar/sr-parametros/webservices/parameterServiceA100` | `PadronParameterCollection` |
+
+- SOAP 1.1, `soapAction=""`, hijos de la operación sin namespace en el orden `token`, `sign`, `cuitRepresentada` (el CUIT de la configuración) y `idPersona` o `collectionName`. El request de cada operación se valida en los tests contra el XSD de su WSDL. Operación `dummy`: fuera de alcance.
+- Mapeo fiel al WSDL, sin enums propios: los códigos de ARCA (estado de clave, tipo de persona o de domicilio, estado de impuesto, etc.) quedan como `string`; los elementos `maxOccurs="unbounded"` son listas (vacías si no vienen); las fechas `dateTime` son `DateOnly?` con la fecha tal como viene escrita, sin convertir zona; `porcentajeCapitalNacional` (`double` en el WSDL) es `decimal?`; el CUIT de la persona y los de `relacion` son `string`. `metadata/fechaHora` es `DateTimeOffset?`. Un texto vacío cuenta como ausente (`null`).
+- A4 y A10: validan CUIT de 11 dígitos antes de llamar; un fault con "no existe" o una respuesta sin `persona` da `null`; faults de autenticación se clasifican igual que en A5/A13 (`ArcaAuthenticationException`, sin reintento); el resto se relanza. A100: un `collectionName` nulo o en blanco lanza `ArcaValidationException` antes de llamar, no se valida contra una lista (la del manual está incompleta) y ningún fault se convierte en resultado vacío (un nombre inexistente propaga el fault de ARCA). Una respuesta sin `parameterCollectionReturn` es una colección vacía con el nombre pedido. A100 devuelve los atributos de cada parámetro como lista de pares y no como diccionario, porque el WSDL no impide nombres repetidos.
+
+**Discrepancias manual vs WSDL (se sigue el WSDL):**
+- A4 `relacion`: el manual dice `personaAsociada`, `fechaRelacion` y `fechaVencimiento`; el WSDL, `idPersonaAsociada`, `ffRelacion`, `ffVencimiento` (y además `idPersona`).
+- A4 `telefono` usa `numero` (long) y `email` usa `direccion`; el manual los capitaliza distinto. `regimen` tiene `diaPeriodo`, que el manual no documenta. Los períodos (`AAAAMM`) son `xs:int` y se exponen como `int?`.
+- A4 `tipoRegimen`: la tabla del manual lista códigos 1..9, pero su ejemplo devuelve la descripción (`PERCEPCION`). Se expone el texto que venga.
+- A10: el manual lista un elemento `actividad` que el WSDL no tiene; solo hay `idActividadPrincipal` y `descripcionActividadPrincipal`. Su `domicilio` no tiene `orden` (A4 sí), por eso son tipos distintos. El `soap:address` del WSDL de A10 es `http`; se usa el `https` del manual.
+- A100: el ejemplo del manual escribe `<decription>`; el WSDL, `description` (se acepta la del WSDL y, si falta, la del manual). Su ejemplo pide `SUPA.TIPO_TELEFONO` y responde `SUPA.E_PROVINCIA`: está copiado de otra consulta. `attributeList` es 0..* en el WSDL aunque el manual diga 1..1.
+- Los ejemplos XML de los manuales están cortados por saltos de página (etiquetas partidas o faltantes); las respuestas de prueba son esos ejemplos reparados y completados con los campos del WSDL que no traen.
+
+**Pendiente de confirmar en homologación:**
+- Texto del fault cuando la persona no existe en A4/A10 (el WSDL declara `SRValidationException`, vacía, y ningún manual documenta el texto): hoy se asume el mismo "no existe" de A5/A13.
+- Faults de autenticación y de CUIT fuera de `relations` en los tres servicios (se asume el mismo "No apareció CUIT en lista de relaciones" de A5/A13).
+- A100: qué pasa con un `collectionName` inválido (¿fault o colección vacía?), el tamaño de las colecciones grandes (`PUC_PARAM.T_CALLE`, `T_LOCALIDAD`) y la lista real de colecciones (la del manual tiene nombres cortados y filas sin nombre).
+- A4 `tipoRegimen`: código o descripción.
+- Que A10 no devuelva `actividad`.
+- Que el certificado de homologación pueda asociarse a cada servicio nuevo (los tests de integración los cubren con `ARCA_INTEGRATION=1`).
+
 ---
 
 ## QR

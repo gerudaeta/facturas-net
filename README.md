@@ -1,6 +1,6 @@
 # Facturas.Net
 
-SDK de .NET 10 para facturación electrónica de ARCA (ex AFIP): autenticación WSAA, WSFEv1, WSMTXCA, WSFEX (facturas y notas de exportación), padrón A5 y A13, notas de crédito y de débito (también por período), tributos, FCE MiPyME, código QR y una CLI de puesta en marcha.
+SDK de .NET 10 para facturación electrónica de ARCA (ex AFIP): autenticación WSAA, WSFEv1, WSMTXCA, WSFEX (facturas y notas de exportación), padrón A4, A5, A10, A13 y A100, notas de crédito y de débito (también por período), tributos, FCE MiPyME, código QR y una CLI de puesta en marcha.
 
 > **Aviso:** este proyecto **no es oficial** y no está afiliado, respaldado ni patrocinado por ARCA. Licenciado bajo Apache-2.0: ver `LICENSE` y `NOTICE`.
 
@@ -117,7 +117,7 @@ builder.Services.AddOpenTelemetry()
 | [Exportación](https://facturas-net-site.vercel.app/docs/exportacion/) | Facturas y notas E por WSFEX |
 | [WSMTXCA](https://facturas-net-site.vercel.app/docs/wsmtxca/) | Emisión con detalle de ítems |
 | [Consultas](https://facturas-net-site.vercel.app/docs/consultas/) | Último número, comprobantes, puntos de venta y catálogos |
-| [Padrón](https://facturas-net-site.vercel.app/docs/padron/) | Consulta A5 y A13, y conversión a receptor |
+| [Padrón](https://facturas-net-site.vercel.app/docs/padron/) | Consulta A4, A5, A10, A13 y A100, y conversión a receptor |
 | [QR](https://facturas-net-site.vercel.app/docs/qr/) | El QR de cada comprobante y `ArcaQr.Build` |
 | [CLI](https://facturas-net-site.vercel.app/docs/cli/) | Comandos, opciones, códigos de salida y salida JSON |
 

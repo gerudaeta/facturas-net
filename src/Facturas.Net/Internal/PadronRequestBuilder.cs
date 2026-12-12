@@ -10,6 +10,8 @@ internal static class PadronRequestBuilder
 {
     internal const string TaxpayerOperation = "getPersona_v2";
     internal const string TaxIdByDocumentOperation = "getIdPersonaListByDocumento";
+    internal const string PersonaOperation = "getPersona";
+    internal const string ParameterCollectionOperation = "getParameterCollectionByName";
     private const string NamespacePrefix = "tns";
 
     internal static XElement Taxpayer(WsaaTicket ticket, long representedTaxId, long taxId) =>
@@ -17,6 +19,13 @@ internal static class PadronRequestBuilder
 
     internal static XElement TaxIdByDocument(WsaaTicket ticket, long representedTaxId, long documentNumber) =>
         Operation(ArcaService.PadronA13, TaxIdByDocumentOperation, ticket, representedTaxId, Child("documento", documentNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
+    /// <summary>Request de A4 o A10 (<c>getPersona</c>): el esquema de las dos operaciones es idéntico.</summary>
+    internal static XElement Persona(ArcaService service, WsaaTicket ticket, long representedTaxId, long taxId) =>
+        Operation(service, PersonaOperation, ticket, representedTaxId, Child("idPersona", taxId));
+
+    internal static XElement ParameterCollection(WsaaTicket ticket, long representedTaxId, string collectionName) =>
+        Operation(ArcaService.PadronA100, ParameterCollectionOperation, ticket, representedTaxId, Child("collectionName", collectionName));
 
     private static XElement Child(string name, object value) => new(XNamespace.None + name, value);
 

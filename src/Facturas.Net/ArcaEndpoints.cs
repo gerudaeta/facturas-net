@@ -43,6 +43,15 @@ public static class ArcaEndpoints
             ArcaService.PadronA13 => production
                 ? "https://aws.afip.gov.ar/sr-padron/webservices/personaServiceA13"
                 : "https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA13",
+            ArcaService.PadronA4 => production
+                ? "https://aws.afip.gov.ar/sr-padron/webservices/personaServiceA4"
+                : "https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA4",
+            ArcaService.PadronA10 => production
+                ? "https://aws.afip.gov.ar/sr-padron/webservices/personaServiceA10"
+                : "https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA10",
+            ArcaService.PadronA100 => production
+                ? "https://aws.afip.gov.ar/sr-parametros/webservices/parameterServiceA100"
+                : "https://awshomo.afip.gov.ar/sr-parametros/webservices/parameterServiceA100",
             _ => throw new ArgumentOutOfRangeException(nameof(service), service, null),
         };
 

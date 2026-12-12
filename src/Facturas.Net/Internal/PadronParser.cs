@@ -8,7 +8,7 @@ namespace Facturas.Net.Internal;
 /// Interpreta las respuestas del padrón. Como el original, un elemento sin hijos es un valor de texto y uno con hijos es un objeto;
 /// un valor repetido o único se lee siempre como lista.
 /// </summary>
-internal static class PadronParser
+internal static partial class PadronParser
 {
     internal const string TaxpayerResultName = "personaReturn";
     internal const string TaxIdListResultName = "idPersonaListReturn";
@@ -229,5 +229,5 @@ internal static class PadronParser
     private static string? Text(XElement? parent, string name) =>
         Children(parent, name).FirstOrDefault(e => !e.HasElements)?.Value.Trim();
 
-    private static string? NonEmpty(XElement parent, string name) => Text(parent, name) is { Length: > 0 } text ? text : null;
+    private static string? NonEmpty(XElement? parent, string name) => Text(parent, name) is { Length: > 0 } text ? text : null;
 }

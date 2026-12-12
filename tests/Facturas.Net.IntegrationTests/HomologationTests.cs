@@ -78,4 +78,43 @@ public class HomologationTests
         Assert.SkipWhen(taxpayer is null, $"The homologation padron has no record for {options.TaxId}.");
         Assert.Equal(options.TaxId, taxpayer.TaxId);
     }
+
+    // Los tres padrones siguientes (A4, A10 y A100) son servicios distintos de WSAA: el certificado de homologación tiene que estar
+    // asociado a cada uno (ws_sr_padron_a4, ws_sr_padron_a10 y ws_sr_padron_a100) o el login falla con "Computador no autorizado".
+
+    [Fact]
+    public async Task PadronA4_FindsTheIssuersOwnRecord()
+    {
+        using var provider = HomologationFixture.Require();
+        var options = provider.GetRequiredService<IOptions<ArcaOptions>>().Value;
+        var taxId = long.Parse(options.TaxId, CultureInfo.InvariantCulture);
+
+        var record = await provider.GetRequiredService<ArcaClient>().Padron.GetTaxpayerRecordAsync(taxId, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.SkipWhen(record is null, $"The homologation padron A4 has no record for {options.TaxId}.");
+        Assert.Equal(options.TaxId, record.TaxId);
+    }
+
+    [Fact]
+    public async Task PadronA10_FindsTheIssuersOwnSummary()
+    {
+        using var provider = HomologationFixture.Require();
+        var options = provider.GetRequiredService<IOptions<ArcaOptions>>().Value;
+        var taxId = long.Parse(options.TaxId, CultureInfo.InvariantCulture);
+
+        var summary = await provider.GetRequiredService<ArcaClient>().Padron.GetTaxpayerSummaryAsync(taxId, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.SkipWhen(summary is null, $"The homologation padron A10 has no record for {options.TaxId}.");
+        Assert.Equal(options.TaxId, summary.TaxId);
+    }
+
+    [Fact]
+    public async Task PadronA100_ReturnsTheProvinceTable()
+    {
+        using var provider = HomologationFixture.Require();
+
+        var collection = await provider.GetRequiredService<ArcaClient>().Padron.GetParameterCollectionAsync("SUPA.E_PROVINCIA", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.NotEmpty(collection.Parameters);
+    }
 }

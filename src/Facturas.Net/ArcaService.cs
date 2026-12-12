@@ -20,4 +20,13 @@ public enum ArcaService
 
     /// <summary>Padrón alcance 13.</summary>
     PadronA13,
+
+    /// <summary>Padrón alcance 4 (datos fiscales completos).</summary>
+    PadronA4,
+
+    /// <summary>Padrón alcance 10 (datos resumidos).</summary>
+    PadronA10,
+
+    /// <summary>Padrón alcance 100 (tablas de parámetros).</summary>
+    PadronA100,
 }

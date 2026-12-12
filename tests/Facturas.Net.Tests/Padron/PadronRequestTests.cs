@@ -63,4 +63,17 @@ public class PadronRequestTests
         a13.Namespace.Should().Be(PadronHarness.A13Namespace);
         a13.ActionBase.Should().BeNull();
     }
+
+    [Theory]
+    [InlineData(ArcaService.PadronA4, PadronHarness.A4Namespace)]
+    [InlineData(ArcaService.PadronA10, PadronHarness.A10Namespace)]
+    [InlineData(ArcaService.PadronA100, PadronHarness.A100Namespace)]
+    public void ServiceProfiles_DescribeTheNewPadronServices(ArcaService service, string ns)
+    {
+        var profile = ArcaServiceProfiles.Get(service);
+
+        profile.Version.Should().Be(SoapVersion.Soap11);
+        profile.Namespace.Should().Be(ns);
+        profile.ActionBase.Should().BeNull();
+    }
 }

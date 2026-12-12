@@ -38,6 +38,15 @@ internal static class ArcaServiceProfiles
     private static readonly ArcaServiceProfile _padronA13 = new(
         "padron-a13", "http://a13.soap.ws.server.puc.sr/", SoapVersion.Soap11, null);
 
+    private static readonly ArcaServiceProfile _padronA4 = new(
+        "padron-a4", "http://a4.soap.ws.server.puc.sr/", SoapVersion.Soap11, null);
+
+    private static readonly ArcaServiceProfile _padronA10 = new(
+        "padron-a10", "http://a10.soap.ws.server.puc.sr/", SoapVersion.Soap11, null);
+
+    private static readonly ArcaServiceProfile _padronA100 = new(
+        "padron-a100", "http://a100.soap.ws.server.pucParam.sr/", SoapVersion.Soap11, null);
+
     /// <summary>Devuelve el perfil SOAP del servicio.</summary>
     /// <param name="service">Servicio de ARCA.</param>
     /// <returns>El perfil.</returns>
@@ -50,6 +59,9 @@ internal static class ArcaServiceProfiles
         ArcaService.Wsfex => _wsfex,
         ArcaService.PadronA5 => _padronA5,
         ArcaService.PadronA13 => _padronA13,
+        ArcaService.PadronA4 => _padronA4,
+        ArcaService.PadronA10 => _padronA10,
+        ArcaService.PadronA100 => _padronA100,
         _ => throw new ArgumentOutOfRangeException(nameof(service), service, "The service has no SOAP profile yet."),
     };
 }
