@@ -9,6 +9,10 @@ updates:
         patterns: ["Microsoft.Extensions.*", "System.*"]
       test:
         patterns: ["xunit*", "Verify*", "AwesomeAssertions"]
+    ignore:
+      # Verify 33+ fails the build unless a paid sponsorship is declared.
+      - dependency-name: "Verify*"
+        versions: [">= 33.0.0"]
 
   # Keeps global.json on the latest patch SDK (security fixes ship there).
   - package-ecosystem: dotnet-sdk
